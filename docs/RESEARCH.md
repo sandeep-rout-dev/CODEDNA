@@ -14,7 +14,7 @@ Researched December 2026. No code has been written, and no tool has been run yet
 1. **Cross-language detection is not an empty gap.** Codequiry says mixed-language uploads produce cross-language pairs, and that comparing files is free for up to 20 submissions [V: [1], [2]]. A JPlag-based bachelor's thesis [P: [3]] and several papers also exist. What we did not find is an open tool with a published, reproducible cross-language benchmark.
 2. **Copy direction is only partly a gap.** Dolos already draws directed edges when both files have timestamps, always from earlier to later [P: [4]]. It also has a cluster timeline that its authors say helps track the original author [P: [5]]. We found no surveyed tool that adds code evidence or a confidence level.
 3. **"Same outputs" is weak evidence in a classroom.** Every correct solution gives the same outputs. Shared *wrong* outputs, especially rare ones, are the useful signal. This changes Phase 4.
-4. **Two problems that solve the same task are not plagiarism.** CodeNet-style data labels "same problem", so using it as "copied" would inflate our results. Independent solutions to the same problem must be our hard negatives.
+4. **Two programs that solve the same task are not necessarily plagiarism.** CodeNet-style data labels "same problem", so using it as "copied" would inflate our results. Independent solutions to the same problem must be our hard negatives.
 5. **Rewriting is the demonstrated weak spot.** An ICSE 2026 paper says current education tools resist basic disguises but struggle with behaviour-preserving restructuring [P: [6]]. Another study finds performance drops from plagiarism level 4 onward [P: [7]].
 
 ## 2. Competitor teardown
