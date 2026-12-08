@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codedna"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "tree-sitter>=0.25,<0.28",
+  "tree-sitter-c>=0.24,<0.25",
+  "tree-sitter-cpp>=0.23,<0.24",
+  "tree-sitter-java>=0.23,<0.24",
+  "tree-sitter-javascript>=0.25,<0.26",
+  "tree-sitter-python>=0.25,<0.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov", "hypothesis>=6", "ruff"]
+
+[tool.setuptools]
+packages = ["codedna"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
