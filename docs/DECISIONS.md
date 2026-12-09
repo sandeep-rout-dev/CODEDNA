@@ -16,3 +16,7 @@
 | 12 | Score = 0.45 tiling + 0.45 structure + 0.10 fingerprints | Equal weight to in-order and reorder-proof evidence; provisional until Phase 6 | Done |
 | 13 | Patterns in more than half of a class (5+ submissions) are ignored | Code everyone writes is weak evidence | Done |
 | 14 | No score threshold is shown as a verdict yet | Blind translations score 0.14-0.44, so thresholds need calibration | Done |
+| 15 | Direction = timestamps (1.0) + no-effect code (0.8 each, ±3) + extra material; confidence capped at 95%, undetermined below 60% | Code evidence can outweigh a misleading timestamp | Done |
+| 16 | Ring source uses the same 60% bar as a single pair | A 53% coin-flip was shown as an answer | Done |
+| 17 | Rarity filtering needs at least 10 submissions | In a class of 5, one ring of 3 was treated as "common code" and erased | Done |
+| 18 | Explanations are rule-based and checked against a list of banned verdict words | Evidence, not verdicts | Done |

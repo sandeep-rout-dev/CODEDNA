@@ -191,3 +191,69 @@ Speed for a synthetic class (`tests/speed_check.py`, this laptop):
 - One tiny difference spoils a whole subtree's hash; only subtrees of 8+ nodes count.
 - Weights are not tuned on data yet.
 - Batch analysis takes about 22 s for 300 similar submissions, so the website must run it in the background.
+
+## Phase 3: Lineage, rings and explanations
+
+### What we built and why
+| File | Job |
+|---|---|
+| `deadcode.py`, `pipeline.py` | Now *record* evidence: code with no effect (with lines), identifier names, loop forms as written |
+| `rings.py` | Union-find for groups; Kruskal's family tree; rerooting to score every possible source |
+| `direction.py` | Estimates which of two files is earlier, with confidence and the evidence behind it |
+| `explain.py` | Writes plain-language reasons from that evidence, never a verdict |
+| `graph.py` | Puts it together: edges above an adjustable threshold, class percentiles, rings |
+
+### Worked example: direction as added evidence
+The original (`ana`) was submitted **5 hours after** a disguised version (`ben`):
+
+| Evidence | Points to | Log-odds for ana |
+|---|---|---|
+| ben was submitted 5 h earlier | ben | −1.0 |
+| ben has 2 pieces of no-effect code, ana has 0 | ana | +1.6 |
+| Total | | +0.6, so confidence 65% that ana is earlier |
+
+Confidence = 1 / (1 + e^−0.6) ≈ 0.65. Below 60% the result is "undetermined"; it never goes above 95%.
+
+### Worked example: finding a ring's likely source
+Family tree `ben — ana — cy`. Each tree edge has log-odds for one direction. The score of root *r* is the sum of evidence for every edge pointing away from *r*. Moving the root across one edge flips only that edge:
+
+score(child) = score(parent) − lo(parent→child) + lo(child→parent)
+
+So all *k* roots are scored in O(k) instead of O(k²). A softmax turns the scores into probabilities.
+
+### Results
+- **Same direction as the timestamps:** the original is chosen as the ring source.
+- **Original submitted last but clean, copy heavily disguised:** the pair estimate still names the original as earlier (65%).
+- **Conflicting evidence:** the ring source is reported as *undetermined*, not as a guess. This came from a bug the demo exposed: a 53% coin-flip was shown as an answer.
+
+### Complexity
+*N* = submissions, *E* = edges above the threshold, *k* = ring size.
+
+| Step | Time | Why |
+|---|---|---|
+| Union-find | O(E α(N)) | Path halving and union by rank make each operation nearly constant |
+| Family tree (Kruskal) | O(E log E) | Sort edges, then union-find per edge |
+| Source scores (rerooting) | O(k) | One traversal, then one constant-time update per node |
+| Percentiles | O(P log P) | Sort all *P* class pair scores once, then binary search each edge |
+
+### Five interview questions
+
+**1. Why union-find for rings instead of BFS?** Both are near-linear. Union-find also powers Kruskal, and edges can be added one at a time as the user moves the threshold slider.
+
+**2. Why a maximum spanning tree?** A ring of 5 can have 10 similar pairs, and most are indirect (B and C both resemble A). The tree keeps the strongest links: the most plausible "who is closest to whom".
+
+**3. How is rerooting O(k)?** Moving the root from parent to child only changes that one edge's direction, so each new score comes from its parent's in O(1).
+
+**4. Why not trust timestamps?** The person disguising a copy can submit first. Timestamps are one piece of evidence with a fixed weight, and code evidence can outweigh them.
+
+**5. How do you stop explanations from making claims?** They are built only from measured values, and a property test checks every explanation for verdict words such as "copied" or "cheat".
+
+### Trade-offs rejected
+- **Learned direction model:** needs labelled data first; weights are hand-set until Phase 6.
+- **Community detection (Louvain):** finds sub-groups inside big rings, but threshold plus union-find is easier to explain. Revisit if Phase 6 data shows huge mixed rings.
+- **An LLM wording layer:** not needed yet; the rule-based text is grounded by construction.
+
+### Known limits
+- Direction weights are provisional; Phase 6 must show they beat the "earliest is original" baseline.
+- An honest author's unused variable counts against them as a disguise leftover.
+- In classes under 10, nothing is treated as common code; a ring covering more than half of a larger class is also hidden by rarity filtering.
