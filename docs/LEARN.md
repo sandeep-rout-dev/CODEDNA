@@ -106,3 +106,88 @@ Rewriting one construct as simpler ones is called **desugaring**. `for`, `while`
 - Library calls (`sum(...)`) are opaque compared with a hand-written loop.
 - Switch fall-through is approximated; macros are ignored; recursion is not matched to loops.
 - Functions that are never called are kept.
+
+## Phase 2: Similarity engine
+
+### What we built and why
+Three detectors look at a pair of programs in different ways:
+
+| Detector | File | Asks | Good at | Weak at |
+|---|---|---|---|---|
+| Fingerprints | `fingerprint.py` | Do they share many short token runs? | Speed; finding candidate pairs | Saying exactly where |
+| Greedy String Tiling | `tiling.py` | What are the longest shared runs, in order? | Exact matching regions | Moved statements |
+| Subtree hashing | `subtree.py` | Do they contain the same tree shapes? | Moved statements, swapped operands | One small change spoils a whole subtree |
+
+`similarity.py` combines them: score = 0.45 × tiling + 0.45 × structure + 0.10 × fingerprints. Each signal is a **Dice score**: 2 × shared / (size of A + size of B). The weights are hand-set and provisional until Phase 6.
+
+`batch.py` handles a class: an **inverted index** maps each fingerprint to the submissions containing it, so only pairs sharing rare fingerprints get the expensive comparison. Patterns in more than half the class are ignored.
+
+### Worked example: winnowing
+Token hashes: `77 12 45 12 90 33 21`, window *w* = 3.
+
+| Window | Values | Rightmost minimum | Kept? |
+|---|---|---|---|
+| 1 | 77 12 45 | 12 at position 1 | yes |
+| 2 | 12 45 12 | 12 at position 3 | yes (new position) |
+| 3 | 45 12 90 | 12 at position 3 | no (same position) |
+| 4 | 12 90 33 | 12 at position 3 | no |
+| 5 | 90 33 21 | 21 at position 6 | yes |
+
+We keep 3 of 7 hashes. Every window contributes a kept hash, so any shared run long enough to fill a window shares a kept hash.
+
+### Results
+These are sanity checks on our own examples, not benchmarks.
+
+| Case | Score |
+|---|---|
+| Renamed, reordered, `for` → `while`, dead code added | 0.92 |
+| Same task, solved independently | 0.00 |
+| Same algorithm, two languages (our samples) | 0.54-1.00, mean 0.87 |
+| Different algorithms (our samples) | 0.00 |
+| **Blind check:** same algorithm, idiomatic translation | **0.14-0.44** |
+| Blind check: different algorithms | 0.00 |
+
+On every set, each same-algorithm pair outscores each different-algorithm pair. Absolute scores for idiomatic translations are low, so **a fixed threshold like "flag above 0.5" would miss them**. Phase 6 must calibrate this.
+
+Speed for a synthetic class (`tests/speed_check.py`, this laptop):
+
+| Class | 50 | 100 | 300 |
+|---|---|---|---|
+| Unrelated files | 0.4 s | 1.0 s | 5.4 s (853 of 44,850 pairs compared) |
+| Same three tasks | 0.8 s | 2.8 s | 22.0 s (9,438 of 44,850 pairs compared) |
+
+### Complexity
+*n* = tokens in a file, *N* = submissions, *C* = candidate pairs.
+
+| Step | Time | Why |
+|---|---|---|
+| Rolling hash | O(n) | Each window's hash comes from the previous one in O(1) |
+| Winnowing | O(n) | Monotonic deque: each position enters and leaves once |
+| Subtree hashing | O(n log n) | One bottom-up pass; children of blocks are sorted |
+| Subtree matching | O(n log n) | Sort by size, then one dictionary lookup per subtree |
+| Greedy String Tiling | O(n²) to O(n³) worst case; near-linear per pass in practice | Hashing finds candidate starts; repeated tokens can still cause many candidates |
+| Candidate pairs | O(Σ df²) | *df* = submissions containing a fingerprint; dropping common fingerprints keeps *df* small |
+| Whole class | O(N·n + Σ df² + C·GST) | Instead of N²/2 full comparisons |
+
+### Five interview questions
+
+**1. Why winnow instead of keeping every k-gram hash?** Memory and index size fall to about 2/(w+1) of the k-grams, and the guarantee still holds: any shared run of w + k − 1 tokens is found.
+
+**2. Why is Greedy String Tiling greedy, and what does that cost?** It takes the longest match first. That isn't guaranteed optimal coverage, but optimal tiling is NP-hard and greedy is close in practice.
+
+**3. What does Karp-Rabin add to GST?** Naive GST compares every pair of positions. Hashing each length-*s* window lets us find equal windows through a dictionary, then confirm them to rule out collisions.
+
+**4. How does subtree hashing survive reordering?** A block's hash combines its children's hashes after sorting them. Two blocks with the same statements in any order hash the same.
+
+**5. How do you compare 300 submissions without 44,850 full comparisons?** An inverted index from fingerprint to submissions. Only pairs sharing enough rare fingerprints get the full comparison.
+
+### Trade-offs rejected
+- **A learned score:** needs labelled data we don't have yet; it stays a stretch goal for Phase 6.
+- **Tree edit distance:** handles small differences better than exact hashing, but costs O(n³). Kept as the first fix to try if Phase 6 confirms structure is too strict.
+- **MinHash/LSH for candidate pairs:** better for millions of files; the inverted index is simpler and exact at class size.
+
+### Known limits
+- Idiomatic translations score low in absolute terms (see Results).
+- One tiny difference spoils a whole subtree's hash; only subtrees of 8+ nodes count.
+- Weights are not tuned on data yet.
+- Batch analysis takes about 22 s for 300 similar submissions, so the website must run it in the background.
