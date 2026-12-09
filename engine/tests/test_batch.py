@@ -44,13 +44,20 @@ def test_broken_file_is_reported_not_fatal():
 
 def test_code_most_of_the_class_wrote_counts_less():
     shared = "def read_grid(rows):\n    grid = []\n    for r in rows:\n        grid.append(parse(r))\n    return grid\n"
-    own = [f"def solve{i}(g):\n    return g[{i}] * {i}\n" for i in range(6)]
+    own = [f"def solve{i}(g):\n    return g[{i}] * {i}\n" for i in range(12)]
     own[1] = own[0]
-    subs = [Submission(f"s{i}.py", shared + own[i]) for i in range(6)]
+    subs = [Submission(f"s{i}.py", shared + own[i]) for i in range(12)]  # big enough class
     in_class = next((p.comparison.score for p in analyse_batch(subs, min_shared=1).pairs
                      if {p.a, p.b} == {"s0.py", "s2.py"}), 0.0)  # skipped pairs score 0
     alone = analyse_batch(subs[:3:2], min_shared=1).pairs[0]
     assert in_class < alone.comparison.score
+
+
+def test_small_classes_do_not_treat_a_group_as_common_code():
+    shared = "def read_grid(rows):\n    grid = []\n    for r in rows:\n        grid.append(parse(r))\n    return grid\n"
+    subs = [Submission(f"s{i}.py", shared) for i in range(3)] + [
+        Submission("x.c", SAMPLES["gcd"]["c"]), Submission("y.java", SAMPLES["bubble"]["java"])]
+    assert analyse_batch(subs).common.kgrams == frozenset()
 
 
 def test_teacher_template_is_applied_per_language():

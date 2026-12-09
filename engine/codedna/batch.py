@@ -9,8 +9,10 @@
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from datetime import datetime
 from itertools import combinations
 
+from .direction import Profile
 from .parsing import SourceError, detect_language
 from .pipeline import normalise
 from .similarity import NOTHING_COMMON, Common, compare, prepare
@@ -22,6 +24,7 @@ class Submission:
     name: str
     source: str
     language: str | None = None  # detected from the file name when missing
+    submitted_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -39,15 +42,20 @@ class BatchResult:
     compared: int  # pairs that got the full comparison
     common: Common
     seconds: float
+    profiles: dict  # name -> direction.Profile, for graphs and explanations
 
 
 def analyse_batch(
-    submissions, templates=None, min_shared=3, common_fraction=0.5, min_class_size=5
+    submissions, templates=None, min_shared=3, common_fraction=0.5, min_class_size=10
 ):
-    """`templates` maps a language to the starter-code sources for that language."""
+    """`templates` maps a language to the starter-code sources for that language.
+
+    Rarity filtering needs `min_class_size` submissions: in a smaller class, "more than
+    half the class" can simply be one group of related submissions.
+    """
     started = time.perf_counter()
     templates = templates or {}
-    prepared, failed = [], {}
+    prepared, failed, profiles = [], {}, {}
     for sub in submissions:
         language = sub.language or detect_language(sub.name)
         if language is None:
@@ -59,6 +67,7 @@ def analyse_batch(
             failed[sub.name] = str(error)
             continue
         prepared.append((sub.name, prepare(program)))
+        profiles[sub.name] = Profile(sub.name, language, sub.submitted_at, prepared[-1][1])
 
     common = _find_common(
         [p for _, p in prepared], common_fraction, min_class_size
@@ -81,7 +90,7 @@ def analyse_batch(
     pairs.sort(key=lambda p: (-p.comparison.score, p.a, p.b))
     n = len(prepared)
     return BatchResult(
-        pairs, failed, n * (n - 1) // 2, len(pairs), common, time.perf_counter() - started
+        pairs, failed, n * (n - 1) // 2, len(pairs), common, time.perf_counter() - started, profiles
     )
 
 

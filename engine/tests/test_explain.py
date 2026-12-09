@@ -1,0 +1,79 @@
+"""Plain-language explanations built only from measured evidence."""
+
+import re
+
+import pytest
+from fixtures import DISGUISED, INDEPENDENT, ORIGINAL, SECOND, UNRELATED, at
+from samples import SAMPLES
+
+from codedna import compare, normalise, prepare
+from codedna.direction import Profile, estimate_direction
+from codedna.explain import BANNED, explain
+
+
+def profile(name, src, lang="python", when=None):
+    return Profile(name, lang, when, prepare(normalise(src, lang)))
+
+
+def run(a, b):
+    comparison = compare(a.prepared, b.prepared)
+    return explain(a, b, comparison, estimate_direction(a, b, comparison))
+
+
+def codes(explanation):
+    return {r.code for r in explanation.reasons}
+
+
+def test_disguised_copy_lists_each_disguise():
+    found = run(profile("ana", ORIGINAL), profile("ben", DISGUISED))
+    assert {"reordered", "names_differ", "loop_form", "no_effect_code"} <= codes(found)
+    dead = next(r for r in found.reasons if r.code == "no_effect_code")
+    assert dead.b_lines == [(3, 3), (13, 14)] and "ben" in dead.text
+
+
+def test_cross_language_pair_says_so():
+    gcd = SAMPLES["gcd"]
+    found = run(profile("x", gcd["c"], "c"), profile("y", gcd["python"]))
+    reason = next(r for r in found.reasons if r.code == "cross_language")
+    assert "C" in reason.text and "Python" in reason.text
+
+
+def test_same_names_are_mentioned():
+    assert "names_shared" in codes(run(profile("a", ORIGINAL), profile("b", ORIGINAL)))
+
+
+def test_short_programs_carry_a_caution():
+    short = "def f(a):\n    return a * 2 + 1\n"
+    assert "short" in codes(run(profile("a", short), profile("b", short)))
+
+
+def test_unrelated_pair_has_a_low_similarity_summary():
+    found = run(profile("a", ORIGINAL), profile("b", UNRELATED))
+    assert "little" in found.summary.lower()
+
+
+def test_direction_is_worded_as_an_estimate():
+    found = run(profile("a", ORIGINAL, when=at(0)), profile("b", DISGUISED, when=at(3)))
+    reason = next(r for r in found.reasons if r.code == "direction")
+    assert "estimate" in reason.text and "%" in reason.text
+
+
+def test_summary_leaves_the_judgement_to_a_person():
+    assert "review" in run(profile("a", ORIGINAL), profile("b", DISGUISED)).summary.lower()
+
+
+ALL = [ORIGINAL, DISGUISED, INDEPENDENT, SECOND, UNRELATED]
+
+
+@pytest.mark.parametrize("left", range(len(ALL)))
+@pytest.mark.parametrize("right", range(len(ALL)))
+def test_wording_never_states_a_verdict(left, right):
+    found = run(profile("a", ALL[left], when=at(left)), profile("b", ALL[right], when=at(9)))
+    text = " ".join([found.summary] + [r.text for r in found.reasons])
+    assert not re.search("|".join(BANNED), text, re.IGNORECASE)
+
+
+def test_zero_shared_names_reads_naturally():
+    text = next(r.text for r in run(profile("a", ORIGINAL), profile("b", DISGUISED)).reasons
+                if r.code == "names_differ")
+    assert text.startswith("No identifier names appear in both")
