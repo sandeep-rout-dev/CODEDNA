@@ -1,0 +1,126 @@
+"""Combined score and matching regions."""
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from samples import SAMPLES
+
+from codedna import compare, normalise, prepare
+
+ORIGINAL = """def stats(values):
+    total = 0
+    count = 0
+    for v in values:
+        total += v
+        count += 1
+    biggest = max(values)
+    smallest = min(values)
+    mean = total / count
+    spread = biggest - smallest
+    print(mean)
+    print(spread)
+    return mean, spread
+"""
+
+# Renamed, statements swapped, for -> while, dead code added.
+DISGUISED = """def summarise(data):
+    s = 0
+    unused = 42
+    n = 0
+    i = 0
+    while i < len(data):
+        item = data[i]
+        n += 1
+        s = s + item
+        i += 1
+    lo = min(data)
+    hi = max(data)
+    if False:
+        print("debug")
+    avg = s / n
+    rng = hi - lo
+    print(avg)
+    print(rng)
+    return avg, rng
+"""
+
+# The same task solved independently.
+INDEPENDENT = """def stats(values):
+    mean = sum(values) / len(values)
+    spread = max(values) - min(values)
+    print(mean)
+    print(spread)
+    return mean, spread
+"""
+
+
+def score(a, b, la="python", lb="python"):
+    return compare(prepare(normalise(a, la)), prepare(normalise(b, lb)))
+
+
+def test_identical_files_score_one():
+    result = score(ORIGINAL, ORIGINAL)
+    assert result.score == pytest.approx(1.0)
+    assert all(v == pytest.approx(1.0) for v in result.signals.values())
+
+
+def test_disguised_copy_scores_high():
+    assert score(ORIGINAL, DISGUISED).score >= 0.8
+
+
+def test_independent_solution_scores_well_below_the_disguised_copy():
+    assert score(ORIGINAL, INDEPENDENT).score <= score(ORIGINAL, DISGUISED).score - 0.3
+
+
+def test_structure_signal_beats_tiling_when_statements_are_reordered():
+    result = score(ORIGINAL, DISGUISED)
+    assert result.signals["structure"] > result.signals["tiling"]
+
+
+def test_empty_programs_score_zero_without_crashing():
+    assert score("", "").score == 0
+    assert score("", ORIGINAL).score == 0
+
+
+def test_cross_language_copy_scores_high_and_different_algorithms_low():
+    gcd = SAMPLES["gcd"]
+    same = score(gcd["c"], gcd["python"], "c", "python").score
+    other = score(gcd["c"], SAMPLES["bubble"]["python"], "c", "python").score
+    assert same >= 0.8 and other <= 0.4
+
+
+def test_weights_are_explained_and_sum_to_one():
+    result = score(ORIGINAL, DISGUISED)
+    assert sum(result.weights.values()) == pytest.approx(1)
+    expected = sum(result.weights[k] * result.signals[k] for k in result.weights)
+    assert result.score == pytest.approx(expected)
+
+
+def test_regions_point_at_real_lines_in_both_files():
+    a, b = SAMPLES["search"]["c"], SAMPLES["search"]["python"]
+    result = score(a, b, "c", "python")
+    assert result.regions
+    for region in result.regions:
+        assert 1 <= region.a_lines[0] <= region.a_lines[1] <= a.count("\n") + 1
+        assert 1 <= region.b_lines[0] <= region.b_lines[1] <= b.count("\n") + 1
+    biggest = max(result.regions, key=lambda r: r.size)
+    assert biggest.a_lines[0] <= 4 and biggest.a_lines[1] >= 8  # the while loop
+
+
+def test_swapping_arguments_swaps_regions_but_not_the_score():
+    a, b = SAMPLES["search"]["c"], SAMPLES["search"]["python"]
+    ab, ba = score(a, b, "c", "python"), score(b, a, "python", "c")
+    assert ab.score == ba.score
+    assert sorted((r.a_lines, r.b_lines) for r in ab.regions) == sorted(
+        (r.b_lines, r.a_lines) for r in ba.regions)
+
+
+CASES = [(alg, lang) for alg in SAMPLES for lang in SAMPLES[alg]]
+
+
+@settings(max_examples=40, deadline=None)
+@given(x=st.sampled_from(CASES), y=st.sampled_from(CASES))
+def test_score_is_symmetric_and_bounded(x, y):
+    a, b = (prepare(normalise(SAMPLES[alg][lang], lang)) for alg, lang in (x, y))
+    first, second = compare(a, b), compare(b, a)
+    assert 0 <= first.score <= 1 and first.score == second.score
