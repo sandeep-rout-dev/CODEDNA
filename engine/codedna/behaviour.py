@@ -6,9 +6,11 @@ in the class give. Its strength adds up as -log2(share of the class giving it), 
 answer only 2 of 30 submissions give counts far more than one 15 of 30 give.
 """
 
+import json
 import math
+import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 MIN_MAJORITY_CLASS = 5  # smaller classes cannot define a "majority answer"
 MISTAKE_STATUSES = ("ok", "runtime_error")  # timeouts and floods look alike for everyone
@@ -49,19 +51,83 @@ class TestReport:
         return sum(c.passed is True for c in self.cases)
 
 
-def _report(results, references):
+def _number(token):
+    try:
+        return float(token)
+    except ValueError:
+        return None
+
+
+def outputs_match(actual, expected, tolerance=None):
+    """Same output, allowing numbers to differ by `tolerance` (absolute or relative)."""
+    a, b = normalise_output(actual), normalise_output(expected)
+    if a == b:
+        return True
+    if tolerance is None:
+        return False
+    tokens_a, tokens_b = a.split(), b.split()
+    if len(tokens_a) != len(tokens_b) or a.count("\n") != b.count("\n"):
+        return False
+    for x, y in zip(tokens_a, tokens_b):
+        if x == y:
+            continue
+        nx, ny = _number(x), _number(y)
+        if nx is None or ny is None or not math.isclose(nx, ny, rel_tol=tolerance,
+                                                        abs_tol=tolerance):  # fmt: skip
+            return False
+    return True
+
+
+def _report(results, references, tolerance=None):
     cases = []
     for result, reference in zip(results, references):
         output = normalise_output(result.stdout)
-        passed = None if reference is None else (result.status == "ok" and output == reference)
+        passed = None if reference is None else (
+            result.status == "ok" and outputs_match(output, reference, tolerance))
         cases.append(CaseResult(result.status, output, passed, result.seconds))
     return TestReport(cases)
 
 
-def run_tests(source, language, cases, runner):
+def run_tests(source, language, cases, runner, tolerance=None):
     """The teacher test runner: pass or fail for every case."""
     results = runner.run_many(source, language, [c.input for c in cases])
-    return _report(results, [normalise_output(c.expected) for c in cases])
+    return _report(results, [normalise_output(c.expected) for c in cases], tolerance)
+
+
+# ---- "write this function" assignments ---------------------------------------------
+
+MARKER = "@@CODEDNA-RESULT@@"
+HARNESS = {
+    "python": "\n\nimport json as _j, sys as _s\n_a = _j.loads(_s.stdin.read())\n"
+              "_r = {name}(*_a)\nprint()\nprint('" + MARKER + "')\nprint(_j.dumps(_r))\n",
+    "javascript": "\n\n;(() => {{ const _a = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+                  " const _r = {name}(..._a); console.log(); console.log('" + MARKER + "');"
+                  " console.log(JSON.stringify(_r)); }})();\n",
+}
+
+
+@dataclass(frozen=True)
+class FunctionCase:
+    args: list  # positional arguments, as JSON values
+    expected: object  # the expected return value, as a JSON value
+
+
+def run_function_tests(source, language, function, cases, runner, tolerance=None):
+    """Call `function(*args)` for every case and compare the returned value.
+
+    Printed output is ignored; only the returned value counts. Python and JavaScript only:
+    other languages would need the parameter types to build a harness.
+    """
+    if language not in HARNESS:
+        raise ValueError("Function assignments support Python and JavaScript only")
+    if not re.fullmatch(r"[A-Za-z_$][\w$]*", function):
+        raise ValueError(f"Not a valid function name: {function!r}")
+    program = source + HARNESS[language].format(name=function)
+    results = runner.run_many(program, language, [json.dumps(c.args) + "\n" for c in cases])
+    returned = [replace(r, stdout=r.stdout.rsplit(MARKER, 1)[1].lstrip("\r\n") if MARKER in r.stdout else "")
+                for r in results]  # fmt: skip
+    expected = [normalise_output(json.dumps(c.expected)) for c in cases]
+    return _report(returned, expected, tolerance)
 
 
 @dataclass
@@ -72,7 +138,7 @@ class ClassRun:
     expected: list  # normalised reference answer per input, or None
 
 
-def run_class(submissions, inputs, runner, expected=None):
+def run_class(submissions, inputs, runner, expected=None, tolerance=None):
     """Run every (name, source, language) on the same inputs."""
     raw = {name: runner.run_many(src, lang, inputs) for name, src, lang in submissions}
     if expected is not None:
@@ -80,7 +146,7 @@ def run_class(submissions, inputs, runner, expected=None):
     else:
         references = _majority(raw, len(inputs))
         label = "class majority" if any(r is not None for r in references) else None
-    reports = {name: _report(results, references) for name, results in raw.items()}
+    reports = {name: _report(results, references, tolerance) for name, results in raw.items()}
     return ClassRun(list(inputs), reports, label, references)
 
 
