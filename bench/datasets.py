@@ -95,3 +95,64 @@ def progpedia_class(data, problem, limit=None):
             items.append(Item(f"progpedia/{problem}/{sub.name}", files[0],
                               EXTENSIONS[files[0].suffix], problem))  # fmt: skip
     return items[:limit] if limit else items
+
+
+XLCOST_PAIRS = ["C++-Python", "Java-Python", "C-Python", "Java-C++", "C++-C", "Java-C",
+                "C++-Javascript", "C-Javascript", "Java-Javascript", "Python-Javascript"]
+XLCOST_EXT = {"C++": ("cpp", "cpp"), "Java": ("java", "java"), "Python": ("python", "py"),
+              "C": ("c", "c"), "Javascript": ("javascript", "js")}  # fmt: skip
+
+
+def _untokenise(tokens, language):
+    """XLCoST stores programs as one line of tokens; rebuild parsable source."""
+    if language != "python":
+        return " ".join(tokens).replace(" NEW_LINE ", "\n").replace("NEW_LINE", "\n")
+    lines, current, depth = [], [], 0
+    for token in tokens:
+        if token == "NEW_LINE":
+            lines.append("    " * depth + " ".join(current))
+            current = []
+        elif token == "INDENT":
+            depth += 1
+        elif token == "DEDENT":
+            depth = max(0, depth - 1)
+        else:
+            current.append(token)
+    if current:
+        lines.append("    " * depth + " ".join(current))
+    return "\n".join(lines) + "\n"
+
+
+def xlcost(data, per_pair=300):
+    """XLCoST test split: the same program translated between two languages (plagiarised
+    translation, label 1) against a different program of similar length in the same two
+    languages (label 0). Used only as a fresh, unseen test set."""
+    base = Path(data, "xlcost/XLCoST_data/generation/pair_data_tok_full")
+    out = Path(data, "xlcost/programs")
+    pairs = []
+    for name in XLCOST_PAIRS:
+        left, right = name.split("-")
+        sides = []
+        for lang in (left, right):
+            language, ext = XLCOST_EXT[lang]
+            lines = (base / name / f"test-{name}-tok.{ext}").read_text(encoding="utf8").splitlines()
+            ids = [line.strip() for line in
+                   (base / name / f"test-{lang}-map.jsonl").read_text().splitlines()]  # fmt: skip
+            items = []
+            for i, line in enumerate(lines[:per_pair]):
+                path = out / name / lang / f"{i}.{ext}"
+                if not path.exists():
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(_untokenise(line.split(), language), encoding="utf8")
+                items.append((Item(f"xlcost/{name}/{lang}/{i}", path, language,
+                                   f"xlcost/{name}/{i // 50}"), ids[i], len(line.split())))
+            sides.append(items)
+        lefts, rights = sides
+        for i, (a, problem, size) in enumerate(lefts):
+            b, _, _ = rights[i]
+            pairs.append(Pair(a, b, 1, "all"))
+            others = [(abs(n - size), j) for j, (_, p, n) in enumerate(rights) if p != problem]
+            if others:
+                _, j = min(others)
+                pairs.append(Pair(a, rights[j][0], 0, "all"))
+    return pairs

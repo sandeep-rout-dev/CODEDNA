@@ -12,7 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from datasets import conplag, cross_language, ir_plag
+from datasets import conplag, cross_language, ir_plag, xlcost
 from metrics import auc, average_precision, best_threshold, prf
 from tools import CodeDNA, Dolos, JPlag
 
@@ -63,6 +63,7 @@ def main():
         "ConPlag template-free": conplag(args.data, 2),
         "IR-Plag": ir_plag(args.data),
         "Cross-language (Java/C++)": cross_language(args.data),
+        "XLCoST (fresh, 5 languages)": xlcost(args.data),
     }
     results = {"tools": {}, "datasets": {k: len(v) for k, v in sets.items()}}
     for tool in tools:
