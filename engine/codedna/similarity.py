@@ -4,6 +4,7 @@
 |--------------|------------------------|--------------------------------------------|
 | tiling       | Greedy String Tiling   | exact matching regions, in order           |
 | structure    | subtree hashing        | survives statements being moved            |
+| shapes       | depth-limited subtrees | fuzzy: one small change spoils few shapes  |
 | fingerprints | winnowed k-grams       | cheap; mainly used to choose pairs to check |
 
 Each signal is a Dice score in [0, 1]: 2 x shared / (size of a + size of b).
@@ -12,16 +13,24 @@ Each signal is a Dice score in [0, 1]: 2 x shared / (size of a + size of b).
 from dataclasses import dataclass, replace
 
 from .fingerprint import K, W, rolling_hashes, token_ids, winnow
-from .subtree import MIN_SIZE, evidence_nodes, index_tree, match_trees
+from .subtree import (
+    MIN_SIZE,
+    evidence_nodes,
+    index_tree,
+    match_trees,
+    shape_bag,
+    shape_similarity,
+)
 from .tiling import greedy_string_tiling
 
 MIN_MATCH = 12  # shortest token run that counts as a shared region (about 3 statements)
 MIN_MATCH_FLOOR = 3  # ...but short programs may use runs this short
 
-# Provisional, hand-set weights: order-preserving and reorder-proof evidence count
-# equally; fingerprints add little that tiling has not already seen. Phase 6 checks
-# them on held-out data, and they change only if that data supports it.
-WEIGHTS = {"tiling": 0.45, "structure": 0.45, "fingerprints": 0.10}
+# Weights chosen on ConPlag's training pairs only (bench/fit_weights.py): every weighting
+# in steps of 0.05 was scored by AUC, and the most balanced one within 0.005 of the best
+# was kept (training AUC 0.933; the old hand-set weights scored 0.905). `shapes` earned
+# no weight on that data, so it is reported as evidence but does not move the score.
+WEIGHTS = {"tiling": 0.15, "structure": 0.50, "shapes": 0.0, "fingerprints": 0.35}
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +61,7 @@ class Prepared:
     kgrams: list  # hash of every k-gram, by start position
     fingerprints: frozenset  # the winnowed subset, used for indexing
     tree: object
+    shapes: object = None  # Counter of depth-limited subtree shapes
 
     @property
     def tokens(self):
@@ -75,7 +85,8 @@ def prepare(program):
     chosen = frozenset(f.hash for f in winnow(kgrams, W))
     if not chosen and ids:  # shorter than one k-gram: one hash of the whole program
         chosen = frozenset(rolling_hashes(ids, len(ids)))
-    return Prepared(program, ids, kgrams, chosen, index_tree(program.root))
+    tree = index_tree(program.root)
+    return Prepared(program, ids, kgrams, chosen, tree, shape_bag(tree))
 
 
 def compare(a, b, common=NOTHING_COMMON):
@@ -136,13 +147,14 @@ def _compare(a, b, common):
     signals = {
         "tiling": _dice(shared, len(a.ids), len(b.ids)),
         "structure": _dice(matched_nodes, eligible_a, eligible_b),
+        "shapes": shape_similarity(a.shapes, b.shapes),
         "fingerprints": _dice(len(fa & fb), len(fa), len(fb)),
     }
     # A signal is left out when neither program is big enough for it to say anything:
     # no subtree of MIN_SIZE nodes, or no fingerprint. The other weights are rescaled.
     applicable = {"tiling": True, "structure": bool(eligible_a or eligible_b),
-                  "fingerprints": bool(fa or fb)}  # fmt: skip
-    total = sum(WEIGHTS[k] for k, ok in applicable.items() if ok)
+                  "shapes": bool(a.shapes or b.shapes), "fingerprints": bool(fa or fb)}  # fmt: skip
+    total = sum(WEIGHTS[k] for k, ok in applicable.items() if ok)  # tiling always applies
     weights = {k: (WEIGHTS[k] / total if applicable[k] else 0.0) for k in WEIGHTS}
     score = min(1.0, sum(weights[k] * v for k, v in signals.items()))
 

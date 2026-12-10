@@ -1,0 +1,198 @@
+{
+  "current": 0.9052913752913753,
+  "single": {
+    "tiling": 0.9071212121212121,
+    "structure": 0.9344405594405595,
+    "shapes": 0.8768648018648019,
+    "fingerprints": 0.917039627039627
+  },
+  "chosen": {
+    "tiling": 0.15000000000000002,
+    "structure": 0.5,
+    "shapes": 0.0,
+    "fingerprints": 0.35000000000000003
+  },
+  "chosen_auc": 0.9329370629370629,
+  "top": [
+    [
+      0.9373892773892774,
+      {
+        "tiling": 0.0,
+        "structure": 0.75,
+        "shapes": 0.0,
+        "fingerprints": 0.25
+      }
+    ],
+    [
+      0.9373659673659673,
+      {
+        "tiling": 0.0,
+        "structure": 0.8,
+        "shapes": 0.0,
+        "fingerprints": 0.2
+      }
+    ],
+    [
+      0.9371328671328671,
+      {
+        "tiling": 0.0,
+        "structure": 0.65,
+        "shapes": 0.0,
+        "fingerprints": 0.35000000000000003
+      }
+    ],
+    [
+      0.9371328671328671,
+      {
+        "tiling": 0.0,
+        "structure": 0.8500000000000001,
+        "shapes": 0.0,
+        "fingerprints": 0.15000000000000002
+      }
+    ],
+    [
+      0.9370862470862471,
+      {
+        "tiling": 0.05,
+        "structure": 0.75,
+        "shapes": 0.0,
+        "fingerprints": 0.2
+      }
+    ],
+    [
+      0.9370629370629371,
+      {
+        "tiling": 0.0,
+        "structure": 0.7000000000000001,
+        "shapes": 0.0,
+        "fingerprints": 0.30000000000000004
+      }
+    ],
+    [
+      0.936923076923077,
+      {
+        "tiling": 0.05,
+        "structure": 0.8500000000000001,
+        "shapes": 0.0,
+        "fingerprints": 0.1
+      }
+    ],
+    [
+      0.9368764568764569,
+      {
+        "tiling": 0.05,
+        "structure": 0.8,
+        "shapes": 0.0,
+        "fingerprints": 0.15000000000000002
+      }
+    ],
+    [
+      0.9367832167832167,
+      {
+        "tiling": 0.05,
+        "structure": 0.7000000000000001,
+        "shapes": 0.0,
+        "fingerprints": 0.25
+      }
+    ],
+    [
+      0.9365034965034965,
+      {
+        "tiling": 0.1,
+        "structure": 0.75,
+        "shapes": 0.0,
+        "fingerprints": 0.15000000000000002
+      }
+    ],
+    [
+      0.9364801864801865,
+      {
+        "tiling": 0.0,
+        "structure": 0.9,
+        "shapes": 0.0,
+        "fingerprints": 0.1
+      }
+    ],
+    [
+      0.9364801864801865,
+      {
+        "tiling": 0.05,
+        "structure": 0.9,
+        "shapes": 0.0,
+        "fingerprints": 0.05
+      }
+    ],
+    [
+      0.9362937062937063,
+      {
+        "tiling": 0.05,
+        "structure": 0.65,
+        "shapes": 0.0,
+        "fingerprints": 0.30000000000000004
+      }
+    ],
+    [
+      0.9362470862470863,
+      {
+        "tiling": 0.1,
+        "structure": 0.8,
+        "shapes": 0.0,
+        "fingerprints": 0.1
+      }
+    ],
+    [
+      0.9362237762237762,
+      {
+        "tiling": 0.0,
+        "structure": 0.6000000000000001,
+        "shapes": 0.0,
+        "fingerprints": 0.4
+      }
+    ],
+    [
+      0.9361072261072261,
+      {
+        "tiling": 0.1,
+        "structure": 0.8500000000000001,
+        "shapes": 0.0,
+        "fingerprints": 0.05
+      }
+    ],
+    [
+      0.935990675990676,
+      {
+        "tiling": 0.1,
+        "structure": 0.65,
+        "shapes": 0.0,
+        "fingerprints": 0.25
+      }
+    ],
+    [
+      0.935967365967366,
+      {
+        "tiling": 0.1,
+        "structure": 0.7000000000000001,
+        "shapes": 0.0,
+        "fingerprints": 0.2
+      }
+    ],
+    [
+      0.9356876456876457,
+      {
+        "tiling": 0.05,
+        "structure": 0.9500000000000001,
+        "shapes": 0.0,
+        "fingerprints": 0.0
+      }
+    ],
+    [
+      0.9356410256410257,
+      {
+        "tiling": 0.1,
+        "structure": 0.9,
+        "shapes": 0.0,
+        "fingerprints": 0.0
+      }
+    ]
+  ]
+}

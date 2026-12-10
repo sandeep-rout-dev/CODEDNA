@@ -5,7 +5,7 @@ Inside a block, and for operators like + and ==, children are sorted before comb
 so `x = 1; y = 2` and `y = 2; x = 1` hash identically. Equal hashes mean equal shape.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 
 from .fingerprint import BASE, MOD, token_id
@@ -92,3 +92,42 @@ def evidence_nodes(tree, min_size=MIN_SIZE):
             count += 1
     return count
 
+
+
+SHAPE_DEPTHS = (2, 3)  # how many levels below a node its shape looks
+
+
+def shape_bag(tree):
+    """The multiset of every node's depth-limited shape (DECKARD-style).
+
+    A node's shape at depth d hashes its kind and its children's shapes at depth d - 1,
+    so a change deep inside a function alters only the few shapes within d levels of it.
+    """
+    deepest = max(SHAPE_DEPTHS)
+    by_node, bag = {}, Counter()
+    for entry in reversed(tree.entries[1:]):  # children before parents; root excluded
+        node = entry.node
+        children = [by_node[id(c)] for c in node.children]
+        hashes = [token_id(node.kind)]
+        for depth in range(1, deepest + 1):
+            below = [c[depth - 1] for c in children]
+            if node.kind in UNORDERED or node.kind in COMMUTATIVE:
+                below.sort()
+            h = token_id(node.kind)
+            for child in below:
+                h = (h * BASE + child + 1) % MOD
+            hashes.append((h * 31 + depth) % MOD)
+        by_node[id(node)] = hashes
+        if node.children:
+            for depth in SHAPE_DEPTHS:
+                bag[hashes[depth]] += 1
+    return bag
+
+
+def shape_similarity(a, b):
+    """Dice coefficient of two multisets: 2 x shared / (size a + size b)."""
+    total = sum(a.values()) + sum(b.values())
+    if not total:
+        return 0.0
+    shared = sum(min(count, b[h]) for h, count in a.items() if h in b)
+    return 2 * shared / total
