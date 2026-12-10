@@ -49,8 +49,9 @@ def _loops(counts):
     return " and ".join(parts)
 
 
-def explain(a, b, comparison, direction=None, common_ignored=False):
-    """Explain one pair. `a` and `b` are direction.Profile objects."""
+def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=None):
+    """Explain one pair. `a` and `b` are direction.Profile objects; `behaviour` is an
+    optional behaviour.BehaviourEvidence from running both on the same inputs."""
     s = comparison.score
     summary = (
         f"{_band(s)} ({s:.2f}) between {a.name} and {b.name}. "
@@ -116,9 +117,35 @@ def explain(a, b, comparison, direction=None, common_ignored=False):
             "Code that most of the class wrote was left out of this score.",
         ))  # fmt: skip
 
+    if behaviour is not None and behaviour.tests:
+        reasons.append(_behaviour_reason(behaviour))
     if direction is not None and direction.evidence:
         reasons.append(_direction_reason(direction))
     return Explanation(summary, reasons)
+
+
+REFERENCES = {
+    "teacher answers": "judged against the teacher's answers",
+    "class majority": "judged against the answer most of the class gives",
+}
+
+
+def _behaviour_reason(evidence):
+    if evidence.shared_mistakes:
+        k, m = len(evidence.shared_mistakes), evidence.tests
+        tests = ", ".join(str(i + 1) for i in evidence.shared_mistakes)
+        return Reason(
+            "shared_mistakes",
+            f"Both give the same wrong answer on {k} of {m} tests (test{'s' if k > 1 else ''} "
+            f"{tests}; {REFERENCES.get(evidence.reference, 'no reference')}). On average only "
+            f"{evidence.rarity:.0%} of the class gives these answers.",
+        )
+    return Reason(
+        "same_behaviour",
+        f"Same output on {evidence.identical} of {evidence.tests} tests. "
+        f"{evidence.both_correct} of these are correct answers, which any working solution "
+        "gives, so this alone is weak evidence.",
+    )
 
 
 def _detail_reasons(a, b, pa, pb):

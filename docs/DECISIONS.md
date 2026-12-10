@@ -20,3 +20,6 @@
 | 16 | Ring source uses the same 60% bar as a single pair | A 53% coin-flip was shown as an answer | Done |
 | 17 | Rarity filtering needs at least 10 submissions | In a class of 5, one ring of 3 was treated as "common code" and erased | Done |
 | 18 | Explanations are rule-based and checked against a list of banned verdict words | Evidence, not verdicts | Done |
+| 19 | Uploads run only in `DockerRunner` (no network, read-only, capped memory and processes, unprivileged); the local runner needs `trusted=True` | A timeout alone doesn't stop file, network or fork-bomb abuse | Done |
+| 20 | Behaviour evidence counts only shared *wrong* answers, weighted by −log₂ of their share of the class | Every correct solution gives the same output | Done |
+| 21 | Without teacher answers, a majority answer is used only in classes of 5+ | A pair in a tiny class would define "correct" by itself | Done |

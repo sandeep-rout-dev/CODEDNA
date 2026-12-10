@@ -77,3 +77,32 @@ def test_zero_shared_names_reads_naturally():
     text = next(r.text for r in run(profile("a", ORIGINAL), profile("b", DISGUISED)).reasons
                 if r.code == "names_differ")
     assert text.startswith("No identifier names appear in both")
+
+
+def behaviour_evidence(**kw):
+    from codedna.behaviour import BehaviourEvidence
+
+    base = {"tests": 5, "identical": 5, "both_correct": 2, "shared_mistakes": [1, 3, 4],
+            "rarity": 0.1, "strength": 9.9, "reference": "teacher answers"}
+    return BehaviourEvidence(**(base | kw))
+
+
+def explained_with(evidence):
+    a, b = profile("a", ORIGINAL), profile("b", DISGUISED)
+    comparison = compare(a.prepared, b.prepared)
+    return explain(a, b, comparison, behaviour=evidence)
+
+
+def test_shared_wrong_answers_are_explained_with_their_rarity():
+    reason = next(r for r in explained_with(behaviour_evidence()).reasons
+                  if r.code == "shared_mistakes")
+    assert "3 of 5 tests" in reason.text and "2, 4, 5" in reason.text and "10%" in reason.text
+    assert "teacher" in reason.text
+
+
+def test_matching_correct_answers_carry_a_caution():
+    found = explained_with(behaviour_evidence(shared_mistakes=[], rarity=0, strength=0,
+                                              both_correct=5))  # fmt: skip
+    reason = next(r for r in found.reasons if r.code == "same_behaviour")
+    assert "5 of 5" in reason.text and "any working solution" in reason.text
+    assert "shared_mistakes" not in codes(found)

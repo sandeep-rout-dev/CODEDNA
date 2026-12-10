@@ -257,3 +257,55 @@ So all *k* roots are scored in O(k) instead of O(k²). A softmax turns the score
 - Direction weights are provisional; Phase 6 must show they beat the "earliest is original" baseline.
 - An honest author's unused variable counts against them as a disguise leftover.
 - In classes under 10, nothing is treated as common code; a ring covering more than half of a larger class is also hidden by rarity filtering.
+
+## Phase 4: Code Tester (behaviour)
+
+### What we built and why
+| File | Job |
+|---|---|
+| `runner.py` | Compiles once, runs on many inputs, enforces time and output limits. `DockerRunner` for uploads; `SubprocessRunner` for our own test programs only |
+| `inputs.py` | Turns a small spec (`n: int 1..100`, `xs: int[n] -5..5`) into inputs: two edge cases, then reproducible random ones |
+| `behaviour.py` | Teacher test runner (pass/fail per case) and the shared-mistake check |
+| `explain.py` | Adds "same wrong answer" and "same output" reasons |
+
+Nothing here calls an online service or an AI model: everything runs on the teacher's machine or in the visitor's browser.
+
+### Worked example: why only *wrong* answers count
+A class of 9 sums a list. Six are correct and print `6, 5, 4`. Two skip the last number and print `3, 0, -6`. One adds 1.
+
+- Two correct programs give the same output on 3 of 3 tests. That is expected and weak evidence.
+- The two "skip the last number" programs share 3 wrong answers that only 2 of 9 submissions give. Each test adds −log₂(2/9) ≈ 2.17 to the strength, 6.5 in total.
+
+This works across languages: a Python and a C++ submission with the same bug are matched by running them, with no structural comparison at all.
+
+### Complexity
+*S* = submissions, *T* = tests, *C* = time to compile, *R* = time for one run.
+
+| Step | Time | Why |
+|---|---|---|
+| Running a class | O(S · (C + T · R)) | Compile once per submission, then one run per test |
+| Shared mistakes for a pair | O(T · S) | For each shared wrong answer, count who else gave it (precomputing counts makes it O(T)) |
+| Majority answer | O(S · T) | One counter per test |
+| Output limit | O(limit) memory | Reading stops at the cap, whatever the program prints |
+
+### Five interview questions
+
+**1. Why isn't "identical output on all tests" strong evidence?** Every correct solution produces the correct output. Only shared *mistakes* are surprising, and how surprising depends on how many others made the same one.
+
+**2. Why −log₂ of the share?** It is the information (surprise) of an event in bits. Independent rare matches add up: two mistakes each made by 1 in 8 give 3 + 3 = 6 bits.
+
+**3. How do you stop a program that prints forever?** Read its output in a separate thread and kill it at the limit. Waiting for it to finish would fill memory first.
+
+**4. Why not run uploads with `subprocess` and a timeout?** A timeout doesn't stop file access, network use, fork bombs or reading secrets. That needs OS isolation: a container with no network, a read-only filesystem, capped memory and processes, and no privileges.
+
+**5. Without the teacher's answers, how do you know what is wrong?** In classes of 5 or more, the answer more than half the class gives is presumed correct, and the explanation says it was judged that way. Without a majority, nothing is called a mistake.
+
+### Trade-offs rejected
+- **Judge0 or Piston as a service:** extra infrastructure, and Judge0 had a sandbox escape (CVE-2024-28185). Plain Docker flags are easier to audit and explain.
+- **Running uploads on the public server:** avoided entirely; Python runs in the browser instead (Phase 5).
+- **Fuzzing for inputs:** a typed spec with edge cases is predictable and easy for teachers to write.
+
+### Known limits
+- The Docker runner is unit-tested but has not run here, because Docker isn't installed.
+- The local runner doesn't limit memory (except Java's heap); it is for trusted code only.
+- Floating-point answers must match exactly; a tolerance option is future work.
