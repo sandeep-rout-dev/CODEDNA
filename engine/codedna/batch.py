@@ -1,9 +1,15 @@
-"""Compare a whole class without comparing every pair in full.
+"""Compare a whole class.
 
 1. Normalise and prepare each submission once.
-2. Find patterns most of the class shares; they are ignored as weak evidence.
-3. Build an inverted index: fingerprint -> submissions containing it.
-4. Only pairs sharing at least `min_shared` rare fingerprints get the full comparison.
+2. Optionally (`common_fraction`), ignore patterns most of the class shares. Off by default:
+   on all three benchmark datasets it lowered accuracy, because it cannot tell code
+   everyone was given from code everyone copied. Starter files (`templates`) are exact.
+3. If the class has at most `max_full_pairs` pairs, compare every pair in full.
+4. Otherwise build an inverted index (fingerprint -> submissions containing it) and only
+   compare pairs sharing at least `min_shared` rare fingerprints.
+
+Benchmark note: with the index alone (and 3 shared fingerprints required) 81% of IR-Plag's
+plagiarised pairs were never compared, so full comparison is the default at class size.
 """
 
 import time
@@ -43,10 +49,16 @@ class BatchResult:
     common: Common
     seconds: float
     profiles: dict  # name -> direction.Profile, for graphs and explanations
+    method: str = "all pairs"  # or "fingerprint index"
+
+
+MAX_FULL_PAIRS = 50_000  # about 316 submissions; roughly a minute on a laptop
+DEFAULT_MIN_SHARED = 1
 
 
 def analyse_batch(
-    submissions, templates=None, min_shared=3, common_fraction=0.5, min_class_size=10
+    submissions, templates=None, min_shared=DEFAULT_MIN_SHARED, common_fraction=None,
+    min_class_size=10, max_full_pairs=MAX_FULL_PAIRS,
 ):
     """`templates` maps a language to the starter-code sources for that language.
 
@@ -73,6 +85,25 @@ def analyse_batch(
         [p for _, p in prepared], common_fraction, min_class_size
     )
 
+    n = len(prepared)
+    total = n * (n - 1) // 2
+    if total <= max_full_pairs:
+        method, chosen = "all pairs", list(combinations(range(n), 2))
+    else:
+        method, chosen = "fingerprint index", _candidates(prepared, common, min_shared)
+
+    pairs = [
+        Pair(prepared[i][0], prepared[j][0], compare(prepared[i][1], prepared[j][1], common))
+        for i, j in chosen
+    ]
+    pairs.sort(key=lambda p: (-p.comparison.score, p.a, p.b))
+    return BatchResult(
+        pairs, failed, total, len(pairs), common, time.perf_counter() - started, profiles, method
+    )
+
+
+def _candidates(prepared, common, min_shared):
+    """Pairs sharing at least `min_shared` rare fingerprints, via an inverted index."""
     index = defaultdict(list)
     for doc, (_, p) in enumerate(prepared):
         for h in p.fingerprints - common.kgrams:
@@ -82,21 +113,17 @@ def analyse_batch(
         for pair in combinations(docs, 2):
             shared[pair] += 1
 
-    pairs = [
-        Pair(prepared[i][0], prepared[j][0], compare(prepared[i][1], prepared[j][1], common))
-        for (i, j), count in shared.items()
-        if count >= min_shared
-    ]
-    pairs.sort(key=lambda p: (-p.comparison.score, p.a, p.b))
-    n = len(prepared)
-    return BatchResult(
-        pairs, failed, n * (n - 1) // 2, len(pairs), common, time.perf_counter() - started, profiles
-    )
+    def enough(i, j, count):
+        # Short programs have few fingerprints, so they need fewer in common.
+        sizes = (len(prepared[i][1].fingerprints), len(prepared[j][1].fingerprints))
+        return count >= min(min_shared, *sizes)
+
+    return sorted(pair for pair, count in shared.items() if enough(*pair, count))
 
 
 def _find_common(prepared, fraction, min_class_size):
     """Patterns appearing in more than `fraction` of submissions (in classes big enough)."""
-    if len(prepared) < min_class_size:
+    if fraction is None or len(prepared) < min_class_size:
         return NOTHING_COMMON
     kgram_count, subtree_count = Counter(), Counter()
     for p in prepared:
