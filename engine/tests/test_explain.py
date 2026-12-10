@@ -106,3 +106,10 @@ def test_matching_correct_answers_carry_a_caution():
     reason = next(r for r in found.reasons if r.code == "same_behaviour")
     assert "5 of 5" in reason.text and "any working solution" in reason.text
     assert "shared_mistakes" not in codes(found)
+
+
+def test_class_context_is_explained_when_known():
+    a, b = profile("a", ORIGINAL), profile("b", DISGUISED)
+    found = explain(a, b, compare(a.prepared, b.prepared), percentile=0.97)
+    reason = next(r for r in found.reasons if r.code == "class_context")
+    assert "97%" in reason.text and "this class" in reason.text

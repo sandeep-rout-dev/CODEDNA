@@ -49,3 +49,36 @@ def strip_boilerplate(node: Node, coverage: Coverage) -> None:
         else:
             kept.append(s)
     node.children = kept
+
+
+MIN_TEMPLATE_NODES = 20  # only large pieces are removed by shape; `x = 0` never is
+
+
+def strip_structural(root: Node, templates) -> None:
+    """Remove statements whose IR shape equals a large piece of starter code.
+
+    This catches starter code the student renamed, or starter code given in another
+    language: both lower to the same IR shape. `templates` are lowered IR roots.
+    """
+    from .subtree import index_tree
+
+    given = {
+        e.hash
+        for t in templates
+        for e in index_tree(t).entries[1:]
+        if e.size >= MIN_TEMPLATE_NODES
+    }
+    if not given:
+        return
+    entries = {id(e.node): e for e in index_tree(root).entries}
+
+    def is_given(node):
+        entry = entries.get(id(node))
+        return entry is not None and entry.size >= MIN_TEMPLATE_NODES and entry.hash in given
+
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if node.kind in ("PROGRAM", "BLOCK"):
+            node.children = [c for c in node.children if not is_given(c)]
+        stack.extend(node.children)

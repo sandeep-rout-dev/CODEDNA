@@ -99,3 +99,19 @@ def test_common_code_filter_is_off_unless_asked_for():
     subs = [Submission(f"s{i}.py", shared + f"x = {i}\n") for i in range(12)]
     assert analyse_batch(subs).common.kgrams == frozenset()
     assert analyse_batch(subs, common_fraction=0.5).common.kgrams
+
+
+def test_parallel_and_serial_runs_give_identical_results():
+    subs = class_of_six() + [Submission(f"extra{i}.py", ORIGINAL.replace("total", f"t{i}"))
+                             for i in range(4)]  # fmt: skip
+    serial = analyse_batch(subs, workers=1)
+    parallel = analyse_batch(subs, workers=2, parallel_from=1)
+    assert [(p.a, p.b, p.comparison.score) for p in serial.pairs] == [
+        (p.a, p.b, p.comparison.score) for p in parallel.pairs]
+
+
+def test_percentile_places_a_score_within_its_class():
+    result = analyse_batch(class_of_six())
+    top = result.pairs[0].comparison.score
+    assert result.percentile(top) >= 0.9
+    assert result.percentile(0.0) == 0.0

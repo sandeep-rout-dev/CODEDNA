@@ -1,6 +1,5 @@
 """The copy graph: submissions as nodes, strong similarities as edges, rings as groups."""
 
-from bisect import bisect_left
 from dataclasses import dataclass
 
 from .direction import DECIDE, estimate_direction
@@ -47,15 +46,13 @@ class CopyGraph:
 def build_graph(result, threshold=0.5):
     """Build the graph from an analyse_batch result; `threshold` is adjustable in the UI."""
     profiles = result.profiles
-    uncompared = result.total_pairs - result.compared
-    scores = sorted([0.0] * uncompared + [p.comparison.score for p in result.pairs])
 
     edges = []
     for pair in result.pairs:
         if pair.comparison.score < threshold:
             continue
         direction = estimate_direction(profiles[pair.a], profiles[pair.b], pair.comparison)
-        percentile = bisect_left(scores, pair.comparison.score) / max(1, len(scores))
+        percentile = result.percentile(pair.comparison.score)
         edges.append(GraphEdge(pair.a, pair.b, pair.comparison.score, percentile, direction,
                                pair.comparison))  # fmt: skip
 

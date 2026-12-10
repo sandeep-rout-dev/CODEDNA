@@ -12,15 +12,18 @@ Benchmark note: with the index alone (and 3 shared fingerprints required) 81% of
 plagiarised pairs were never compared, so full comparison is the default at class size.
 """
 
+import os
 import time
+from bisect import bisect_left
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import combinations
 
 from .direction import Profile
 from .parsing import SourceError, detect_language
-from .pipeline import normalise
+from .pipeline import normalise, normalise_many
 from .similarity import NOTHING_COMMON, Common, compare, prepare
 from .subtree import MIN_SIZE
 
@@ -28,8 +31,8 @@ from .subtree import MIN_SIZE
 @dataclass(frozen=True)
 class Submission:
     name: str
-    source: str
-    language: str | None = None  # detected from the file name when missing
+    source: str | dict  # one file's text, or {file name: text} for a multi-file project
+    language: str | None = None  # detected from the file name(s) when missing
     submitted_at: datetime | None = None
 
 
@@ -51,6 +54,13 @@ class BatchResult:
     profiles: dict  # name -> direction.Profile, for graphs and explanations
     method: str = "all pairs"  # or "fingerprint index"
 
+    def percentile(self, score):
+        """Share of all pairs in this class (compared or not) that score lower."""
+        if not hasattr(self, "_sorted"):
+            uncompared = self.total_pairs - self.compared
+            self._sorted = sorted([0.0] * uncompared + [p.comparison.score for p in self.pairs])
+        return bisect_left(self._sorted, score) / max(1, len(self._sorted))
+
 
 MAX_FULL_PAIRS = 50_000  # about 316 submissions; roughly a minute on a laptop
 DEFAULT_MIN_SHARED = 1
@@ -58,7 +68,7 @@ DEFAULT_MIN_SHARED = 1
 
 def analyse_batch(
     submissions, templates=None, min_shared=DEFAULT_MIN_SHARED, common_fraction=None,
-    min_class_size=10, max_full_pairs=MAX_FULL_PAIRS,
+    min_class_size=10, max_full_pairs=MAX_FULL_PAIRS, workers=None, parallel_from=2_000,
 ):
     """`templates` maps a language to the starter-code sources for that language.
 
@@ -68,18 +78,23 @@ def analyse_batch(
     started = time.perf_counter()
     templates = templates or {}
     prepared, failed, profiles = [], {}, {}
+    starter = [(src, lang) for lang, sources in templates.items() for src in sources]
     for sub in submissions:
-        language = sub.language or detect_language(sub.name)
-        if language is None:
-            failed[sub.name] = "Unknown file type"
-            continue
         try:
-            program = normalise(sub.source, language, templates.get(language, ()))
-        except SourceError as error:
+            if isinstance(sub.source, dict):
+                program = normalise_many(sub.source, sub.language, starter)
+            else:
+                language = sub.language or detect_language(sub.name)
+                if language is None:
+                    failed[sub.name] = "Unknown file type"
+                    continue
+                program = normalise(sub.source, language, starter)
+        except (SourceError, ValueError) as error:
             failed[sub.name] = str(error)
             continue
         prepared.append((sub.name, prepare(program)))
-        profiles[sub.name] = Profile(sub.name, language, sub.submitted_at, prepared[-1][1])
+        profiles[sub.name] = Profile(sub.name, program.language, sub.submitted_at,
+                                     prepared[-1][1])  # fmt: skip
 
     common = _find_common(
         [p for _, p in prepared], common_fraction, min_class_size
@@ -92,14 +107,39 @@ def analyse_batch(
     else:
         method, chosen = "fingerprint index", _candidates(prepared, common, min_shared)
 
-    pairs = [
-        Pair(prepared[i][0], prepared[j][0], compare(prepared[i][1], prepared[j][1], common))
-        for i, j in chosen
-    ]
+    comparisons = _compare_all([p for _, p in prepared], chosen, common, workers, parallel_from)
+    pairs = [Pair(prepared[i][0], prepared[j][0], c) for (i, j), c in zip(chosen, comparisons)]
     pairs.sort(key=lambda p: (-p.comparison.score, p.a, p.b))
     return BatchResult(
         pairs, failed, total, len(pairs), common, time.perf_counter() - started, profiles, method
     )
+
+
+_WORK = {}
+
+
+def _start_worker(programs, common):
+    _WORK["programs"], _WORK["common"] = programs, common
+
+
+def _compare_chunk(chunk):
+    programs, common = _WORK["programs"], _WORK["common"]
+    return [compare(programs[i], programs[j], common) for i, j in chunk]
+
+
+def _compare_all(programs, chosen, common, workers, parallel_from):
+    """Compare the chosen pairs, across CPU cores when there are enough of them.
+
+    Each worker receives the prepared class once (at start-up), not once per pair.
+    """
+    workers = workers or os.cpu_count() or 1
+    if workers <= 1 or len(chosen) < parallel_from:
+        return [compare(programs[i], programs[j], common) for i, j in chosen]
+    size = max(1, len(chosen) // (workers * 4))
+    chunks = [chosen[k : k + size] for k in range(0, len(chosen), size)]
+    with ProcessPoolExecutor(workers, initializer=_start_worker,
+                             initargs=(programs, common)) as pool:  # fmt: skip
+        return [c for part in pool.map(_compare_chunk, chunks) for c in part]
 
 
 def _candidates(prepared, common, min_shared):

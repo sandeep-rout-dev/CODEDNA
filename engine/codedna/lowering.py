@@ -25,7 +25,10 @@ INPUT = {"input", "nextInt", "nextLine", "nextDouble", "nextLong", "next", "read
          "readline", "prompt", "getchar"}
 CAST = {"int", "float", "str", "bool", "list", "Number", "String", "parseInt", "parseFloat",
         "parseDouble", "parseLong", "valueOf", "to_string", "toString", "stoi", "floor",
-        "trunc", "strip", "trim"}
+        "trunc", "strip", "trim", "getAsInt", "getAsLong", "getAsDouble", "intValue"}
+REDUCERS = {"sum", "max", "min"}
+STREAM_STEPS = {"mapToInt", "mapToLong", "mapToDouble", "boxed"}
+MEMBERSHIP = {"containsKey", "has", "contains", "includes"}
 LENGTH = {"len", "size", "length", "strlen"}
 APPEND = {"append", "push_back", "emplace_back", "push", "add", "offer"}
 COLLECTION = re.compile(r"List|Map|Set|Array|Deque|Queue|Stack|vector|map|set|list|deque")
@@ -131,12 +134,18 @@ def find_declarator(node, *types):
 
 
 class Lowerer:
-    def __init__(self, language):
+    def __init__(self, language, expand_reductions=False):
         self.language = language
+        # sum/max/min -> loops: catches loop<->builtin disguises, but also makes honest
+        # built-in users look like hand-written loops, so it is opt-in.
+        self.expand_reductions = expand_reductions
         self.function_depth = 0
 
     def program(self, root):
         nodes = self.children(root)
+        holder = make("PROGRAM", root, nodes)
+        hoist_reductions(holder)
+        nodes = holder.children
         # Functions first: where a language puts its entry point is not evidence.
         nodes.sort(key=lambda n: n.kind != "FUNC")
         return make("PROGRAM", root, nodes)
@@ -423,6 +432,8 @@ class Lowerer:
 
     def _pointer_expression(self, node):
         inner = self.children(node)  # *p is p[0]; &x is just x
+        if len(inner) == 1 and inner[0].kind == "REDUCE":
+            return inner  # *max_element(...) is the maximum itself
         return [make("INDEX", node, inner)] if text(node).startswith("*") else inner
 
     def _cast_expression(self, node):
@@ -509,6 +520,10 @@ class Lowerer:
         if name == "swap" and self.language == "cpp" and len(args) == 2:
             return self.swap(node, *args)
 
+        idiom = self.idiom(node, receiver, name, args)
+        if idiom is not None:
+            return idiom
+
         hidden = owner in NAMESPACES or re.fullmatch(r"[A-Z]\w*", owner)  # Math.max(...)
         target = [] if hidden else self.lower(receiver)
         if name in LENGTH and len(target) + len(args) == 1:
@@ -521,6 +536,111 @@ class Lowerer:
         if name in APPEND and target and args:
             return [make("APPEND", node, values)]
         return [make("POW" if name == "pow" else "CALL", node, values)]
+
+    # ---- library idioms ------------------------------------------------------------
+
+    def idiom(self, node, receiver, name, args):
+        """Library calls that mean the same as a loop or another language's call."""
+        owner = text(receiver)
+        hidden = receiver is None or owner in NAMESPACES or re.fullmatch(r"[A-Z]\w*", owner)
+        plain = [a for a in args if a.type != "keyword_argument"]
+        keyword = len(plain) != len(args)
+        reducing = self.expand_reductions
+
+        # sum(xs), max(xs), min(xs) with one iterable (Python)
+        if reducing and receiver is None and name in REDUCERS and len(args) == 1 and not keyword:
+            if args[0].type in COMPREHENSIONS:
+                return [self.reduce(node, name, generator=args[0])]
+            return [self.reduce(node, name, iterable=args[0])]
+        # Java streams: Arrays.stream(a).sum(), list.stream().mapToInt(...).max()
+        if reducing and name in REDUCERS and not args and receiver is not None:
+            source = self.stream_source(receiver)
+            if source is not None:
+                return [self.reduce(node, name, iterable=source)]
+        # C++ <numeric>/<algorithm>: accumulate(b, e, 0), max_element(b, e)
+        if reducing and receiver is None and name == "accumulate" and len(args) >= 3:
+            return [self.reduce(node, "sum", iterable=self.cpp_range(args[0]))]
+        if reducing and receiver is None and name in ("max_element", "min_element") and len(args) >= 2:
+            return [self.reduce(node, name[:3], iterable=self.cpp_range(args[0]))]
+
+        if name in ("sort", "sorted", "reverse", "reversed"):
+            kind = "SORT" if name.startswith("sort") else "REVERSE"
+            if not hidden and receiver is not None:
+                return [make(kind, node, self.lower(receiver))]
+            if plain:
+                return [make(kind, node, self.lower(self.cpp_range(plain[0])))]
+        membership = name in MEMBERSHIP or (name == "count" and self.language == "cpp")
+        wanted = (name in ("get", "at") and len(args) == 1) or (
+            name in ("put", "set") and len(args) == 2) or (membership and len(args) == 1)
+        if hidden or not wanted:
+            return None  # decided before lowering the receiver: chains stay linear
+        target = self.lower(receiver)
+        if name in ("get", "at") and len(args) == 1:
+            return [make("INDEX", node, [*target, *self.lower(args[0])])]
+        if name in ("put", "set") and len(args) == 2:
+            index = make("INDEX", node, [*target, *self.lower(args[0])])
+            return [make("ASSIGN", node, [index, *self.lower(args[1])])]
+        return [make("CONTAINS", node, [*self.lower(args[0]), *target])]
+
+    def stream_source(self, node):
+        """The collection a Java stream chain reads, or None if this is not a stream."""
+        while node is not None and node.type == "method_invocation":
+            name = text(node.child_by_field_name("name"))
+            arguments = kids(node.child_by_field_name("arguments"))
+            if name in STREAM_STEPS:
+                node = node.child_by_field_name("object")
+            elif name in ("stream", "of"):
+                return arguments[0] if arguments else node.child_by_field_name("object")
+            else:
+                return None
+        return None
+
+    def cpp_range(self, node):
+        """`a.begin()` -> a; anything else (a, a + n) stays as it is."""
+        if node.type == "call_expression":
+            function = node.child_by_field_name("function")
+            if function is not None and function.type == "field_expression":
+                parts = kids(function)
+                if len(parts) >= 2 and text(parts[-1]) in ("begin", "cbegin"):
+                    return parts[0]
+        if node.type == "binary_expression":  # a, a + n
+            left = node.child_by_field_name("left")
+            return left if left is not None else node
+        return node
+
+    def reduce(self, node, kind, iterable=None, generator=None):
+        """sum/max/min written out as the loop a student would write.
+
+        Returns a REDUCE node: its children are the statements, and `hoist_reductions`
+        later moves them in front of the statement that uses the result.
+        """
+        acc = f"$acc{node.start_byte}"
+
+        def accumulator():
+            return variable(node, acc)
+
+        def step(element):
+            if kind == "sum":
+                return [make("ASSIGN", node, [accumulator(),
+                                              make("ADD", node, [accumulator(), element])])]
+            update = make("ASSIGN", node, [accumulator(), element])
+            test = make("CMP", node, [element, accumulator()])
+            return [make("IF", node, [test, self.block(node, [update])])]  # fmt: skip
+
+        if generator is not None:
+            body = generator.child_by_field_name("body")
+            lowered = self.lower(body)
+            element = lowered[0] if len(lowered) == 1 else make("COLL", node, lowered)
+            start = [literal(node, "0")]
+            loops = self.comprehension_loops(generator, step(element))
+        else:
+            element_name = f"$e{node.start_byte}"
+            start = ([literal(node, "0")] if kind == "sum" else
+                     [make("INDEX", node, [*self.lower(iterable), literal(node, "0")])])
+            loops = self.iterate(node, None, iterable, node,
+                                 step(variable(node, element_name)),
+                                 target_ir=variable(node, element_name))  # fmt: skip
+        return make("REDUCE", node, [make("ASSIGN", node, [accumulator(), *start]), *loops], acc)
 
     # ---- branches ------------------------------------------------------------------
 
@@ -651,13 +771,16 @@ class Lowerer:
 
     _for_range_loop = _for_in_statement = _enhanced_for_statement
 
-    def iterate(self, origin, left, right, body_origin, body):
-        """Any "for each" loop, written out as a counting loop."""
+    def iterate(self, origin, left, right, body_origin, body, target_ir=None):
+        """Any "for each" loop, written out as a counting loop.
+
+        `left` is the loop variable's syntax node, or None with `target_ir` given instead.
+        """
         name = text(right.child_by_field_name("function")) if right.type == "call" else ""
         args = kids(right.child_by_field_name("arguments")) if name else []
-        if name == "range" and 1 <= len(args) <= 3:
+        if left is not None and name == "range" and 1 <= len(args) <= 3:
             return self.count(origin, left, right, args, body_origin, body)
-        if name == "enumerate" and args and len(kids(left)) == 2:
+        if left is not None and name == "enumerate" and args and len(kids(left)) == 2:
             left, right = kids(left)[1], args[0]
 
         def index():
@@ -665,8 +788,9 @@ class Lowerer:
 
         element = make(
             "ASSIGN",
-            left,
-            [self.target(left), make("INDEX", right, [*self.lower(right), index()])],
+            left if left is not None else right,
+            [target_ir if left is None else self.target(left),
+             make("INDEX", right, [*self.lower(right), index()])],
             label="ref",  # in C++ this may alias the element, so later writes matter
         )
         bump = make(
@@ -707,6 +831,11 @@ class Lowerer:
         if body is None:
             return self.children(node)
         inner = [make("APPEND", body, [variable(node, "$r"), *self.lower(body)])]
+        return [make("COLL", node, self.comprehension_loops(node, inner))]
+
+    def comprehension_loops(self, node, inner):
+        """The loops (and filters) of a comprehension, wrapped around `inner`."""
+        body = node.child_by_field_name("body") or node
         for clause in reversed(kids(node)):
             if clause.type == "if_clause":
                 test = make("IF", clause, [*self.children(clause), self.block(body, inner)])
@@ -716,4 +845,47 @@ class Lowerer:
                 right = clause.child_by_field_name("right")
                 if left is not None and right is not None:
                     inner = self.iterate(clause, left, right, body, inner)
-        return [make("COLL", node, inner)]
+        return inner
+
+
+def hoist_reductions(root):
+    """Move each REDUCE's statements in front of the statement that uses its result.
+
+    `s = sum(xs)` becomes `s = 0; for x in xs: s += x` exactly, like a hand-written loop.
+    """
+    for holder in list(root.walk()):
+        if holder.kind not in ("PROGRAM", "BLOCK"):
+            continue
+        statements = []
+        for statement in holder.children:
+            statements += _hoist(statement)
+        holder.children = statements
+
+
+def _hoist(statement):
+    found = _find_reduce(statement)
+    if found is None:
+        return [statement]
+    parent, index, reduce = found
+    target = statement.children[0] if statement.kind == "ASSIGN" else None
+    if parent is statement and index == 1 and target is not None and target.kind == "VAR":
+        for node in reduce.walk():  # write straight into the assigned variable
+            if node.kind == "VAR" and node.text == reduce.text:
+                node.text = target.text
+        return [*reduce.children]
+    parent.children[index] = Node("VAR", [], reduce.text, reduce.start_byte, reduce.end_byte,
+                                  reduce.start_line, reduce.end_line)  # fmt: skip
+    return [*reduce.children, *_hoist(statement)]
+
+
+def _find_reduce(node):
+    """(parent, index, REDUCE) for the first REDUCE outside nested blocks, or None."""
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        for i, child in enumerate(current.children):
+            if child.kind == "REDUCE":
+                return current, i, child
+            if child.kind not in ("BLOCK", "FUNC"):
+                stack.append(child)
+    return None

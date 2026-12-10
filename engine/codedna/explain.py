@@ -49,9 +49,11 @@ def _loops(counts):
     return " and ".join(parts)
 
 
-def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=None):
+def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=None,
+            percentile=None):
     """Explain one pair. `a` and `b` are direction.Profile objects; `behaviour` is an
-    optional behaviour.BehaviourEvidence from running both on the same inputs."""
+    optional behaviour.BehaviourEvidence from running both on the same inputs; `percentile`
+    is the share of the class's pairs that score lower (BatchResult.percentile)."""
     s = comparison.score
     summary = (
         f"{_band(s)} ({s:.2f}) between {a.name} and {b.name}. "
@@ -117,6 +119,13 @@ def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=No
             "Code that most of the class wrote was left out of this score.",
         ))  # fmt: skip
 
+    if percentile is not None:
+        reasons.append(Reason(
+            "class_context",
+            f"This pair scores higher than {percentile:.0%} of the pairs in this class. "
+            "Similar short solutions raise every score in a class, so the rank matters "
+            "as much as the number.",
+        ))  # fmt: skip
     if behaviour is not None and behaviour.tests:
         reasons.append(_behaviour_reason(behaviour))
     if direction is not None and direction.evidence:
