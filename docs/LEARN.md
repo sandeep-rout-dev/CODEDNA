@@ -309,3 +309,48 @@ This works across languages: a Python and a C++ submission with the same bug are
 - The Docker runner is unit-tested but has not run here, because Docker isn't installed.
 - The local runner doesn't limit memory (except Java's heap); it is for trusted code only.
 - Floating-point answers must match exactly; a tolerance option is future work.
+
+## Phase 6: Benchmarks
+
+### What we did and why
+We ran CodeDNA, JPlag and Dolos on the same public datasets and measured them the same way. The results are in `docs/BENCHMARKS.md`; the scripts are in `bench/`.
+
+### Key ideas, simply
+- **Train/test split:** a threshold (the score above which a pair is flagged) is chosen on training pairs and judged only on unseen test pairs. Otherwise a tool gets to "peek at the answers".
+- **AUC:** pick one plagiarised pair and one innocent pair at random. AUC is the chance the plagiarised one scores higher. 0.5 is guessing; it doesn't depend on a threshold.
+- **Why F1 can mislead:** on IR-Plag 77% of pairs are plagiarised, so a tool that flags everything gets F1 0.87. Always compare against that trivial baseline.
+- **Bootstrap confidence intervals:** resample the test pairs with replacement many times and recompute the difference each time. If 95% of the differences sit above zero, the lead is unlikely to be luck.
+
+### Worked example: AUC by counting
+Scores for copies: 0.9, 0.6. Scores for innocent pairs: 0.7, 0.2. Of the 4 (copy, innocent) combinations, the copy wins 3 (0.9>0.7, 0.9>0.2, 0.6>0.2), so AUC = 3/4 = 0.75. Our code sorts the innocent scores and uses binary search: O((P+N) log N) instead of O(P·N).
+
+### What the benchmark taught us
+1. Two bugs in my own harness made CodeDNA look much worse at first. **Impossible-looking numbers are a reason to debug, not to report.**
+2. The class index was fast because it silently skipped most real copies. Speed claims need a recall check.
+3. The common-code filter and one direction signal were ideas that sounded right and were wrong on data. Both were removed.
+
+### Complexity
+*P* = plagiarised pairs, *N* = innocent pairs, *B* = bootstrap rounds.
+
+| Step | Time | Why |
+|---|---|---|
+| AUC | O((P+N) log N) | Sort innocent scores, binary search each plagiarised score |
+| Best threshold | O(U·(P+N)) for *U* distinct scores | Evaluate F1 at each candidate (could be O(n log n) with a sweep) |
+| Paired bootstrap | O(B·(P+N) log N) | *B* resamples, AUC each time |
+
+### Five interview questions
+
+**1. How did you make the comparison fair?** Same datasets and pairs for every tool, each tool's own best threshold chosen on the same training split, results reported only on held-out pairs, and AUC as the threshold-free headline.
+
+**2. Your F1 on IR-Plag is 0.80. Is that good?** No. Flagging everything there gives 0.87, because 77% of pairs are plagiarised. That's why I report AUC.
+
+**3. How do you know CodeDNA's lead isn't luck?** A paired bootstrap gives a 95% interval for the AUC difference. Against JPlag on ConPlag it's +0.006 to +0.049. Against Dolos on IR-Plag the interval includes zero, so I don't claim a win there.
+
+**4. What was the most surprising result?** The fast index skipped 81% of real copies on IR-Plag, and the common-code filter hurt accuracy everywhere. Both were removed or turned off after measurement.
+
+**5. Where does every tool fail?** Heavy restructuring (IR-Plag L4 to L6): reordered methods and rewritten control flow push all tools to near guessing.
+
+### Trade-offs rejected
+- **Tuning weights on the test sets:** it would inflate the numbers; weights stayed hand-set.
+- **Running Dolos's hosted website:** it would upload data to a third party; we ran the official CLI locally instead.
+- **Counting JPlag's cross-language mode as unsupported without running it:** we ran it and measured.

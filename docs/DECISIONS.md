@@ -23,3 +23,9 @@
 | 19 | Uploads run only in `DockerRunner` (no network, read-only, capped memory and processes, unprivileged); the local runner needs `trusted=True` | A timeout alone doesn't stop file, network or fork-bomb abuse | Done |
 | 20 | Behaviour evidence counts only shared *wrong* answers, weighted by −log₂ of their share of the class | Every correct solution gives the same output | Done |
 | 21 | Without teacher answers, a majority answer is used only in classes of 5+ | A pair in a tiny class would define "correct" by itself | Done |
+| 22 | Direction is shown as a submission timeline plus observed evidence, not a "who copied" estimate | Benchmark: it matched "earliest is original" exactly (Phase 0 rule) | Done |
+| 23 | Dropped the "later version has more unmatched code" direction signal | True for only 39% of 355 IR-Plag pairs | Done |
+| 24 | Short programs: size-scaled minimum matches; a signal that can't apply is left out | Identical short programs scored 0 | Done |
+| 25 | Classes up to 50,000 pairs are compared in full; above that the index needs one shared fingerprint | The index skipped 81% of IR-Plag's plagiarised pairs | Done |
+| 26 | Common-code filter is off by default (opt-in); starter files are the exact way to exclude code | It lowered AUC on all three datasets | Done |
+| 27 | Thresholds are chosen on ConPlag's training split only; AUC is the headline metric | No tool sees its test answers; AUC needs no threshold | Done |
