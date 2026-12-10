@@ -47,3 +47,10 @@ def test_confidence_never_reaches_certainty():
     a = profile("a", ORIGINAL, at(0))
     b = profile("b", DISGUISED + "\nunused2 = 1\nif 0:\n    g()\nwhile False:\n    g()\n", at(48))
     assert estimate(a, b).confidence <= CAP < 1
+
+
+def test_unmatched_extra_code_is_not_used_as_evidence():
+    """Benchmark finding: copies had more unmatched code in only 39% of 355 IR-Plag pairs."""
+    padded = ORIGINAL + "\ndef helper(x):\n    return x * 3 + len(str(x))\n"
+    result = estimate(profile("a", ORIGINAL), profile("b", padded))
+    assert all(e.name != "extra_material" for e in result.evidence)
