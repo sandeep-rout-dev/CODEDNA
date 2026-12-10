@@ -12,10 +12,11 @@ Each signal is a Dice score in [0, 1]: 2 x shared / (size of a + size of b).
 from dataclasses import dataclass, replace
 
 from .fingerprint import K, W, rolling_hashes, token_ids, winnow
-from .subtree import MIN_SIZE, index_tree, match_trees
+from .subtree import MIN_SIZE, evidence_nodes, index_tree, match_trees
 from .tiling import greedy_string_tiling
 
 MIN_MATCH = 12  # shortest token run that counts as a shared region (about 3 statements)
+MIN_MATCH_FLOOR = 3  # ...but short programs may use runs this short
 
 # Provisional, hand-set weights: order-preserving and reorder-proof evidence count
 # equally; fingerprints add little that tiling has not already seen. Phase 6 checks
@@ -72,6 +73,8 @@ def prepare(program):
     ids = token_ids(t.kind for t in program.tokens)
     kgrams = rolling_hashes(ids, K)
     chosen = frozenset(f.hash for f in winnow(kgrams, W))
+    if not chosen and ids:  # shorter than one k-gram: one hash of the whole program
+        chosen = frozenset(rolling_hashes(ids, len(ids)))
     return Prepared(program, ids, kgrams, chosen, index_tree(program.root))
 
 
@@ -108,22 +111,40 @@ def _lines(tokens, start, end):
     return min(t.start_line for t in window), max(t.end_line for t in window)
 
 
+def min_match(a, b):
+    """Shortest shared run that counts: 12 tokens, scaled down (to 3) for short programs.
+
+    A fixed 12 would make two identical 5-token programs share nothing.
+    """
+    shorter = min(len(a.ids), len(b.ids))
+    return max(1, min(shorter, max(MIN_MATCH_FLOOR, min(MIN_MATCH, shorter // 2))))
+
+
 def _compare(a, b, common):
+    if not a.ids or not b.ids:
+        return Comparison(0.0, dict.fromkeys(WEIGHTS, 0.0), dict(WEIGHTS), [], 0)
     tiles = greedy_string_tiling(
-        a.ids, b.ids, MIN_MATCH, _common_positions(a, common), _common_positions(b, common)
+        a.ids, b.ids, min_match(a, b), _common_positions(a, common), _common_positions(b, common)
     )
     shared = sum(t.length for t in tiles)
 
     fa, fb = a.fingerprints - common.kgrams, b.fingerprints - common.kgrams
     pairs = match_trees(a.tree, b.tree, MIN_SIZE, common.subtrees)
     matched_nodes = sum(x.size for x, _ in pairs)
+    eligible_a, eligible_b = evidence_nodes(a.tree, MIN_SIZE), evidence_nodes(b.tree, MIN_SIZE)
 
     signals = {
         "tiling": _dice(shared, len(a.ids), len(b.ids)),
-        "structure": _dice(matched_nodes, a.tree.total, b.tree.total),
+        "structure": _dice(matched_nodes, eligible_a, eligible_b),
         "fingerprints": _dice(len(fa & fb), len(fa), len(fb)),
     }
-    score = min(1.0, sum(WEIGHTS[k] * v for k, v in signals.items()))
+    # A signal is left out when neither program is big enough for it to say anything:
+    # no subtree of MIN_SIZE nodes, or no fingerprint. The other weights are rescaled.
+    applicable = {"tiling": True, "structure": bool(eligible_a or eligible_b),
+                  "fingerprints": bool(fa or fb)}  # fmt: skip
+    total = sum(WEIGHTS[k] for k, ok in applicable.items() if ok)
+    weights = {k: (WEIGHTS[k] / total if applicable[k] else 0.0) for k in WEIGHTS}
+    score = min(1.0, sum(weights[k] * v for k, v in signals.items()))
 
     regions = [
         Region(
@@ -143,4 +164,4 @@ def _compare(a, b, common):
         for x, y in pairs
     ]
     regions.sort(key=lambda r: (-r.size, r.kind, r.a_lines, r.b_lines))
-    return Comparison(score, signals, dict(WEIGHTS), regions, shared)
+    return Comparison(score, signals, weights, regions, shared)

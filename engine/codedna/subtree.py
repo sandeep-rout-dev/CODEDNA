@@ -75,3 +75,20 @@ def match_trees(a, b, min_size=MIN_SIZE, ignore=frozenset()):
         used_b[y.order : y.order + y.size] = b"\x01" * y.size
         pairs.append((x, y))
     return pairs
+
+
+def evidence_nodes(tree, min_size=MIN_SIZE):
+    """Nodes that lie inside some subtree of at least `min_size` nodes (the root excluded).
+
+    Only these can ever be matched, so the structure signal is measured against them:
+    a program compared with itself then always scores 1.0.
+    """
+    count, covered_until = 0, 0
+    for entry in tree.entries[1:]:  # pre-order: a subtree is a contiguous run
+        if entry.order < covered_until:
+            count += 1
+        elif entry.size >= min_size:
+            covered_until = entry.order + entry.size
+            count += 1
+    return count
+

@@ -124,3 +124,25 @@ def test_score_is_symmetric_and_bounded(x, y):
     a, b = (prepare(normalise(SAMPLES[alg][lang], lang)) for alg, lang in (x, y))
     first, second = compare(a, b), compare(b, a)
     assert 0 <= first.score <= 1 and first.score == second.score
+
+
+# ---- size: short programs must still compare sensibly (benchmark finding) ----------
+
+TINY = ['print("hi")\n', 'x = g(1)\nprint(x)\n', "def f(a):\n    return a + 1\n",
+        'for i in range(3):\n    print("Welcome")\n']  # fmt: skip
+
+
+@pytest.mark.parametrize("src", TINY + [ORIGINAL, DISGUISED])
+def test_a_program_compared_with_itself_scores_one_whatever_its_size(src):
+    assert score(src, src).score == pytest.approx(1.0)
+
+
+def test_tiny_programs_that_differ_score_below_identical_ones():
+    assert score(TINY[1], TINY[2]).score < 0.5
+
+
+@settings(max_examples=30, deadline=None)
+@given(x=st.sampled_from(CASES))
+def test_every_sample_scores_one_against_itself(x):
+    p = prepare(normalise(SAMPLES[x[0]][x[1]], x[1]))
+    assert compare(p, p).score == pytest.approx(1.0)
