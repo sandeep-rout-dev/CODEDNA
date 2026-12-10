@@ -1,0 +1,17 @@
+{
+  "IR-Plag": {
+    "plagiarised pairs": 355,
+    "compared by the index": 67,
+    "share": 0.18873239436619718
+  },
+  "Cross-language": {
+    "plagiarised pairs": 710,
+    "compared by the index": 88,
+    "share": 0.12394366197183099
+  },
+  "ConPlag template-free": {
+    "plagiarised pairs": 251,
+    "compared by the index": 229,
+    "share": 0.9123505976095617
+  }
+}

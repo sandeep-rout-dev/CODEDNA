@@ -1,0 +1,158 @@
+{
+  "IR-Plag": {
+    "worlds": {
+      "no timestamps": {
+        "pairs": 355,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 355,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "original first": {
+        "pairs": 355,
+        "right": 355,
+        "wrong": 0,
+        "undetermined": 0,
+        "accuracy_when_decided": 1.0,
+        "decided_share": 1.0
+      },
+      "copy first": {
+        "pairs": 355,
+        "right": 0,
+        "wrong": 355,
+        "undetermined": 0,
+        "accuracy_when_decided": 0.0,
+        "decided_share": 1.0
+      }
+    },
+    "no_timestamps_by_level": {
+      "L1": {
+        "pairs": 60,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 60,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L2": {
+        "pairs": 56,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 56,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L3": {
+        "pairs": 57,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 57,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L4": {
+        "pairs": 60,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 60,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L5": {
+        "pairs": 59,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 59,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L6": {
+        "pairs": 63,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 63,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      }
+    }
+  },
+  "Cross-language": {
+    "worlds": {
+      "no timestamps": {
+        "pairs": 710,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 710,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "original first": {
+        "pairs": 710,
+        "right": 710,
+        "wrong": 0,
+        "undetermined": 0,
+        "accuracy_when_decided": 1.0,
+        "decided_share": 1.0
+      },
+      "copy first": {
+        "pairs": 710,
+        "right": 0,
+        "wrong": 710,
+        "undetermined": 0,
+        "accuracy_when_decided": 0.0,
+        "decided_share": 1.0
+      }
+    },
+    "no_timestamps_by_level": {
+      "L1": {
+        "pairs": 120,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 120,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L2": {
+        "pairs": 112,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 112,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L3": {
+        "pairs": 114,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 114,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L4": {
+        "pairs": 120,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 120,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L5": {
+        "pairs": 118,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 118,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      },
+      "L6": {
+        "pairs": 126,
+        "right": 0,
+        "wrong": 0,
+        "undetermined": 126,
+        "accuracy_when_decided": null,
+        "decided_share": 0.0
+      }
+    }
+  }
+}

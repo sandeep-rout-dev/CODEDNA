@@ -1,0 +1,38 @@
+[
+  {
+    "class": "Java, 50",
+    "pairs": 1225,
+    "CodeDNA": 0.11268610000843182,
+    "CodeDNA compared": 28,
+    "JPlag": 9.26062820001971,
+    "Dolos": 11.674140899966005
+  },
+  {
+    "class": "Java, 100",
+    "pairs": 4950,
+    "CodeDNA": 0.21394270000746474,
+    "CodeDNA compared": 110,
+    "JPlag": 10.415944200009108,
+    "Dolos": 1.96294840000337
+  },
+  {
+    "class": "Java, 200",
+    "pairs": 19900,
+    "CodeDNA": 1.2735558999702334,
+    "CodeDNA compared": 1143,
+    "JPlag": 12.22146910004085,
+    "Dolos": 10.01696759997867
+  },
+  {
+    "class": "Java + C/C++, 300",
+    "pairs": 44850,
+    "CodeDNA": 13.53110950003611,
+    "CodeDNA compared": 11823
+  },
+  {
+    "class": "Java + C/C++, 402",
+    "pairs": 80601,
+    "CodeDNA": 20.85574989998713,
+    "CodeDNA compared": 23972
+  }
+]
