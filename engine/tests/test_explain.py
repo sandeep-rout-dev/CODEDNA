@@ -52,10 +52,12 @@ def test_unrelated_pair_has_a_low_similarity_summary():
     assert "little" in found.summary.lower()
 
 
-def test_direction_is_worded_as_an_estimate():
+def test_timeline_is_stated_without_guessing_who_came_first():
+    """Benchmark finding: the estimate was no better than reading the timestamps."""
     found = run(profile("a", ORIGINAL, when=at(0)), profile("b", DISGUISED, when=at(3)))
-    reason = next(r for r in found.reasons if r.code == "direction")
-    assert "estimate" in reason.text and "%" in reason.text
+    reason = next(r for r in found.reasons if r.code == "timeline")
+    assert "submitted 3.0 hours before" in reason.text and "does not show" in reason.text
+    assert "confidence" not in reason.text and "%" not in reason.text
 
 
 def test_summary_leaves_the_judgement_to_a_person():

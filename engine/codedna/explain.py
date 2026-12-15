@@ -183,13 +183,6 @@ def _detail_reasons(a, b, pa, pb):
 
 
 def _direction_reason(direction):
-    basis = " ".join(e.text for e in direction.evidence)
-    if direction.source is None:
-        text = f"Which version came first is undetermined (estimate). Evidence: {basis}"
-    else:
-        text = (
-            f"{direction.source}'s version is estimated to be the earlier one "
-            f"(confidence {direction.confidence:.0%}; an estimate, not a fact). "
-            f"Evidence: {basis}"
-        )
-    return Reason("direction", text)
+    """The observed facts only: estimating who came first did not beat the timestamps."""
+    facts = " ".join(e.text for e in direction.evidence)
+    return Reason("timeline", f"{facts} This does not show who wrote the code first.")
