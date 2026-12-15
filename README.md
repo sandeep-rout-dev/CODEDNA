@@ -1,15 +1,15 @@
 # CodeDNA
 
-**Cross-language code-similarity engine.** CodeDNA reduces a program to its language-neutral *DNA* — its structure, stripped of names, formatting and boilerplate — and compares two submissions by that, so it can tell when one was copied from another even across different programming languages, and give evidence for *who copied whom*.
+**Cross-language code-similarity engine.** CodeDNA reduces a program to its language-neutral *DNA* — its structure, stripped of names, formatting and boilerplate — and compares two submissions by that, so it can find similar submissions even across different programming languages, and explain what matches.
 
-> **Status:** engine built and tested across C, C++, Java, JavaScript and Python. It reports a similarity score and plain-language evidence, not a verdict — score thresholds are deliberately left uncalibrated until the Phase 6 benchmark. See [`docs/`](docs/) for the research, decision log and learning notes.
+> **Status:** the engine is built, tested and benchmarked; the website is next. Scores are evidence for a person to review, not a verdict. Very short programs often look alike by chance: see [the benchmarks](docs/BENCHMARKS.md), including what doesn't work.
 
 ## Why another similarity tool
 
 Tools like MOSS, JPlag and Dolos already do fingerprint- and token-based matching well. CodeDNA focuses on three things they do only partly:
 
 - **Cross-language copying** — the same algorithm compares Python against Java against C, because everything is lowered to one neutral representation first.
-- **Direction with code evidence** — not just "these two match", but which one is likely the original, using timestamps *plus* structural evidence (e.g. leftover no-effect code), with an explicit confidence level rather than a bare guess.
+- **Shared mistakes** — two programs giving the same rare *wrong* answer, found by running them on the same inputs.
 - **Evidence, not accusations** — explanations are rule-based and checked against a list of banned verdict words. CodeDNA shows *what* matches and *how rare* it is; the human decides.
 
 ## How it works
@@ -25,10 +25,19 @@ The "cleaned" step is what makes it hard to fool:
 
 - **Loop forms are unified** — `while`, `for`, `do-while` and `for-each` all become one counting loop; a `switch` becomes an `if` chain. Rewriting a loop into another loop becomes invisible.
 - **Dead / no-effect code is removed** (conservatively, so live code is never deleted).
-- **Starter code is stripped** — matched on exact token runs, so shared boilerplate doesn't count against students.
-- **Common patterns are down-weighted** — anything appearing in more than half of a class (needs ≥10 submissions) is treated as weak evidence.
+- **Starter code is stripped** — by exact tokens, and by shape for large pieces, so renamed or translated starter code is removed too.
 
-The score blends three kinds of evidence: **0.45 in-order tiling + 0.45 reorder-proof structure + 0.10 fingerprints** (provisional until benchmarked). Groups of related submissions ("rings") are surfaced for a whole class at once.
+The score blends **0.50 reorder-proof structure + 0.35 fingerprints + 0.15 in-order tiling**, fitted on training data only. Groups of related submissions ("rings") are surfaced for a whole class at once.
+
+## Results
+
+| AUC (0.5 = guessing, 1.0 = perfect) | CodeDNA | JPlag | Dolos |
+|---|---|---|---|
+| Real contest code (ConPlag) | **0.956** | 0.928 | 0.908 |
+| Translations vs unrelated programs, 5 languages (XLCoST) | **0.987** | 0.508 | 0.500 |
+| Java/C++ copies vs same-task solutions, tiny programs | **0.659** | 0.500 | 0.500 |
+
+JPlag and Dolos are built for one language at a time. Method, confidence intervals and limits: [BENCHMARKS.md](docs/BENCHMARKS.md).
 
 ## Languages
 
@@ -59,6 +68,10 @@ for pair in result.pairs:          # highest score first
     print(f"{pair.a} vs {pair.b}: {pair.comparison.score:.2f}")
 ```
 
+Large classes are compared on all CPU cores. On Windows and macOS, put the call under `if __name__ == "__main__":` in a script, or pass `workers=1`.
+
+A submission can also be a project: `Submission("dave", {"Main.java": ..., "Util.java": ...})`.
+
 Compare a single cross-language pair directly:
 
 ```python
@@ -81,7 +94,8 @@ cd engine
 ```
 engine/codedna/     the engine (parsing, lowering, similarity, direction, rings, explain)
 engine/tests/       unit and property-based tests
-docs/               RESEARCH.md · DECISIONS.md · LEARN.md
+bench/              benchmark against JPlag and Dolos
+docs/               RESEARCH · BENCHMARKS · DECISIONS · SECURITY · LEARN (.md)
 ```
 
 ## Design notes
@@ -89,6 +103,6 @@ docs/               RESEARCH.md · DECISIONS.md · LEARN.md
 Key decisions (full log in [`docs/DECISIONS.md`](docs/DECISIONS.md)):
 
 - Cross-language is a strength, never a "first" or "only" claim.
-- Direction must beat a timestamp-only baseline.
+- Estimating who came first did not beat reading the timestamps, so explanations state the timeline and evidence only.
 - Independent solutions to the same problem are hard negatives, not copies.
 - Files over 1 MB or 500 syntax levels deep are refused, to stay safe on hostile input.

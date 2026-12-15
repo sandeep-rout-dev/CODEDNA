@@ -354,3 +354,29 @@ Scores for copies: 0.9, 0.6. Scores for innocent pairs: 0.7, 0.2. Of the 4 (copy
 - **Tuning weights on the test sets:** it would inflate the numbers; weights stayed hand-set.
 - **Running Dolos's hosted website:** it would upload data to a third party; we ran the official CLI locally instead.
 - **Counting JPlag's cross-language mode as unsupported without running it:** we ran it and measured.
+
+## Second round: working through the weaknesses
+
+### What we built
+| Change | Where | Complexity |
+|---|---|---|
+| Fuzzy shapes: hash each node only 2 and 3 levels deep, compare as multisets | `subtree.py` | O(n log n) |
+| Weight fitting by grid search on training pairs | `bench/fit_weights.py` | O(grid x pairs log pairs) |
+| Projects: files joined, with line numbers mapped back | `pipeline.py` | O(total size) |
+| Starter code by shape: look up subtree hashes of 20+ nodes | `boilerplate.py` | O(n log n) |
+| Parallel comparison across cores | `batch.py` | Same work, divided by the number of cores |
+
+### The most useful lesson
+The fresh test gave AUC 0.987, and the obvious conclusion was "the fixes worked". Scoring the **old** engine on the same data gave 0.986. Without that check we would have credited the wrong thing. This is called an **ablation**: remove your change and see whether the result really depends on it.
+
+### Five interview questions
+
+**1. Your cross-language AUC is 0.987 on one set and 0.659 on another. Which is true?** Both. In the first, innocent pairs are unrelated programs; in the second they solve the same small task. The choice of negatives decides how hard the test is.
+
+**2. Why fit weights on training pairs only?** Fitting on test pairs measures memory, not skill.
+
+**3. Why not take the single best weights?** Many weightings were within 0.005 AUC, which is noise on 460 pairs. We fixed the rule "most balanced among the near-best" before looking at any test data.
+
+**4. You built a fuzzy signal and gave it zero weight. Why keep it?** It still describes a pair, but the data said it doesn't improve the ranking. Forcing it in would be decoration.
+
+**5. What is the tool's worst failure?** On tiny same-task programs it flags about half of innocent pairs. There are few sensible ways to write five lines, so structure alone can't separate copying from coincidence.

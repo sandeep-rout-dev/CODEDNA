@@ -29,3 +29,8 @@
 | 25 | Classes up to 50,000 pairs are compared in full; above that the index needs one shared fingerprint | The index skipped 81% of IR-Plag's plagiarised pairs | Done |
 | 26 | Common-code filter is off by default (opt-in); starter files are the exact way to exclude code | It lowered AUC on all three datasets | Done |
 | 27 | Thresholds are chosen on ConPlag's training split only; AUC is the headline metric | No tool sees its test answers; AUC needs no threshold | Done |
+| 28 | Score weights are 0.15 tiling, 0.50 structure, 0.35 fingerprints, 0 shapes | Fitted on ConPlag training pairs; most balanced within 0.005 AUC of the best. Replaces decision 12 | Done |
+| 29 | Writing `sum`/`max`/`min` out as loops is opt-in | It made an independent solution score 0.72; false accusations are worse than misses | Done |
+| 30 | Large pieces of starter code (20+ nodes) are also removed by shape | Catches renamed starter code and starter code in another language | Done |
+| 31 | Function assignments support Python and JavaScript only | Other languages need parameter types to build a harness | Done |
+| 32 | XLCoST is the unseen test set and must not be used for tuning | Keeps one honest check of cross-language claims | Done |
