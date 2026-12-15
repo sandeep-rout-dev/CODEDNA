@@ -6,6 +6,7 @@ pairs the threshold never saw. Results go to bench/results/results.json.
 
 import argparse
 import json
+import subprocess
 import sys
 import time
 from collections import defaultdict
@@ -30,6 +31,32 @@ def evaluate(scores, pairs, threshold):
         "recall": recall,
         "f1": f1,
     }
+
+
+def score_with_cache(tool, dataset, pairs, folder):
+    """Competitor scores are saved per dataset, so an interrupted run can resume.
+
+    CodeDNA is never cached: its scores must always come from the current engine.
+    """
+    if isinstance(tool, CodeDNA):
+        return tool.score(pairs)
+    safe = "".join(c if c.isalnum() else "_" for c in f"{tool.name} {dataset}")
+    path = folder / f"{safe}.json"
+    if path.exists():
+        saved = {(a, b): s for a, b, s in json.loads(path.read_text())}
+        if all((p.a.id, p.b.id) in saved for p in pairs):
+            return saved
+    for attempt in (1, 2, 3):
+        try:
+            scores = tool.score(pairs)
+            break
+        except subprocess.TimeoutExpired:  # e.g. the computer slept
+            print(f"   {tool.name}: {dataset} timed out, retrying ({attempt}/3)", flush=True)
+    else:
+        raise RuntimeError(f"{tool.name} timed out three times on {dataset}")
+    folder.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps([[a, b, v] for (a, b), v in scores.items()]))
+    return scores
 
 
 def by_level(scores, pairs):
@@ -72,7 +99,7 @@ def main():
         all_scores = {}
         for name, pairs in sets.items():
             start = time.perf_counter()
-            all_scores[name] = tool.score(pairs)
+            all_scores[name] = score_with_cache(tool, name, pairs, Path(args.data, "work", "cache"))
             seconds[name] = time.perf_counter() - start
             print(f"   scored {name} in {seconds[name]:.1f} s", flush=True)
 
