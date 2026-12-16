@@ -34,3 +34,9 @@
 | 30 | Large pieces of starter code (20+ nodes) are also removed by shape | Catches renamed starter code and starter code in another language | Done |
 | 31 | Function assignments support Python and JavaScript only | Other languages need parameter types to build a harness | Done |
 | 32 | XLCoST is the unseen test set and must not be used for tuning | Keeps one honest check of cross-language claims | Done |
+| 33 | Compare programs as written and with helper functions expanded; the stronger match counts | Better than either alone on development data | Done |
+| 34 | Folding throwaway variables and unrolling recursion run only in thorough mode | Folding lowered accuracy on all four development sets | Done |
+| 35 | Matching message text (0.10) and comments (0.25) can add to a score, never lower it; names and constants are not used | Honest students pick the same names; constants hurt on contest code | Done |
+| 36 | Classes of 5 or more are ranked by standout, and the review list needs score and standout of at least 0.30 | Held-out false flags fell from 42% to 9%, at the cost of missing about half of the copies | Done |
+| 37 | Function assignments cover all five languages; types come from the student's signature. Replaces decision 31 | The teacher only supplies arguments and expected results | Done |
+| 38 | IR-Plag cases 2, 4 and 6 are held out from all engine choices | A fair check for tiny tasks | Done |

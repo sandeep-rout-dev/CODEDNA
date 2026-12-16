@@ -6,11 +6,11 @@ CodeDNA, JPlag and Dolos on the same public datasets, December 2026. Scripts are
 
 | | |
 |---|---|
-| **Works well** | Real contest code (AUC 0.956) and direct translations between languages (AUC 0.987 against unrelated programs) |
-| **Works poorly** | Tiny programs solving the same task. At the tuned threshold **108 of 208 innocent pairs (52%) are flagged** in the Java/C++ set. On contest code it is 24 of 495 (5%) |
-| **Unsolved, for every tool** | Heavy restructuring (IR-Plag L4 to L6): near or below guessing |
+| **Works well** | Real contest code (AUC 0.958) and direct translations between languages (AUC 0.992 against unrelated programs) |
+| **Improved, still limited** | Tiny programs solving the same task. The score alone flags 42% to 48% of honest pairs. Judged against the class, that falls to **9%** (Java) and **15%** (Java and C++), but only about **half** of the hidden copies are then flagged |
+| **Mostly unsolved** | Rewritten logic (IR-Plag L5 and L6), for every tool |
 
-A score is a reason to look, never a finding. For short assignments, use the rank within the class and the matching regions, not the number alone.
+A score is a reason to look, never a finding. `BatchResult.to_review()` lists the pairs that are both similar and unusual for their class.
 
 ## Setup
 
@@ -23,9 +23,9 @@ A score is a reason to look, never a finding. For short assignments, use the ran
 | Dataset | Pairs scored | Copies | What the innocent pairs are | Seen during development? |
 |---|---|---|---|---|
 | ConPlag raw, template-free | 681 held out (230 more for training) | 186 | Java contest solutions to the same problem | Held-out pairs never used for tuning, but earlier results were seen |
-| IR-Plag | 460 | 355 | Independent solutions to the same tiny task | Yes: it exposed bugs that were then fixed |
-| Cross-language (Java/C++) | 918 | 710 | The same, machine-translated by the authors of a JPlag thesis | Yes |
-| **XLCoST** | 3,982 | 1,991 | **Different programs** of similar length, in the same two languages | **No: scored only after the engine was frozen** |
+| IR-Plag | 460 | 355 | Independent solutions to the same tiny task | Cases 1, 3, 5 and 7 yes; **cases 2, 4 and 6 held out** |
+| Cross-language (Java/C++) | 918 | 710 | The same, machine-translated by the authors of a JPlag thesis | Same split |
+| **XLCoST** | 3,982 | 1,991 | **Different programs** of similar length, in the same two languages | **No: never used for a choice**; scored twice |
 
 - Each tool gets one threshold, the best F1 on ConPlag's training pairs.
 - **AUC** is the chance that a copy outscores an innocent pair: 0.5 is guessing, 1.0 is perfect.
@@ -35,79 +35,98 @@ A score is a reason to look, never a finding. For short assignments, use the ran
 
 | Dataset | CodeDNA | JPlag | JPlag tuned | Dolos |
 |---|---|---|---|---|
-| ConPlag raw | **0.903** | 0.860 | 0.850 | 0.833 |
-| ConPlag template-free | **0.956** | 0.928 | 0.905 | 0.908 |
-| IR-Plag | 0.706 | 0.556 | 0.521 | 0.670 |
-| Cross-language Java/C++, same task | **0.659** | 0.500 | 0.500 | 0.500 |
-| XLCoST, 5 languages, different programs | **0.987** | 0.508 | 0.508 | 0.500 |
+| ConPlag raw | **0.901** | 0.860 | 0.850 | 0.833 |
+| ConPlag template-free | **0.958** | 0.928 | 0.905 | 0.908 |
+| IR-Plag | **0.787** | 0.556 | 0.521 | 0.670 |
+| Cross-language Java/C++, same task | **0.735** | 0.500 | 0.500 | 0.500 |
+| XLCoST, 5 languages, different programs | **0.992** | 0.508 | 0.508 | 0.500 |
 
-Bold: the 95% interval of the lead excludes zero against every other tool. **On IR-Plag, CodeDNA and Dolos are not clearly different.**
+Bold: the 95% interval of the lead excludes zero against every other tool.
 
 | AUC lead (95% CI, paired bootstrap) | vs JPlag | vs Dolos |
 |---|---|---|
-| ConPlag raw | +0.044 (+0.022 to +0.067) | +0.070 (+0.048 to +0.091) |
-| ConPlag template-free | +0.028 (+0.007 to +0.050) | +0.048 (+0.029 to +0.069) |
-| IR-Plag | +0.150 (+0.097 to +0.202) | +0.036 (**-0.009** to +0.080) |
-| Cross-language Java/C++ | +0.159 (+0.116 to +0.204) | +0.159 (+0.116 to +0.204) |
-| XLCoST | +0.480 (+0.474 to +0.485) | +0.487 (+0.483 to +0.491) |
+| ConPlag raw | +0.042 (+0.021 to +0.065) | +0.068 (+0.046 to +0.090) |
+| ConPlag template-free | +0.030 (+0.007 to +0.052) | +0.050 (+0.030 to +0.072) |
+| IR-Plag | +0.231 (+0.178 to +0.285) | +0.117 (+0.072 to +0.162) |
+| Cross-language Java/C++ | +0.235 (+0.196 to +0.275) | +0.235 (+0.196 to +0.275) |
+| XLCoST | +0.485 (+0.480 to +0.489) | +0.492 (+0.490 to +0.495) |
 
-The bootstrap treats pairs as independent, although some share a file, so the true intervals are somewhat wider.
+The bootstrap treats pairs as independent, although some share a file, so the true intervals are somewhat wider. Four of the seven IR-Plag tasks were used for development; the fairer view is next.
+
+### Tiny tasks: held-out cases only
+Average AUC within each assignment, on cases 2, 4 and 6, which no engine choice was based on:
+
+| | Before this round | CodeDNA now | JPlag | Dolos |
+|---|---|---|---|---|
+| IR-Plag | 0.598 | **0.736** | 0.482 | 0.667 |
+| Java/C++ | 0.500 | **0.637** | 0.500 | 0.500 |
+
+That is only three tasks, so treat the gap to Dolos as a hint, not a result.
+
+### One copy hidden in an honest class
+The teacher's question (`bench/hidden_copy.py`): the original, its independent solutions and one copy make a class of about 16. Held-out cases again. "Standout" also asks how far a pair rises above its files' usual score.
+
+| Held-out classes | Copy in top 3 | Copy flagged | Honest pairs flagged |
+|---|---|---|---|
+| IR-Plag, CodeDNA before, score only | 12% | 70% | 37% |
+| IR-Plag, CodeDNA now, score only | 18% | 87% | 42% |
+| **IR-Plag, CodeDNA now, standout** | **40%** | 48% | **9%** |
+| IR-Plag, Dolos + our standout rule | 38% | 36% | 3% |
+| IR-Plag, JPlag + our standout rule | 18% | 23% | 7% |
+| Java/C++, CodeDNA before, score only | 6% | 70% | 43% |
+| **Java/C++, CodeDNA now, standout** | **21%** | 47% | **15%** |
+| Java/C++, JPlag or Dolos | 0% | 0% | 4% to 9% with standout |
+
+- The standout rule trades misses for far fewer false flags. It helps every tool, so it isn't CodeDNA's advantage alone.
+- Dolos is as good here for light disguises (L1 and L2: 96% and 77% in the top 3, against 69% and 62%). CodeDNA is better when functions are changed (L4: 41% against 7%).
+- Independent solution 15 is left out, because the dataset's maintainers report that 13 and 15 look copied from each other.
 
 ### At each tool's threshold
 
 | | CodeDNA | JPlag | Dolos |
 |---|---|---|---|
-| ConPlag template-free: precision / recall / F1 | 0.86 / 0.78 / **0.82** | 0.84 / 0.72 / 0.77 | 0.78 / 0.72 / 0.75 |
-| XLCoST: translations caught | **1,672 of 1,991 (84%)** | 43 (2%) | 0 |
+| ConPlag template-free: precision / recall / F1 | 0.83 / 0.84 / **0.84** | 0.84 / 0.72 / 0.77 | 0.78 / 0.72 / 0.75 |
+| XLCoST: translations caught | **1,716 of 1,991 (86%)** | 43 (2%) | 0 |
 | XLCoST: unrelated pairs flagged | 1 of 1,991 | 3 | 0 |
 
 ### Reading the two cross-language results together
-- **0.987** answers "is this a translation, or an unrelated program?"
-- **0.659** answers "is this a translation, or another student's own solution to the same tiny task?" This is the harder classroom question.
+- **0.992** answers "is this a translation, or an unrelated program?"
+- **0.735** answers "is this a translation, or another student's own solution to the same tiny task?" This is the harder classroom question.
 
 JPlag and Dolos are designed to compare files within one language, so these rows show a missing feature, not poor quality.
 
-### By disguise level (IR-Plag, AUC)
+### What the disguise levels mean
+IR-Plag uses the Faidhi and Robinson levels: L1 comments and layout, L2 names, L3 declarations, L4 functions split or merged, L5 equivalent statements, L6 decision logic. **An earlier version of this page mislabelled L4 to L6** as reordering. It also pooled all assignments into one AUC per level, which understated every tool, because each task has its own normal level of similarity.
 
-| Level | Change | CodeDNA | JPlag | Dolos |
-|---|---|---|---|---|
-| L1 | Comments, layout | 0.95 | 0.91 | **0.97** |
-| L2 | Names | 0.91 | 0.89 | **0.94** |
-| L3 | Declarations moved | **0.85** | 0.54 | 0.76 |
-| L4 | Methods reordered | 0.59 | 0.38 | 0.55 |
-| L5 | Statements reordered | 0.56 | 0.33 | 0.44 |
-| L6 | Control flow rewritten | 0.41 | 0.32 | 0.39 |
+## What changed, and what it was worth
+Choices were made with `bench/dev_eval.py` and `bench/hidden_copy.py --cases dev`, which read only ConPlag's training pairs and IR-Plag cases 1, 3, 5 and 7.
 
-## Did the second round of fixes improve accuracy?
-**Barely.** The engine before it (commit `9cec1ae`) compared with now:
-
-| Dataset | Before | After |
+| Change | Effect on development data | Kept? |
 |---|---|---|
-| ConPlag raw | 0.891 | 0.903 |
-| ConPlag template-free | 0.955 | 0.956 |
-| IR-Plag | 0.710 | 0.706 |
-| Cross-language Java/C++ | 0.651 | 0.659 |
-| XLCoST | 0.986 | 0.987 |
+| Compare with helper functions expanded, and keep the stronger match | IR-Plag 0.811 to 0.836, Java/C++ 0.758 to 0.772 | Yes |
+| Shared message text and comments add a small boost | IR-Plag up to 0.855 | Yes |
+| Standout: score above the two files' class average | Copy in top 3: 28% to 54% | Yes |
+| Fold variables used only once | Worse on all four sets | Only in thorough mode |
+| Shared variable names | Worse: honest students choose the same names | No |
+| Shared constants | Better on tiny tasks, 0.025 worse on contest code | No |
+| Weighting patterns by rarity in the class | No better than standout | No |
 
-- **Fuzzy shape signal:** earned no weight on the training data. It is reported but doesn't affect the score.
-- **Weights fitted on training pairs:** a small gain on ConPlag.
-- **Library idioms:** a small gain on JavaScript pairs at most.
-- **Writing `sum`/`max`/`min` out as loops** is off by default: in our own test it raised an independent solution to 0.72.
+All datasets, before and after this round: ConPlag raw 0.903 to 0.901, ConPlag template-free 0.956 to 0.958, IR-Plag 0.706 to 0.787, Java/C++ 0.659 to 0.735, XLCoST 0.987 to 0.992.
 
-The strong XLCoST result comes from the shared representation built at the start, not from this round. What this round did add is capability: multi-file projects, better starter-code removal, function assignments, decimal tolerance and parallel runs.
+**What got worse:** on template-free ConPlag the threshold now flags 33 of 495 honest pairs instead of 24, while catching 157 of 186 copies instead of 145. Large classes also take nearly twice as long, because programs with helper functions are compared twice.
 
 ## Speed
 PROGpedia problem 34, real student submissions, 16 logical cores, single runs including start-up.
 
 | Class | Pairs | CodeDNA | JPlag | Dolos |
 |---|---|---|---|---|
-| 50 Java | 1,225 | **0.3 s** | 3.6 s | 6.5 s (cold start) |
-| 100 Java | 4,950 | 3.7 s | 4.0 s | **0.8 s** |
-| 200 Java | 19,900 | 4.1 s | 5.4 s | **1.2 s** |
-| 300 Java + C/C++ | 44,850 | 8.2 s | one language per run | one language per run |
-| 402 Java + C/C++ | 80,601 (71,028 compared) | 10.7 s | one language per run | one language per run |
+| 50 Java | 1,225 | **0.6 s** | 4.3 s | 8.1 s (cold start) |
+| 100 Java | 4,950 | 4.9 s | 5.2 s | **1.7 s** |
+| 200 Java | 19,900 | 6.1 s | 6.5 s | **1.6 s** |
+| 300 Java + C/C++ | 44,850 | 13.9 s | one language per run | one language per run |
+| 402 Java + C/C++ | 80,601 (71,028 compared) | 19.4 s | one language per run | one language per run |
 
-**Dolos is the fastest at 100 to 200 students.** CodeDNA now uses all cores. Timings from different days aren't comparable: JPlag itself ran about 2.5 times faster in this session than in the previous one.
+**Dolos is the fastest at 100 to 200 students.** CodeDNA uses all cores. Timings from different days aren't comparable.
 
 In class mode, all 1,316 labelled copies in IR-Plag, Java/C++ and ConPlag are compared; none are skipped.
 
@@ -122,13 +141,15 @@ Without timestamps the estimate is undetermined for 353 of 355 IR-Plag pairs. Wi
 - **The uploads sandbox has not been run**; see `SECURITY.md`.
 
 ## Claims this supports
-1. On 681 held-out pairs of real contest code, AUC **0.956** against JPlag's 0.928 and Dolos's 0.908.
-2. Caught **84% of 1,991 cross-language translations** with 1 false flag among 1,991 unrelated pairs, across C, C++, Java, Python and JavaScript. Always say *unrelated* pairs.
-3. Analyses 402 mixed-language submissions (80,601 pairs) in about **11 seconds** on a 16-thread laptop.
+1. On 681 held-out pairs of real contest code, AUC **0.958** against JPlag's 0.928 and Dolos's 0.908.
+2. Caught **86% of 1,991 cross-language translations** with 1 false flag among 1,991 unrelated pairs, across C, C++, Java, Python and JavaScript. Always say *unrelated* pairs.
+3. On held-out tiny assignments, judging pairs against their class cut false flags from **42% to 9%** of honest pairs. Always add that about half of the copies are then flagged.
 
 ## Reproduce
 ```
 python bench/fit_weights.py  --data <folder>
+python bench/dev_eval.py     --data <folder>
+python bench/hidden_copy.py  --data <folder> --cases test --tools codedna,jplag,dolos
 python bench/run.py          --data <folder> --out bench/results/final
 python bench/confidence.py   bench/results/final/results.json
 python bench/direction.py    --data <folder>

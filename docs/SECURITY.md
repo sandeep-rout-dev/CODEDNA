@@ -14,6 +14,7 @@ The Code Tester runs code that strangers upload. This page explains how that is 
 | T6 | Use the network | attack other machines, send data out, mine cryptocurrency |
 | T7 | Escape the sandbox | exploit the kernel or container runtime |
 | T8 | Steal secrets from the environment | read API keys from environment variables |
+| T10 | Hang the analysis itself, without running | 60 nested list comprehensions doubled the work at every level; now bounded by a step limit, a nesting limit and a cap on how far helpers and macros expand |
 | T9 | Leave things behind | files or processes that outlive the run |
 
 ## Where code runs

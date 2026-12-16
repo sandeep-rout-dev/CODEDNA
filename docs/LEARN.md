@@ -380,3 +380,29 @@ The fresh test gave AUC 0.987, and the obvious conclusion was "the fixes worked"
 **4. You built a fuzzy signal and gave it zero weight. Why keep it?** It still describes a pair, but the data said it doesn't improve the ranking. Forcing it in would be decoration.
 
 **5. What is the tool's worst failure?** On tiny same-task programs it flags about half of innocent pairs. There are few sensible ways to write five lines, so structure alone can't separate copying from coincidence.
+
+## Third round: finishing the partly fixed weaknesses
+
+### What we built
+| Part | File | Idea | Complexity |
+|---|---|---|---|
+| Helper expansion | `restructure.py` | Replace a call by the function's body, helpers of helpers first (a topological order of the call graph). Recursive functions are left alone; a size budget stops blow-ups | O(size after expansion), capped at 3 times the program |
+| Macro expansion | `macros.py` | Write out C macros before parsing, keeping every line number | O(output size), capped |
+| Recursion to loops | `restructure.py` | `return n * f(n - 1)` becomes a loop with an accumulator (thorough mode) | O(n) |
+| Function harness | `harness.py` | Read the student's signature, generate a program that reads typed values and prints the result | O(n) |
+| Standout | `batch.py` | score minus the higher of the two files' average scores | O(pairs) |
+
+### Worked example: standout
+Ten students write the same five obvious lines, so each scores 1.0 against nine others and their average is about 0.82. An honest pair stands out by 1.0 - 0.82 = **0.18**. Two others share odd code: 1.0 with each other, about 0.1 with everyone else, so they stand out by about **0.8**. The raw score is 1.0 in both cases.
+
+### Five interview questions
+
+**1. Why expand functions in topological order?** If `a` calls `b`, expanding `b` first means every copy of `b` placed into `a` is already finished, so nothing is expanded twice.
+
+**2. How can a one-line file hang a parser-based tool?** Our loop rule visited the list expression twice. Nesting it 60 deep doubled the work 60 times: 2^60 steps. The fix stores the value once and adds a hard step limit.
+
+**3. You tested eight ideas. How many helped?** Three. Folding variables, names, constants and rarity weighting sounded right and were worse or no better on data.
+
+**4. Why split IR-Plag by assignment and not at random?** Files from one assignment resemble each other. Random splitting would leak the task into both halves.
+
+**5. What does the standout rule cost?** Recall. On held-out tiny tasks false flags fell from 42% to 9%, but flagged copies fell from 87% to 48%.

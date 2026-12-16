@@ -1,0 +1,194 @@
+{
+  "IR-Plag | CodeDNA | score": {
+    "top 1": 0.0,
+    "top 3": 0.18238993710691823,
+    "top 5": 0.18238993710691823,
+    "median rank": 15.0,
+    "copies flagged": 0.8679245283018868,
+    "honest pairs flagged": 0.4220178637492733,
+    "top 3 by level": {
+      "L1": 0.35,
+      "L2": 0.35,
+      "L3": 0.12,
+      "L4": 0.11,
+      "L5": 0.11,
+      "L6": 0.07
+    }
+  },
+  "IR-Plag | CodeDNA | standout": {
+    "top 1": 0.27672955974842767,
+    "top 3": 0.39622641509433965,
+    "top 5": 0.4716981132075472,
+    "median rank": 7.0,
+    "copies flagged": 0.48427672955974843,
+    "honest pairs flagged": 0.08921304370804926,
+    "top 3 by level": {
+      "L1": 0.69,
+      "L2": 0.62,
+      "L3": 0.38,
+      "L4": 0.41,
+      "L5": 0.19,
+      "L6": 0.11
+    }
+  },
+  "IR-Plag | JPlag | score": {
+    "top 1": 0.0,
+    "top 3": 0.0,
+    "top 5": 0.08176100628930817,
+    "median rank": 68.5,
+    "copies flagged": 0.44025157232704404,
+    "honest pairs flagged": 0.49680249458273873,
+    "top 3 by level": {
+      "L1": 0.0,
+      "L2": 0.0,
+      "L3": 0.0,
+      "L4": 0.0,
+      "L5": 0.0,
+      "L6": 0.0
+    }
+  },
+  "IR-Plag | JPlag | standout": {
+    "top 1": 0.15723270440251572,
+    "top 3": 0.18238993710691823,
+    "top 5": 0.18238993710691823,
+    "median rank": 24.0,
+    "copies flagged": 0.22641509433962265,
+    "honest pairs flagged": 0.06960520057079436,
+    "top 3 by level": {
+      "L1": 0.58,
+      "L2": 0.5,
+      "L3": 0.04,
+      "L4": 0.0,
+      "L5": 0.0,
+      "L6": 0.0
+    }
+  },
+  "IR-Plag | Dolos | score": {
+    "top 1": 0.09433962264150944,
+    "top 3": 0.2138364779874214,
+    "top 5": 0.2893081761006289,
+    "median rank": 32.0,
+    "copies flagged": 0.9056603773584906,
+    "honest pairs flagged": 0.7839966175149305,
+    "top 3 by level": {
+      "L1": 0.69,
+      "L2": 0.54,
+      "L3": 0.08,
+      "L4": 0.0,
+      "L5": 0.0,
+      "L6": 0.0
+    }
+  },
+  "IR-Plag | Dolos | standout": {
+    "top 1": 0.22012578616352202,
+    "top 3": 0.37735849056603776,
+    "top 5": 0.389937106918239,
+    "median rank": 14.5,
+    "copies flagged": 0.3584905660377358,
+    "honest pairs flagged": 0.02737698853126156,
+    "top 3 by level": {
+      "L1": 0.96,
+      "L2": 0.77,
+      "L3": 0.46,
+      "L4": 0.07,
+      "L5": 0.04,
+      "L6": 0.0
+    }
+  },
+  "Java/C++ | CodeDNA | score": {
+    "top 1": 0.0,
+    "top 3": 0.09119496855345911,
+    "top 5": 0.09119496855345911,
+    "median rank": 35.5,
+    "copies flagged": 0.8364779874213837,
+    "honest pairs flagged": 0.4812906294593309,
+    "top 3 by level": {
+      "L1": 0.17,
+      "L2": 0.17,
+      "L3": 0.06,
+      "L4": 0.06,
+      "L5": 0.06,
+      "L6": 0.04
+    }
+  },
+  "Java/C++ | CodeDNA | standout": {
+    "top 1": 0.0880503144654088,
+    "top 3": 0.21069182389937108,
+    "top 5": 0.2578616352201258,
+    "median rank": 38.0,
+    "copies flagged": 0.4748427672955975,
+    "honest pairs flagged": 0.15073199090957137,
+    "top 3 by level": {
+      "L1": 0.38,
+      "L2": 0.38,
+      "L3": 0.19,
+      "L4": 0.17,
+      "L5": 0.09,
+      "L6": 0.06
+    }
+  },
+  "Java/C++ | JPlag | score": {
+    "top 1": 0.0,
+    "top 3": 0.0,
+    "top 5": 0.0,
+    "median rank": 97.75,
+    "copies flagged": 0.0,
+    "honest pairs flagged": 0.5883674224406744,
+    "top 3 by level": {
+      "L1": 0.0,
+      "L2": 0.0,
+      "L3": 0.0,
+      "L4": 0.0,
+      "L5": 0.0,
+      "L6": 0.0
+    }
+  },
+  "Java/C++ | JPlag | standout": {
+    "top 1": 0.0,
+    "top 3": 0.0,
+    "top 5": 0.0,
+    "median rank": 69.0,
+    "copies flagged": 0.0,
+    "honest pairs flagged": 0.08675545689974103,
+    "top 3 by level": {
+      "L1": 0.0,
+      "L2": 0.0,
+      "L3": 0.0,
+      "L4": 0.0,
+      "L5": 0.0,
+      "L6": 0.0
+    }
+  },
+  "Java/C++ | Dolos | score": {
+    "top 1": 0.0,
+    "top 3": 0.0,
+    "top 5": 0.0,
+    "median rank": 113.0,
+    "copies flagged": 0.0,
+    "honest pairs flagged": 0.6632049046033508,
+    "top 3 by level": {
+      "L1": 0.0,
+      "L2": 0.0,
+      "L3": 0.0,
+      "L4": 0.0,
+      "L5": 0.0,
+      "L6": 0.0
+    }
+  },
+  "Java/C++ | Dolos | standout": {
+    "top 1": 0.0,
+    "top 3": 0.0,
+    "top 5": 0.0,
+    "median rank": 97.0,
+    "copies flagged": 0.0,
+    "honest pairs flagged": 0.03955921991438085,
+    "top 3 by level": {
+      "L1": 0.0,
+      "L2": 0.0,
+      "L3": 0.0,
+      "L4": 0.0,
+      "L5": 0.0,
+      "L6": 0.0
+    }
+  }
+}

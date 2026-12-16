@@ -24,18 +24,19 @@ source  →  syntax tree (tree-sitter)  →  language-neutral IR ("DNA")
 The "cleaned" step is what makes it hard to fool:
 
 - **Loop forms are unified** — `while`, `for`, `do-while` and `for-each` all become one counting loop; a `switch` becomes an `if` chain. Rewriting a loop into another loop becomes invisible.
+- **Helper functions are expanded** — splitting code into functions, or merging them back, no longer hides a match. Both versions are compared and the stronger match counts.
 - **Dead / no-effect code is removed** (conservatively, so live code is never deleted).
 - **Starter code is stripped** — by exact tokens, and by shape for large pieces, so renamed or translated starter code is removed too.
 
-The score blends **0.50 reorder-proof structure + 0.35 fingerprints + 0.15 in-order tiling**, fitted on training data only. Groups of related submissions ("rings") are surfaced for a whole class at once.
+The score blends **0.50 reorder-proof structure + 0.35 fingerprints + 0.15 in-order tiling**, fitted on training data only. Matching message text or comments can add a little. In a class, pairs are ranked by how far they **stand out** from what their files usually score, because on short tasks honest answers look alike. Groups of related submissions ("rings") are surfaced for a whole class at once.
 
 ## Results
 
 | AUC (0.5 = guessing, 1.0 = perfect) | CodeDNA | JPlag | Dolos |
 |---|---|---|---|
-| Real contest code (ConPlag) | **0.956** | 0.928 | 0.908 |
-| Translations vs unrelated programs, 5 languages (XLCoST) | **0.987** | 0.508 | 0.500 |
-| Java/C++ copies vs same-task solutions, tiny programs | **0.659** | 0.500 | 0.500 |
+| Real contest code (ConPlag) | **0.958** | 0.928 | 0.908 |
+| Translations vs unrelated programs, 5 languages (XLCoST) | **0.992** | 0.508 | 0.500 |
+| Java/C++ copies vs same-task solutions, tiny programs | **0.735** | 0.500 | 0.500 |
 
 JPlag and Dolos are built for one language at a time. Method, confidence intervals and limits: [BENCHMARKS.md](docs/BENCHMARKS.md).
 
@@ -64,7 +65,7 @@ result = analyse_batch([
     Submission("carol.c",   open("carol.c").read()),
 ])
 
-for pair in result.pairs:          # highest score first
+for pair in result.to_review():    # similar, and unusual for this class
     print(f"{pair.a} vs {pair.b}: {pair.comparison.score:.2f}")
 ```
 
