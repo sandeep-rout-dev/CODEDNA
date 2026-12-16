@@ -13,21 +13,30 @@ export async function saveToFile(id: string) {
   link.download = `${saved.title.replace(/[^\p{L}\p{M}\p{N} _-]+/gu, " ").trim() || "class"}.codedna`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-  await markBackedUp(id);
+  await markBackedUp(id).catch(console.warn); // only a reminder; the file itself was made
 }
 
 /** Back up or delete a saved class. */
 export function ClassActions({ id, title }: { id: string; title: string }) {
   const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const attempt = (work: Promise<void>, message: string) => {
+    setProblem(null);
+    work.catch((error) => {
+      console.error(error);
+      setProblem(message);
+    });
+  };
   return (
     <div className="actions">
-      <button type="button" onClick={() => saveToFile(id)}>Save to file</button>
+      <button type="button" onClick={() => attempt(saveToFile(id), "The file could not be made.")}>Save to file</button>
       <button type="button" onClick={() => setAsking(true)}>Delete class</button>
       <p className="quiet">The file contains your students' code. Keep it somewhere private.</p>
+      {problem && <p className="notice bad" role="alert">{problem}</p>}
       {asking && (
         <Confirm question={`Delete "${title}", with its code, marks and notes, from this browser? This can't be undone.`}
                  yes="Delete" no="Keep it" onNo={() => setAsking(false)}
-                 onYes={() => deleteClass(id).then(() => go("/"))} />
+                 onYes={() => { setAsking(false); attempt(deleteClass(id).then(() => go("/")), "The class could not be deleted."); }} />
       )}
     </div>
   );

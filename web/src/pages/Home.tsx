@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { day, plural } from "../components/words";
 import { warmUp } from "../engine/pool";
 import { go } from "../route";
-import { type ClassInfo, listClasses, markBackedUp, needsBackup, putClass, putReview, StorageFullError } from "../store/db";
+import { type ClassInfo, isUnsaved, listClasses, markBackedUp, needsBackup, putClass, putReview } from "../store/db";
 import { fromFile, SaveFileError } from "../store/saveFile";
 
 export function Home() {
@@ -21,13 +21,12 @@ export function Home() {
     if (!file) return;
     try {
       const { class: opened, reviews } = fromFile(new Uint8Array(await file.arrayBuffer()));
-      await putClass(opened);
+      await putClass(opened).catch((error) => { if (!isUnsaved(opened.id)) throw error; });
       for (const [key, review] of Object.entries(reviews)) await putReview(opened.id, key, review);
       await markBackedUp(opened.id);
       go(`/class/${opened.id}`);
     } catch (error) {
-      setProblem(error instanceof SaveFileError || error instanceof StorageFullError
-        ? error.message : "This file could not be opened.");
+      setProblem(error instanceof SaveFileError ? error.message : "This file could not be opened.");
     }
   }
 
@@ -59,7 +58,7 @@ export function Home() {
               <li key={c.id} className="card">
                 <a href={`#/class/${c.id}`}>{c.title}</a>
                 <span className="quiet">{plural(c.count, "submission")}, {day(c.createdAt)}</span>
-                {needsBackup(c, persisted) && (
+                {c.unsaved ? <span className="warn">Not saved. It is lost when you close this tab.</span> : needsBackup(c, persisted) && (
                   <span className="warn">
                     {c.backedUpAt ? "Changed since your last backup." : "No backup yet, and this browser may clear it."}
                   </span>

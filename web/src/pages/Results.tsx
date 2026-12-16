@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ClassActions } from "../components/ClassActions";
 import { Compare } from "../components/Compare";
 import { Groups } from "../components/Groups";
+import { NotSaved } from "../components/NotSaved";
 import { PairTable } from "../components/PairTable";
 import { Tabs } from "../components/Tabs";
 import { plural } from "../components/words";
@@ -12,7 +13,7 @@ import type { SavedClass } from "../store/db";
 import { type Reviews, SAMPLE, useClass } from "../store/useClass";
 
 export function Results({ id }: { id: string }) {
-  const { saved, reviews, error, saveResult } = useClass(id);
+  const { saved, reviews, error, unsaved, tryAgain, saveResult } = useClass(id);
   const [again, setAgain] = useState(false);
   if (!saved) return <NoClass saved={saved} error={error} />;
 
@@ -21,6 +22,7 @@ export function Results({ id }: { id: string }) {
     <>
       <h1>{saved.title}</h1>
       {error && <p className="notice bad" role="alert">{error}</p>}
+      {unsaved && <NotSaved onRetry={tryAgain} />}
       {id === SAMPLE && (
         <div className="notice">
           <p>These students are invented. They all solved one task: report the average, highest and lowest mark, and how many passed. Marks you set here are not saved.</p>

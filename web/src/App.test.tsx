@@ -10,6 +10,7 @@ import type { ClassResult } from "./engine/types";
 import { pairKey } from "./engine/types";
 import { ENGINE_VERSION } from "./engine/version";
 import { deleteClass, getClass, getReviews, listClasses, putClass, putReview } from "./store/db";
+import { fromFile } from "./store/saveFile";
 import { exampleClass, result, review } from "./store/example";
 
 vi.mock("./engine/pool", () => ({ warmUp: vi.fn(), Pool: {}, workerCount: () => 1 }));
@@ -250,6 +251,43 @@ test("Delete class asks first", async () => {
 test("an unknown class or page says so", async () => {
   await open("#/class/nope");
   expect(await screen.findByText(/isn't saved in this browser/)).toBeVisible();
+});
+
+test("when the browser is full, a class can still be compared, read and saved to a file", async () => {
+  const put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+    throw new DOMException("full", "QuotaExceededError");
+  });
+  const made: Blob[] = [];
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (b: Blob) => (made.push(b), "blob:x"), revokeObjectURL() {} }));
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  await open("#/new");
+  await add(zip("asha/a.py", "bilal/b.py", "chitra/c.py", "dev/d.py"));
+  await screen.findByText("Found 4 submissions");
+  await user.click(compare());
+  expect(await screen.findByRole("tab", { name: /To review/ })).toBeVisible();
+  expect(screen.getByRole("alert")).toHaveTextContent("This class is not saved");
+  await user.click(screen.getByRole("button", { name: "Try to save again" }));
+  expect(await screen.findByText(/still no room/)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Save to file" }));
+  await waitFor(() => expect(made).toHaveLength(1));
+  expect(fromFile(new Uint8Array(await made[0].arrayBuffer())).class.result!.pairs).toHaveLength(3);
+  put.mockRestore();
+  await user.click(screen.getByRole("button", { name: "Try to save again" }));
+  await waitFor(() => expect(screen.queryByText(/This class is not saved/)).toBeNull());
+  expect(await listClasses()).toMatchObject([{ title: "Lab 4" }]);
+  click.mockRestore();
+});
+
+test("if saving to a file or deleting fails, it says so", async () => {
+  await putClass(exampleClass());
+  await open("#/class/c1");
+  await screen.findByRole("tab", { name: /To review/ });
+  const make = vi.spyOn(URL, "createObjectURL").mockImplementation(() => { throw new Error("no"); });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  await user.click(screen.getByRole("button", { name: "Save to file" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("The file could not be made.");
+  make.mockRestore();
+  vi.mocked(console.error).mockRestore();
 });
 
 test("a page that breaks says so instead of going blank, and other pages still open", async () => {

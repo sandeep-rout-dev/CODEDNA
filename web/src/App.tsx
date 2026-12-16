@@ -7,6 +7,7 @@ import { Pair } from "./pages/Pair";
 import { Report } from "./pages/Report";
 import { Results } from "./pages/Results";
 import { useRoute } from "./route";
+import { unsavedWork } from "./store/db";
 
 function page(route: string) {
   if (route === "/") return <Home />;
@@ -37,6 +38,12 @@ export function App() {
     }
     first.current = false;
   }, [route]);
+
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => unsavedWork() && event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
 
   return (
     <>

@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, expect, test, vi } from "vitest";
 import { pairKey } from "../engine/types";
-import { changeReview, deleteClass, getClass, getReviews, listClasses, markBackedUp, needsBackup, onReview, openStore, putClass,
+import { changeReview, deleteClass, getClass, getReviews, isUnsaved, listClasses, markBackedUp, needsBackup, onReview, openStore, putClass, saveAgain, unsavedWork,
          putReview, StorageFullError } from "./db";
 import { exampleClass, result, review } from "./example";
 
@@ -61,15 +61,55 @@ test("a backup is needed after a change, and when the browser may delete the cla
   expect(needsBackup(await info(), true)).toBe(true);
 });
 
-test("a full disk gives StorageFullError and leaves the previous version intact", async () => {
+const fullDisk = () => vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
+  throw new DOMException("full", "QuotaExceededError");
+});
+
+test("a class that doesn't fit is kept in memory, with its reviews, until there is room", async () => {
+  const put = fullDisk();
+  await expect(putClass(exampleClass())).rejects.toThrow(StorageFullError);
+  expect(isUnsaved("c1")).toBe(true);
+  expect(await getClass("c1")).toEqual(exampleClass());
+  expect(await listClasses()).toMatchObject([{ id: "c1", count: 4, unsaved: true }]);
+  const heard = new Promise((resolve) => { const stop = onReview((m) => { stop(); resolve(m); }); });
+  await changeReview("c1", AB, { note: "hello", was: [""] });
+  expect(await heard).toMatchObject({ key: AB, review: { note: "hello" } });
+  expect((await getReviews("c1"))[AB].note).toBe("hello");
+  expect(unsavedWork()).toBe(true);
+  await markBackedUp("c1");
+  expect(unsavedWork()).toBe(false);
+  await expect(saveAgain("c1")).rejects.toThrow(StorageFullError);
+  put.mockRestore();
+  await saveAgain("c1");
+  expect(isUnsaved("c1")).toBe(false);
+  expect((await (await openStore()).get("classes", "c1"))!.submissions).toHaveLength(4);
+  expect((await getReviews("c1"))[AB].note).toBe("hello");
+});
+
+test("a class that doesn't fit can be deleted", async () => {
+  const put = fullDisk();
+  await putClass(exampleClass()).catch(() => {});
+  put.mockRestore();
+  await deleteClass("c1");
+  expect(await getClass("c1")).toBeUndefined();
+  expect(unsavedWork()).toBe(false);
+});
+
+test("a full disk gives StorageFullError and leaves the saved version intact", async () => {
   await putClass(exampleClass());
-  const put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(() => {
-    throw new DOMException("full", "QuotaExceededError");
-  });
+  await putReview("c1", AB, review("looked", "before"));
+  const put = fullDisk();
   await expect(putClass({ ...exampleClass(), title: "Changed" })).rejects.toThrow(StorageFullError);
+  expect((await getReviews("c1"))[AB].note).toBe("before"); // the newer class keeps the notes
+  put.mockRestore();
+  expect((await (await openStore()).get("info", "c1"))!.title).toBe("Lab 4: sorting");
+});
+
+test("a review that doesn't fit gives StorageFullError", async () => {
+  await putClass(exampleClass());
+  const put = fullDisk();
   await expect(putReview("c1", AB, review("looked"))).rejects.toThrow(StorageFullError);
   put.mockRestore();
-  expect((await getClass("c1"))!.title).toBe("Lab 4: sorting");
 });
 
 test("a review cut off by closing the tab is recovered the next time", async () => {

@@ -45,7 +45,7 @@ export function Compare({ saved, onDone, onCancel }: {
     return (
       <div className="notice bad" role="alert">
         <p>{problem}</p>
-        <p>Your class is saved, so nothing is lost. The <a href="#/class/sample">sample class</a> works without the engine.</p>
+        <p>Your class is still here. The <a href="#/class/sample">sample class</a> works without the engine.</p>
         <button type="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button>
       </div>
     );

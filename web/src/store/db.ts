@@ -23,6 +23,8 @@ export type Review = {
 /** What the list of classes needs, kept apart so that listing never loads student code. */
 export type ClassInfo = Pick<SavedClass, "id" | "title" | "createdAt" | "changedAt" | "backedUpAt"> & {
   count: number;
+  /** Kept in this tab only, because the browser had no room. */
+  unsaved?: true;
 };
 
 interface Schema extends DBSchema {
@@ -55,6 +57,20 @@ const store = () => (shared ??= openStore());
 
 const now = () => new Date().toISOString();
 const reviewsOf = (id: string) => IDBKeyRange.bound([id], [id, []]);
+
+/** Classes that could not be saved. They work as usual until the tab is closed. */
+const unsaved = new Map<string, { saved: SavedClass; reviews: Record<string, Review> }>();
+
+export const isUnsaved = (id: string) => unsaved.has(id);
+/** Whether closing the tab would lose a class that is in no file either. */
+export const unsavedWork = () =>
+  [...unsaved.values()].some(({ saved }) => !saved.backedUpAt || saved.changedAt > saved.backedUpAt);
+
+/** Try to store a class that did not fit before. */
+export const saveAgain = async (id: string) => putClass(unsaved.get(id)!.saved);
+
+const infoOf = ({ submissions, starter: _s, result: _r, comparedAt: _c, ...info }: SavedClass): ClassInfo =>
+  ({ ...info, count: submissions.length });
 
 async function saving(work: Promise<unknown>) {
   try {
@@ -129,11 +145,14 @@ function tellTabs(saved: Saved) {
 }
 
 export async function listClasses(): Promise<ClassInfo[]> {
-  const all = await (await store()).getAll("info");
-  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const here = [...unsaved.values()].map(({ saved }): ClassInfo => ({ ...infoOf(saved), unsaved: true }));
+  const stored = (await (await store()).getAll("info")).filter((c) => !unsaved.has(c.id));
+  return [...here, ...stored].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function getClass(id: string): Promise<SavedClass | undefined> {
+  const here = unsaved.get(id);
+  if (here) return here.saved;
   const tx = (await store()).transaction(["classes", "info"]);
   const [content, info] = await Promise.all([tx.objectStore("classes").get(id), tx.objectStore("info").get(id)]);
   if (!content || !info) return undefined;
@@ -141,15 +160,30 @@ export async function getClass(id: string): Promise<SavedClass | undefined> {
   return { ...rest, ...content };
 }
 
+/** Store a class. If that fails, the class and its reviews stay usable in this tab. */
 export async function putClass(saved: SavedClass): Promise<void> {
-  const { submissions, starter, result, comparedAt, ...info } = saved;
+  const { id } = saved;
+  try {
+    await storeClass(saved);
+  } catch (error) {
+    const reviews = unsaved.get(id)?.reviews ?? (await getReviews(id).catch(() => ({})));
+    unsaved.set(id, { saved, reviews });
+    throw error;
+  }
+  const late = unsaved.get(id)?.reviews ?? {};
+  unsaved.delete(id);
+  for (const [key, review] of Object.entries(late)) await putReview(id, key, review);
+}
+
+async function storeClass(saved: SavedClass): Promise<void> {
+  const { submissions, starter, result, comparedAt } = saved;
   const db = await store();
   await saving((async () => {
     const tx = db.transaction(["classes", "info"], "readwrite");
     tx.done.catch(() => {}); // reported by the awaits below
     try {
       await tx.objectStore("classes").put({ id: saved.id, submissions, starter, result, comparedAt });
-      await tx.objectStore("info").put({ ...info, count: submissions.length });
+      await tx.objectStore("info").put(infoOf(saved));
     } catch (error) {
       tx.abort();
       throw error;
@@ -160,12 +194,15 @@ export async function putClass(saved: SavedClass): Promise<void> {
 
 export async function deleteClass(id: string): Promise<void> {
   for (const key of waiting.keys(id)) waiting.remove(id, key);
+  unsaved.delete(id);
   const tx = (await store()).transaction(["classes", "info", "reviews"], "readwrite");
   await Promise.all([tx.objectStore("classes").delete(id), tx.objectStore("info").delete(id),
                      tx.objectStore("reviews").delete(reviewsOf(id)), tx.done]);
 }
 
 export async function getReviews(classId: string): Promise<Record<string, Review>> {
+  const here = unsaved.get(classId);
+  if (here) return here.reviews;
   const rows = await (await store()).getAll("reviews", reviewsOf(classId));
   const reviews = Object.fromEntries(rows.map((r) => [r.key, r.review]));
   for (const key of waiting.keys(classId)) {
@@ -185,14 +222,26 @@ export async function getReviews(classId: string): Promise<Record<string, Review
 /** Change a pair's mark or note, keeping whatever another tab saved meanwhile. */
 export async function changeReview(classId: string, key: string, change: ReviewChange, db?: Store): Promise<void> {
   const dated = { ...change, updatedAt: now() };
+  if (changeHere(classId, key, dated)) return;
   waiting.add(classId, key, dated); // before anything that takes time
   await save(classId, key, dated, db);
 }
 
 /** Store a whole review as it is, such as one from a backup file. */
 export async function putReview(classId: string, key: string, review: Review, db?: Store): Promise<void> {
+  if (changeHere(classId, key, review)) return;
   waiting.add(classId, key, review);
   await save(classId, key, review, db);
+}
+
+function changeHere(classId: string, key: string, change: Dated): boolean {
+  const here = unsaved.get(classId);
+  if (!here) return false;
+  const review = applyChange(here.reviews[key], change);
+  here.reviews = { ...here.reviews, [key]: review };
+  here.saved = { ...here.saved, changedAt: now() };
+  tellTabs({ classId, key, review });
+  return true;
 }
 
 async function save(classId: string, key: string, change: Dated, db?: Store): Promise<void> {
@@ -221,6 +270,8 @@ async function save(classId: string, key: string, change: Dated, db?: Store): Pr
 }
 
 export async function markBackedUp(id: string): Promise<void> {
+  const here = unsaved.get(id);
+  if (here) return void (here.saved = { ...here.saved, backedUpAt: now() });
   const tx = (await store()).transaction("info", "readwrite");
   const info = await tx.store.get(id);
   if (info) await tx.store.put({ ...info, backedUpAt: now() });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ClassResult } from "../engine/types";
-import { applyChange, changeReview, getClass, getReviews, onReview, putClass, type Review, type ReviewChange, type SavedClass } from "./db";
+import { applyChange, changeReview, getClass, getReviews, isUnsaved, onReview, putClass, type Review, type ReviewChange, type SavedClass, saveAgain } from "./db";
 
 export const SAMPLE = "sample";
 /** Marks on the sample class: kept while the page is open, never saved. */
@@ -17,12 +17,13 @@ export type Reviews = Record<string, Review>;
 
 /**
  * One class with its review marks. `saved` is undefined while loading and null if it does
- * not exist. `error` is a message to show, such as a full disk.
+ * not exist. `error` is a message to show. `unsaved` means it is kept in this tab only.
  */
 export function useClass(id: string) {
   const [saved, setSaved] = useState<SavedClass | null>();
   const [reviews, setReviews] = useState<Reviews>({});
   const [error, setError] = useState<string | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -30,6 +31,7 @@ export function useClass(id: string) {
       ([found, marks]) => {
         if (!current) return;
         setReviews(marks);
+        setUnsaved(isUnsaved(id));
         setSaved(found ?? null);
       },
       (problem) => current && setError(id === SAMPLE ? problem.message
@@ -43,9 +45,11 @@ export function useClass(id: string) {
       await work;
       setError(null);
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "This could not be saved.");
+      if (!isUnsaved(id)) setError(problem instanceof Error ? problem.message : "This could not be saved.");
+    } finally {
+      setUnsaved(isUnsaved(id));
     }
-  }, []);
+  }, [id]);
 
   useEffect(() => onReview(({ classId, key, review }) => { // from this tab or another
     if (classId === id) setReviews((all) => ({ ...all, [key]: review }));
@@ -67,5 +71,7 @@ export function useClass(id: string) {
     return guard(putClass(next));
   }, [saved, guard]);
 
-  return { saved, reviews, error, saveReview, saveResult };
+  const tryAgain = useCallback(() => guard(saveAgain(id)), [id, guard]);
+
+  return { saved, reviews, error, unsaved, tryAgain, saveReview, saveResult };
 }

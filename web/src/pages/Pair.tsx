@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CodeView, layOut } from "../components/CodeView";
+import { NotSaved } from "../components/NotSaved";
 import { Reasons } from "../components/Reasons";
 import { ReviewForm } from "../components/ReviewForm";
 import { explainPair } from "../engine/analyse";
@@ -29,7 +30,7 @@ export function useDetail(saved: SavedClass, result: ClassResult, index: number)
 }
 
 export function Pair({ id, index }: { id: string; index: number }) {
-  const { saved, reviews, error, saveReview } = useClass(id);
+  const { saved, reviews, error, unsaved, tryAgain, saveReview } = useClass(id);
   if (!saved) return <NoClass saved={saved} error={error} />;
   const pair = saved.result?.pairs[index];
   if (!saved.result || !pair)
@@ -38,6 +39,7 @@ export function Pair({ id, index }: { id: string; index: number }) {
   return (
     <>
       {error && <p className="notice bad" role="alert">{error}</p>}
+      {unsaved && <NotSaved onRetry={tryAgain} />}
       <Found key={index} saved={saved} result={saved.result} index={index}>
         <ReviewForm review={reviews[key]} onSave={(change) => saveReview(key, change)} />
       </Found>

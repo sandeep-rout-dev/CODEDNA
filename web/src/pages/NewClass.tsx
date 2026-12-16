@@ -8,7 +8,7 @@ import { isSource } from "../intake/languages";
 import { decode, IntakeError, readUpload } from "../intake/read";
 import { readTimes } from "../intake/times";
 import { go } from "../route";
-import { askToPersist, putClass, StorageFullError } from "../store/db";
+import { askToPersist, isUnsaved, putClass } from "../store/db";
 
 const LARGE = 316; // above this the engine may skip pairs; see MAX_FULL_PAIRS in batch.py
 
@@ -32,7 +32,7 @@ export function NewClass() {
     try {
       await work();
     } catch (error) {
-      const known = error instanceof IntakeError || error instanceof StorageFullError;
+      const known = error instanceof IntakeError;
       if (!known) console.error(error);
       setProblem(known ? error.message : "Something went wrong with these files. Try again, or add them as a zip.");
     } finally {
@@ -67,7 +67,9 @@ export function NewClass() {
       return { name, files: d.files, submittedAt: times.times[name] ?? null, ...(d.problem && { problem: d.problem }) };
     });
     await putClass({ id, title: title.trim() || "Untitled class", createdAt: now, submissions, starter,
-                     result: null, comparedAt: null, changedAt: now, backedUpAt: null });
+                     result: null, comparedAt: null, changedAt: now, backedUpAt: null }).catch((error) => {
+      if (!isUnsaved(id)) throw error; // otherwise the class page says that it is not saved
+    });
     void askToPersist();
     go(`/class/${id}`); // the class page does the comparing
   });
