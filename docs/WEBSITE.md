@@ -89,7 +89,9 @@ One sentence on what CodeDNA does, then two actions: **Try a sample class** and 
 - If one folder wraps everything, look inside it.
 - Each folder at that level is one submission; each loose file is one submission.
 - A zip inside a student's folder is unpacked, one level deep.
-- Build output, hidden files and dependency folders such as `node_modules` are skipped.
+- Build output, hidden files and dependency folders such as `node_modules` are left out. A folder at the submission level is always listed, even if it is called `bin`.
+- Every submission is listed. One that can't be read says why, such as "is password-protected", and the others are still compared.
+- Uploads with the same name stay apart, as `asha` and `asha (2)`.
 - The teacher sees the result before anything runs, and can rename or remove a submission.
 
 **Submission times** come only from the optional CSV *(proposed)*. File dates inside a zip are unreliable, so they are never used. Without a CSV, no timeline is shown.
@@ -149,6 +151,8 @@ The main tables from `BENCHMARKS.md` with their limits, including that about hal
 - **Save to file** writes everything to one `.codedna` file; **Open file** restores it. The file holds student code, and the page says so.
 - The site asks the browser to keep the data permanently. If the browser refuses, or the class has changed since its last backup, the page shows a reminder.
 - Marks and notes are first written to the browser's immediate storage, so closing the tab right after typing loses nothing.
+- If the same class is open in two tabs, each sees the other's marks. If both change one note, both texts are kept.
+- If the browser has no room, the class still works in that tab, with a warning, a retry button and Save to file.
 - **Delete class** asks for confirmation and removes everything in that browser.
 - Anyone using the same browser profile can open saved classes. The page warns about shared computers.
 - Saved classes record the engine version. An old class keeps its results until the teacher chooses to compare again.
@@ -190,7 +194,8 @@ The main tables from `BENCHMARKS.md` with their limits, including that about hal
 | A worker crashes or runs out of memory | Its work is retried once with fewer workers, then reported |
 | More than 316 submissions (50,000 pairs) | Warn that it will be slow and that the faster index may skip weak matches |
 | Teacher closes the tab while comparing | The browser asks first; the uploaded class is already saved |
-| Storage is full | Nothing is lost silently: the page offers Save to file |
+| Storage is full | The class still works in that tab; the page says it is not saved and offers Save to file |
+| One file crashes the engine | The class is compared again without it, and it is listed as skipped |
 
 ## Testing
 

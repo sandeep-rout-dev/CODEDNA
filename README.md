@@ -119,4 +119,4 @@ Key decisions (full log in [`docs/DECISIONS.md`](docs/DECISIONS.md)):
 - Cross-language is a strength, never a "first" or "only" claim.
 - Estimating who came first did not beat reading the timestamps, so explanations state the timeline and evidence only.
 - Independent solutions to the same problem are hard negatives, not copies.
-- Files over 1 MB or 500 syntax levels deep are refused, to stay safe on hostile input.
+- Files over 1 MB or 500 syntax levels deep (410 in a browser) are refused, to stay safe on hostile input.

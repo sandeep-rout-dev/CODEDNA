@@ -46,3 +46,5 @@
 | 42 | Saved classes and backup files hold plain data, never Python objects | Opening someone else's file must not be able to run code | Done |
 | 43 | The website shows submission times but no estimated source of a group, nor the hint about no-effect code | Follows decision 22; no benchmark supports either | Done |
 | 44 | The sample class keeps one honest pair that is listed for review | It shows why a person has to judge | Done |
+| 45 | Only lines that really match are coloured, not the lines between them or starter code | On 162 real pairs, 39% of the coloured lines did not match anything | Done |
+| 46 | In a browser, code nested deeper than 410 levels is refused (500 elsewhere) | Chromium's stack overflowed between 400 and 440 levels | Done |

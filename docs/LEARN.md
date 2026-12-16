@@ -364,6 +364,7 @@ JavaScript counts `😀` as 2 units and UTF-8 stores it in 4 bytes, so positions
 
 ### Known limits
 - Safari and slower laptops were not tested.
+- Code nested deeper than 410 levels is skipped in a browser; the command line accepts 500.
 - Clearing browser data deletes saved classes, so the site asks teachers to keep a backup file.
 - In large classes the review list is long (6,687 pairs among 402 students). It is ranked, so the top matters most.
 - Hiding a name in a report doesn't hide names written inside the code.
