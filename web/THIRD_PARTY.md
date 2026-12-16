@@ -21,6 +21,9 @@ The website ships these libraries unmodified.
 | d3-quadtree | 3.0.2 | ISC | https://github.com/d3/d3-quadtree |
 | d3-timer | 3.0.2 | ISC | https://github.com/d3/d3-timer |
 
-Pyodide includes the Python interpreter and standard library (Python Software Foundation
-License). Its own source code is available at the address above under the Mozilla Public
-License 2.0.
+Pyodide includes the Python interpreter and standard library, built with Emscripten and musl libc.
+Python itself uses bzip2, expat, libffi, libmpdec, mimalloc, SQLite (public domain), XZ Utils (0BSD),
+zlib and Zstandard. Pyodide's own source code is available at the address above under the Mozilla
+Public License 2.0.
+
+The site's "Software used" page shows this list followed by every licence in full.

@@ -1,0 +1,25 @@
+// The "Software used" page: the list in THIRD_PARTY.md, then every licence in full.
+import { readFileSync } from "node:fs";
+
+const here = new URL("..", import.meta.url);
+const read = (path) => readFileSync(new URL(path, here), "utf8").replaceAll("\r\n", "\n").trim();
+
+// Pyodide's package has no licence files, so the texts for it and for what is built into it are kept here.
+const INSIDE_PYODIDE = {
+  "Python, with expat, libffi, libmpdec, mimalloc, zlib and others": "python",
+  Emscripten: "emscripten", "musl libc": "musl", bzip2: "bzip2", Zstandard: "zstandard",
+};
+
+export function thirdParty() {
+  const list = read("THIRD_PARTY.md");
+  const part = (title, text) => `${"=".repeat(80)}\n${title}\n${"=".repeat(80)}\n\n${text}\n`;
+  const parts = [list, ""];
+  for (const [, name, version] of list.matchAll(/^\| ([a-z0-9-]+) \| ([\d.]+) \|/gm)) {
+    const installed = JSON.parse(read(`node_modules/${name}/package.json`)).version;
+    if (installed !== version) throw new Error(`THIRD_PARTY.md lists ${name} ${version}, but ${installed} is installed`);
+    parts.push(part(`${name} ${version}`, read(name === "pyodide" ? "licenses/pyodide.txt" : `node_modules/${name}/LICENSE`)));
+  }
+  for (const [name, file] of Object.entries(INSIDE_PYODIDE))
+    parts.push(part(`Inside pyodide: ${name}`, read(`licenses/${file}.txt`)));
+  return parts.join("\n");
+}

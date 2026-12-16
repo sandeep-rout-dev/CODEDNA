@@ -2,6 +2,7 @@
 // site serves everything itself and never asks another address.
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { zipSync } from "fflate";
+import { thirdParty } from "./third-party.mjs";
 
 const here = new URL("..", import.meta.url);
 const out = new URL("public/vendor/", here);
@@ -18,7 +19,7 @@ for (const language of ["c", "cpp", "java", "javascript", "python"]) {
   copyFileSync(new URL(`node_modules/${name}/${name}.wasm`, here), new URL(`${name}.wasm`, out));
 }
 
-copyFileSync(new URL("THIRD_PARTY.md", here), new URL("third-party.txt", out));
+writeFileSync(new URL("third-party.txt", out), thirdParty());
 
 const engine = new URL("../engine/codedna/", here);
 const files = Object.fromEntries(
