@@ -1,0 +1,128 @@
+/** Analyse a class across several workers. All scoring happens in Python. */
+import { Pool, workerCount } from "./pool";
+import { type ClassResult, type PairDetail, pairKey, type PairSummary, type SourceFile,
+         type Submission } from "./types";
+
+export type Progress = { stage: "loading" | "reading" | "comparing"; done: number; total: number };
+
+/** The message is safe to show to the teacher. */
+export class EngineError extends Error {}
+
+type Options = {
+  onProgress(progress: Progress): void;
+  signal: AbortSignal;
+  startPool?: typeof Pool.start;
+  workers?: number;
+};
+
+export async function analyseClass(
+  submissions: Submission[], starter: SourceFile[], options: Options,
+): Promise<ClassResult> {
+  const { deviceMemory } = navigator as { deviceMemory?: number };
+  const size = options.workers ?? workerCount(navigator.hardwareConcurrency || 2, deviceMemory);
+  try {
+    return await attempt(submissions, starter, options, size);
+  } catch (error) {
+    options.signal.throwIfAborted();
+    console.warn("Trying again with fewer workers:", error);
+  }
+  return attempt(submissions, starter, options, Math.max(1, size >> 1));
+}
+
+async function attempt(
+  submissions: Submission[], starter: SourceFile[],
+  { onProgress, signal, startPool = Pool.start }: Options, size: number,
+): Promise<ClassResult> {
+  signal.throwIfAborted();
+  onProgress({ stage: "loading", done: 0, total: size });
+  let pool: Pool;
+  try {
+    pool = await startPool(size, (done) => onProgress({ stage: "loading", done, total: size }));
+  } catch (error) {
+    throw new EngineError(
+      "The comparison engine could not be loaded. Check your connection and that your browser " +
+        "is up to date, then try again.", { cause: error },
+    );
+  }
+  const abort = () => pool.stop();
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    if (signal.aborted) pool.stop();
+    const result = await compareAll(pool, submissions, starter, onProgress);
+    signal.throwIfAborted();
+    pool.release();
+    return result;
+  } catch (error) {
+    if (signal.aborted) throw signal.reason;
+    pool.stop();
+    throw new EngineError(
+      "The comparison ran out of memory or stopped unexpectedly. Close other tabs and try " +
+        "again, or compare fewer submissions at once.", { cause: error },
+    );
+  } finally {
+    signal.removeEventListener("abort", abort);
+  }
+}
+
+async function compareAll(
+  pool: Pool, submissions: Submission[], starter: SourceFile[], onProgress: Options["onProgress"],
+): Promise<ClassResult> {
+  const workers = Array.from({ length: pool.size }, (_, i) => i);
+
+  const perSlice = Math.max(1, Math.ceil(submissions.length / (pool.size * 4)));
+  const slices = await share(workers, submissions.length, perSlice,
+    (worker, from, to) => pool.call<Uint8Array>(worker, "prepare_slice",
+      [JSON.stringify({ submissions: submissions.slice(from, to), starter })]),
+    (done) => onProgress({ stage: "reading", done, total: submissions.length }));
+
+  const loaded = await Promise.all(workers.map((w) => pool.call<string>(w, "load", [slices])));
+  const { pairs } = JSON.parse(loaded[0]);
+  onProgress({ stage: "comparing", done: 0, total: pairs });
+  const perRange = Math.max(1, Math.ceil(pairs / (pool.size * 8)));
+  const ranges = await share(workers, pairs, perRange,
+    (worker, from, to) => pool.call<Uint8Array>(worker, "compare_range", [from, to]),
+    (done) => onProgress({ stage: "comparing", done, total: pairs }));
+  return JSON.parse(await pool.call<string>(0, "finish", [ranges]));
+}
+
+/** Split 0..total into pieces; each worker takes the next piece when it is free. */
+async function share<T>(
+  workers: number[], total: number, size: number,
+  work: (worker: number, from: number, to: number) => Promise<T>, onDone: (done: number) => void,
+): Promise<T[]> {
+  const results: T[] = [];
+  let next = 0;
+  let done = 0;
+  await Promise.all(workers.map(async (worker) => {
+    while (next < total) {
+      const from = next;
+      const to = Math.min(total, from + size);
+      next = to;
+      results[from / size] = await work(worker, from, to);
+      done += to - from;
+      onDone(done);
+    }
+  }));
+  return results;
+}
+
+/** The stored explanation of a pair, or a new one worked out from its two submissions. */
+export async function explainPair(
+  result: ClassResult, pair: PairSummary, submissions: Submission[], starter: SourceFile[],
+  startPool: typeof Pool.start = Pool.start,
+): Promise<PairDetail> {
+  const stored = result.details[pairKey(pair.a, pair.b)];
+  if (stored) return stored;
+  const find = (name: string) => submissions.find((s) => s.name === name);
+  const request = { a: find(pair.a), b: find(pair.b), starter,
+                    percentile: pair.percentile, standout: pair.standout };
+  const pool = await startPool(1);
+  try {
+    const detail = JSON.parse(await pool.call<string>(0, "explain_pair", [JSON.stringify(request)]));
+    pool.release();
+    return detail;
+  } catch (error) {
+    pool.stop();
+    throw error;
+  }
+}

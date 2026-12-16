@@ -1,0 +1,103 @@
+/** A group of engine workers, with calls as promises. */
+
+type Pending = { resolve(value: any): void; reject(error: Error): void };
+
+/** One worker. Once it has crashed or been stopped, every call to it fails. */
+class Handle {
+  readonly ready: Promise<unknown>;
+  private worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  private waiting = new Map<number, Pending>();
+  private next = 0;
+  private dead: Error | null = null;
+
+  constructor() {
+    this.worker.onmessage = ({ data }) => {
+      const pending = this.waiting.get(data.id);
+      this.waiting.delete(data.id);
+      if (data.ok) pending?.resolve(data.value);
+      else pending?.reject(new Error(data.error));
+    };
+    this.worker.onerror = (event) => {
+      event.preventDefault();
+      this.end(new Error(event.message || "A worker crashed"));
+    };
+    this.ready = this.call("init", []);
+    this.ready.catch(() => {}); // reported to whoever waits for it
+  }
+
+  call(op: string, args: unknown[]): Promise<any> {
+    if (this.dead) return Promise.reject(this.dead);
+    return new Promise((resolve, reject) => {
+      const id = this.next++;
+      this.waiting.set(id, { resolve, reject });
+      this.worker.postMessage({ id, op, args });
+    });
+  }
+
+  get alive() {
+    return !this.dead;
+  }
+
+  end(reason = new Error("The engine was stopped")) {
+    if (this.dead) return;
+    this.dead = reason;
+    this.worker.terminate();
+    for (const { reject } of this.waiting.values()) reject(reason);
+    this.waiting.clear();
+  }
+}
+
+/** A started worker that nobody is using: the next pool takes it, saving the loading time. */
+let spare: Handle | null = null;
+
+function takeHandle() {
+  const handle = spare;
+  spare = null;
+  return handle?.alive ? handle : new Handle();
+}
+
+/** Start loading the engine before it is needed. */
+export function warmUp() {
+  if (!spare?.alive) spare = new Handle();
+}
+
+export function workerCount(cores: number, memoryGb = 8): number {
+  const free = Math.min(8, Math.max(1, cores - 1));
+  return memoryGb <= 4 ? Math.min(3, free) : free;
+}
+
+export class Pool {
+  private constructor(private readonly handles: Handle[]) {}
+
+  static async start(size: number, onProgress?: (done: number) => void): Promise<Pool> {
+    const pool = new Pool(Array.from({ length: size }, takeHandle));
+    let done = 0;
+    try {
+      await Promise.all(pool.handles.map((h) => h.ready.then(() => onProgress?.(++done))));
+    } catch (error) {
+      pool.stop();
+      throw error;
+    }
+    return pool;
+  }
+
+  get size() {
+    return this.handles.length;
+  }
+
+  call<T>(worker: number, op: string, args: unknown[]): Promise<T> {
+    return this.handles[worker].call(op, args);
+  }
+
+  stop() {
+    for (const handle of this.handles) handle.end();
+  }
+
+  /** Finished without trouble: keep one worker ready and stop the others. */
+  release() {
+    const [first, ...others] = this.handles;
+    for (const handle of others) handle.end();
+    if (spare?.alive) first.end();
+    else spare = first;
+  }
+}

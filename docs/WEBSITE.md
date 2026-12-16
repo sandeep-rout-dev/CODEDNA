@@ -54,6 +54,15 @@ A throwaway test ran the unchanged engine in a Chromium browser, with a small ad
 - Loading the engine took 12 to 15 seconds on the development laptop. The download is roughly 7 MB, compressed.
 - Not tested: Firefox, Safari, slower laptops, projects with several files, memory use.
 
+**Measured again with the finished engine code**, including matching lines, reasons and groups, on the 200 Java submissions with 4 workers:
+
+| Browser | Loading | Comparing |
+|---|---|---|
+| Chromium | 2.1 s | 3.8 s |
+| Firefox | 3.1 s | 5.6 s |
+
+All 19,900 pairs had the same score and rank as the normal engine. The browser's processes used about 1.6 GB at most. The first test above was slower because the laptop was running at reduced speed, so expect anything between the two.
+
 ## Pages
 
 ### 1. Home

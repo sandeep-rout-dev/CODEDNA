@@ -1,0 +1,138 @@
+import { expect, test, vi } from "vitest";
+import { analyseClass, EngineError, explainPair, type Progress } from "./analyse";
+import type { Pool } from "./pool";
+import { type ClassResult, pairKey, type PairSummary, type Submission } from "./types";
+
+const people = (n: number): Submission[] =>
+  Array.from({ length: n }, (_, i) => ({
+    name: `s${i}`, files: [{ path: "a.py", text: "x = 1" }], submittedAt: null,
+  }));
+
+const pause = () => new Promise((r) => setTimeout(r, Math.random() * 3));
+
+/** Behaves like web.py, with readable values in place of pickles. */
+function fakePool(size: number, log: { ranges: [number, number][]; stopped: number; released: number },
+                  crash = () => false) {
+  const names: Record<number, number> = {};
+  return {
+    size,
+    stop: () => void log.stopped++,
+    release: () => void log.released++,
+    async call(worker: number, op: string, args: any[]) {
+      await pause();
+      if (crash()) throw new Error("worker gone");
+      if (op === "prepare_slice") return JSON.parse(args[0]).submissions.map((s: Submission) => s.name);
+      if (op === "load") {
+        names[worker] = args[0].flat().length;
+        expect(args[0].flat()).toEqual(people(names[worker]).map((p) => p.name)); // class order
+        return JSON.stringify({ pairs: (names[worker] * (names[worker] - 1)) / 2, method: "all pairs" });
+      }
+      if (op === "compare_range") {
+        log.ranges.push([args[0], args[1]]);
+        return [args[0], args[1]];
+      }
+      expect(op).toBe("finish");
+      let at = 0;
+      for (const [from, to] of args[0]) {
+        expect(from).toBe(at); // ranges arrive in order
+        at = to;
+      }
+      return JSON.stringify({ covered: at });
+    },
+  } as unknown as Pool;
+}
+
+const newLog = () => ({ ranges: [] as [number, number][], stopped: 0, released: 0 });
+
+test("every pair is compared exactly once, and ranges are finished in order", async () => {
+  const log = newLog();
+  const steps: Progress[] = [];
+  const result = await analyseClass(people(40), [], {
+    onProgress: (p) => steps.push(p),
+    signal: new AbortController().signal,
+    startPool: async () => fakePool(5, log),
+  });
+  expect(result).toEqual({ covered: 780 });
+  const seen = log.ranges.flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i));
+  expect(seen.sort((a, b) => a - b)).toEqual(Array.from({ length: 780 }, (_, i) => i));
+  expect(steps.at(-1)).toEqual({ stage: "comparing", done: 780, total: 780 });
+  expect(steps.some((s) => s.stage === "reading" && s.done === 40)).toBe(true);
+  expect(log.released).toBe(1);
+});
+
+test("a class with no pairs still finishes", async () => {
+  const result = await analyseClass(people(1), [], {
+    onProgress() {}, signal: new AbortController().signal,
+    startPool: async () => fakePool(3, newLog()),
+  });
+  expect(result).toEqual({ covered: 0 });
+});
+
+test("a crashed worker causes one retry with half the workers", async () => {
+  const sizes: number[] = [];
+  const log = newLog();
+  await analyseClass(people(20), [], {
+    onProgress() {}, signal: new AbortController().signal, workers: 8,
+    startPool: async (size) => {
+      sizes.push(size);
+      return fakePool(size, log, () => sizes.length === 1);
+    },
+  });
+  expect(sizes).toEqual([8, 4]);
+  expect(log.stopped).toBe(1);
+});
+
+test("a second crash is reported in plain words", async () => {
+  const run = analyseClass(people(20), [], {
+    onProgress() {}, signal: new AbortController().signal,
+    startPool: async (size) => fakePool(size, newLog(), () => true),
+  });
+  await expect(run).rejects.toThrow(EngineError);
+  await expect(run).rejects.toThrow(/ran out of memory or stopped/);
+});
+
+test("a failed download is reported as a loading problem", async () => {
+  const run = analyseClass(people(2), [], {
+    onProgress() {}, signal: new AbortController().signal,
+    startPool: async () => {
+      throw new Error("404");
+    },
+  });
+  await expect(run).rejects.toThrow(/could not be loaded/);
+});
+
+test("cancelling stops all workers and rejects with AbortError", async () => {
+  const log = newLog();
+  const stop = new AbortController();
+  const run = analyseClass(people(40), [], {
+    onProgress: (p) => p.stage === "comparing" && stop.abort(),
+    signal: stop.signal,
+    startPool: async () => fakePool(2, log),
+  });
+  await expect(run).rejects.toMatchObject({ name: "AbortError" });
+  expect(log.stopped).toBe(1);
+  expect(log.released).toBe(0);
+});
+
+const pair: PairSummary = { a: "s0", b: "s1", score: 0.5, standout: 0.1, percentile: 0.9, review: false };
+const detail = { summary: "", reasons: [], regions: [], filesA: [], filesB: [] };
+
+test("a stored detail does not start the engine", async () => {
+  const start = vi.fn();
+  const result = { details: { [pairKey("s0", "s1")]: detail } } as unknown as ClassResult;
+  expect(await explainPair(result, pair, people(2), [], start)).toEqual(detail);
+  expect(start).not.toHaveBeenCalled();
+});
+
+test("other pairs are explained from their own two submissions", async () => {
+  let asked: any;
+  const start = async () =>
+    ({ call: async (_: number, op: string, [request]: string[]) => {
+        expect(op).toBe("explain_pair");
+        asked = JSON.parse(request);
+        return JSON.stringify(detail);
+      }, release() {}, stop() {} }) as unknown as Pool;
+  const result = { details: {} } as ClassResult;
+  expect(await explainPair(result, pair, people(3), [], start)).toEqual(detail);
+  expect(asked).toEqual({ a: people(3)[0], b: people(3)[1], starter: [], percentile: 0.9, standout: 0.1 });
+});

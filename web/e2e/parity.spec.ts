@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import type { ClassResult } from "../src/engine/types";
 
 declare global {
   interface Window {
-    runParity(): Promise<string>;
+    runParity(): Promise<ClassResult>;
   }
 }
 
@@ -25,7 +26,7 @@ test("browser scores match the normal engine", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   await page.goto("/parity.html");
-  const actual = JSON.parse(await page.evaluate(() => window.runParity()));
+  const actual = await page.evaluate(() => window.runParity());
   expect(actual.pairs).toHaveLength(780);
   expect(differences(actual, expected)).toEqual([]);
   expect(problems).toEqual([]); // nothing was blocked by the security policy
