@@ -120,9 +120,9 @@ def test_percentile_places_a_score_within_its_class():
 # ---- standing out from the class ----------------------------------------------------
 
 def tiny_task_class():
-    """Eight honest near-identical answers to a tiny task, and two sharing unusual code."""
-    honest = [f"n = int(input())\nt = 0\nfor i in range(n):\n    t = t + i{extra}\nprint(t)\n"
-              for extra in ("", " + g(i)", " + 1", " - 1", " * 2", " % 3", " // 2", " + n")]  # fmt: skip
+    """Ten honest students write the same obvious answer; two share unusual code."""
+    honest = [f"n{i} = int(input())\nt{i} = 0\nfor k in range(n{i}):\n    t{i} = t{i} + k\nprint(t{i})\n"
+              for i in range(10)]  # fmt: skip
     odd = ("n = int(input())\nt = n\nwhile n > 0:\n    if n % 2 == 0 and t > n:\n        t = t - g(n)\n"
            "    else:\n        t = h(t, n) * 2\n    n = n - 1\nprint(t)\n")  # fmt: skip
     return [Submission(f"s{i}.py", s) for i, s in enumerate(honest)] + [
