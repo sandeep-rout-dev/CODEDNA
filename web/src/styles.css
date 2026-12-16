@@ -140,3 +140,42 @@ button.small { padding: 0.05rem 0.5rem; font-size: 0.85rem; }
   .files { max-height: 24rem; }
 }
 @media (prefers-reduced-motion: reduce) { .files { scroll-behavior: auto; } }
+
+.slider { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; font-weight: 600; }
+.slider input { width: min(20rem, 100%); accent-color: var(--link); }
+.slider output { font-variant-numeric: tabular-nums; }
+.map { display: block; width: 100%; max-height: 32rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; }
+.map line { stroke: var(--soft); opacity: 0.6; }
+.map text { font-size: 13px; fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; }
+.dot { stroke: var(--ink); stroke-width: 1.5; }
+.d0 { fill: var(--r0); } .d1 { fill: var(--r1); } .d2 { fill: var(--r2); }
+.d3 { fill: var(--r3); } .d4 { fill: var(--r4); } .d5 { fill: var(--r5); }
+.groups { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.members { overflow-wrap: anywhere; }
+.pairlink { display: inline-block; margin-right: 1.25rem; }
+.options label { display: block; margin: 0.35rem 0; }
+.options button { margin-top: 0.75rem; }
+.paper { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; padding: 1.25rem 1.5rem; margin-top: 1.5rem; }
+.paper .title { font-size: 1.5rem; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+.paper .files { max-height: none; overflow: visible; }
+.paper .files > div { min-width: 0; }
+.paper .line code { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.note { white-space: pre-wrap; }
+
+@media print {
+  :root {
+    color-scheme: light; --page: #fff; --sheet: #fff; --ink: #000; --soft: #444; --line: #bbb; --link: #000;
+    --brand: #000; --warn: #444; --warn-bg: #fff;
+    --r0: #cfe8f3; --r1: #fbe0b5; --r2: #d7ebc8; --r3: #e6d9f5; --r4: #f9d3d6; --r5: #c9ebe3;
+  }
+  @page { margin: 14mm; }
+  body { font-size: 10pt; }
+  header.site, footer.site, .skip, .options { display: none; }
+  main, .paper { padding: 0; margin: 0; border: 0; max-width: none; }
+  .paper .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; }
+  .line { font-size: 7.5pt; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .line .regions { flex-basis: 1.6rem; }
+  .line .at { flex-basis: 2rem; padding-right: 0.4rem; }
+  .files { border-radius: 0; }
+  h2, h3 { break-after: avoid; }
+}

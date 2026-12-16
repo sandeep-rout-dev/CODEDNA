@@ -78,6 +78,7 @@ function Found({ saved, result, index, children }: {
       <nav className="actions" aria-label="Pairs">
         <a href={`#/class/${saved.id}`}>All results for {saved.title}</a>
         <span className="quiet-inline">Pair {(at + 1).toLocaleString("en")} of {path.length.toLocaleString("en")}{pair.review && " to review"}</span>
+        <a className="button" href={`#/class/${saved.id}/pair/${index}/report`}>Report</a>
         {link(path[at - 1], "Previous")}
         {link(path[at + 1], "Next")}
       </nav>

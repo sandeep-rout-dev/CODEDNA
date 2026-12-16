@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Home } from "./pages/Home";
 import { NewClass } from "./pages/NewClass";
 import { Pair } from "./pages/Pair";
+import { Report } from "./pages/Report";
 import { Results } from "./pages/Results";
 import { useRoute } from "./route";
 
@@ -12,6 +13,8 @@ function page(route: string) {
   if (kind === "class" && id && !rest.length) return <Results key={id} id={id} />;
   if (kind === "class" && id && rest[0] === "pair" && rest.length === 2)
     return <Pair key={id} id={id} index={Number(rest[1])} />;
+  if (kind === "class" && id && rest[0] === "pair" && rest[2] === "report" && rest.length === 3)
+    return <Report key={route} id={id} index={Number(rest[1])} />;
   return (
     <>
       <h1>Page not found</h1>

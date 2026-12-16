@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ClassActions } from "../components/ClassActions";
 import { Compare } from "../components/Compare";
+import { Groups } from "../components/Groups";
 import { PairTable } from "../components/PairTable";
 import { Tabs } from "../components/Tabs";
 import { plural } from "../components/words";
@@ -83,6 +84,10 @@ function Found({ saved, result, reviews }: { saved: SavedClass; result: ClassRes
         {
           id: "all", label: `All pairs (${pairs.length.toLocaleString("en")})`,
           content: <PairTable id={saved.id} pairs={pairs} reviews={reviews} filters />,
+        },
+        {
+          id: "groups", label: "Groups",
+          content: <Groups id={saved.id} result={result} reviews={reviews} />,
         },
         {
           id: "skipped", label: `Skipped (${skipped.length})`,
