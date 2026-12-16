@@ -7,7 +7,7 @@
     "assets": "node scripts/prepare-assets.mjs",
     "dev": "npm run assets && vite",
     "build": "npm run assets && tsc --noEmit && vite build",
-    "serve": "node scripts/serve.mjs dist 4173",
+    "serve": "node scripts/serve.mjs dist 4817",
     "test": "vitest run",
     "e2e:build": "npm run assets && vite build --mode e2e",
     "e2e": "npm run e2e:build && playwright test"

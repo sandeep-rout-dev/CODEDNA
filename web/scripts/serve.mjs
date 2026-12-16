@@ -1,11 +1,11 @@
 // Serves a built site with the real security headers from vercel.json, so that tests and
 // local previews run under the same rules as the published site.
-//   node scripts/serve.mjs dist 4173
+//   node scripts/serve.mjs dist 4817
 import { createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 
-const [folder = "dist", port = "4173"] = process.argv.slice(2);
+const [folder = "dist", port = "4817"] = process.argv.slice(2);
 const root = resolve(folder);
 const rules = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url))).headers;
 const TYPES = {
