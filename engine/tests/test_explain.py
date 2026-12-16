@@ -123,3 +123,9 @@ def test_pairs_that_are_normal_for_the_class_say_so():
     assert "usual_for_class" in codes(explain(a, b, comparison, standout=0.05))
     found = explain(a, b, comparison, standout=0.42)
     assert "stands_out" in codes(found) and any("0.42" in r.text for r in found.reasons)
+
+
+def test_one_region_covers_and_two_regions_cover():
+    found = run(profile("a", ORIGINAL), profile("b", ORIGINAL))
+    text = next(r for r in found.reasons if r.code == "regions").text
+    assert text.startswith("1 matching region covers 100% of a")

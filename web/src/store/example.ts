@@ -5,7 +5,7 @@ import type { Review, SavedClass } from "./db";
 export const detail = (n = 1): PairDetail => ({
   summary: "High similarity (0.81) between ⟦A⟧ and ⟦B⟧. The evidence below is for a person to review; it is not a judgement.",
   reasons: [
-    { code: "regions", text: `${n} matching region cover 71% of ⟦A⟧ and 64% of ⟦B⟧.`, a: [[1, 2]], b: [[2, 3]] },
+    { code: "regions", text: `${n} matching region covers 71% of ⟦A⟧ and 64% of ⟦B⟧.`, a: [[1, 2]], b: [[2, 3]] },
     { code: "short", text: "At least one program is short (20 structural tokens).", a: [], b: [] },
   ],
   regions: [{ a: [1, 2], b: [2, 3], size: 12 }],

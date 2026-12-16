@@ -69,7 +69,7 @@ def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=No
         top = sequences[:MAX_LINES]
         reasons.append(Reason(
             "regions",
-            f"{len(sequences)} matching region{'s' if len(sequences) > 1 else ''} cover "
+            f"{len(sequences)} matching region{'s cover' if len(sequences) > 1 else ' covers'} "
             f"{share_a:.0%} of {a.name} and {share_b:.0%} of {b.name}.",
             [r.a_lines for r in top], [r.b_lines for r in top],
         ))  # fmt: skip

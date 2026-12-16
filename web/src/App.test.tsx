@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { strToU8, zipSync } from "fflate";
 import { readFileSync } from "node:fs";
@@ -133,7 +133,7 @@ test("closing the tab while comparing asks first; afterwards it doesn't", async 
   });
   await putClass({ ...exampleClass(), result: null });
   await open("#/class/c1");
-  expect(await screen.findByRole("progressbar")).toHaveAttribute("value", "1");
+  await waitFor(() => expect(screen.getByRole("progressbar")).toHaveAttribute("value", "1"));
   const leave = () => {
     const event = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(event);

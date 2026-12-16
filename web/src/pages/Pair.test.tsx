@@ -37,7 +37,7 @@ const lines = (name: string, kind = "") => [...side(name).querySelectorAll(`.lin
 test("both programs and the reasons are shown with names filled in", async () => {
   await open();
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("asha and bilal");
-  expect(screen.getByText(/1 matching region cover 71% of asha and 64% of bilal/)).toBeVisible();
+  expect(screen.getByText(/1 matching region covers 71% of asha and 64% of bilal/)).toBeVisible();
   expect(lines("asha")).toHaveLength(3);
   expect(lines("bilal")[0]).toHaveTextContent("# b");
   expect(document.body.textContent).not.toContain("⟦");
