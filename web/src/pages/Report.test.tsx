@@ -20,7 +20,7 @@ async function open(subs = submissions) {
   await putReview("c1", pairKey("asha", "bilal"), review("followup", "ask about line 30"));
   window.location.hash = "#/class/c1/pair/0/report";
   render(<App />);
-  await screen.findByRole("article");
+  await screen.findByRole("heading", { name: "Why these two?" });
 }
 
 test("the report has the reasons, both programs, the engine version, the date and the limits", async () => {
