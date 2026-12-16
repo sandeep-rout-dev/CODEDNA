@@ -179,3 +179,5 @@ button.small { padding: 0.05rem 0.5rem; font-size: 0.85rem; }
   .files { border-radius: 0; }
   h2, h3 { break-after: avoid; }
 }
+caption { text-align: left; color: var(--soft); font-size: 0.92rem; padding: 0 0.75rem 0.5rem 0; }
+tbody th { color: inherit; font-size: 1rem; font-weight: 400; }

@@ -1,0 +1,5 @@
+marks = list(map(int, input().split()))
+print("Average:", sum(marks) / len(marks))
+print("Highest:", max(marks))
+print("Lowest:", min(marks))
+print("Passed:", len([m for m in marks if m >= 40]))

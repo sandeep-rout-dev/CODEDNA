@@ -9,7 +9,7 @@ import type { ClassResult } from "../engine/types";
 import { ENGINE_VERSION } from "../engine/version";
 import { go } from "../route";
 import type { SavedClass } from "../store/db";
-import { type Reviews, useClass } from "../store/useClass";
+import { type Reviews, SAMPLE, useClass } from "../store/useClass";
 
 export function Results({ id }: { id: string }) {
   const { saved, reviews, error, saveResult } = useClass(id);
@@ -21,9 +21,15 @@ export function Results({ id }: { id: string }) {
     <>
       <h1>{saved.title}</h1>
       {error && <p className="notice bad" role="alert">{error}</p>}
+      {id === SAMPLE && (
+        <div className="notice">
+          <p>These students are invented. They all solved one task: report the average, highest and lowest mark, and how many passed. Marks you set here are not saved.</p>
+          <p>Three of the pairs to review really are related: one is a translation, one was split into functions, and one was renamed. The fourth is a coincidence. Can you tell which?</p>
+        </div>
+      )}
       {result && !again ? (
         <>
-          {result.engineVersion !== ENGINE_VERSION && (
+          {result.engineVersion !== ENGINE_VERSION && id !== SAMPLE && (
             <div className="notice">
               <p>This class was compared by another version of CodeDNA. You can keep these results or compare again. Your marks and notes stay.</p>
               <button type="button" onClick={() => setAgain(true)}>Compare again</button>
@@ -35,7 +41,8 @@ export function Results({ id }: { id: string }) {
         <Compare saved={saved} onCancel={() => (result ? setAgain(false) : go("/"))}
                  onDone={(found) => { void saveResult(found); setAgain(false); }} />
       )}
-      <ClassActions id={id} title={saved.title} />
+      {id === SAMPLE ? <p><a className="button main" href="#/new">Check your own class</a></p>
+        : <ClassActions id={id} title={saved.title} />}
     </>
   );
 }

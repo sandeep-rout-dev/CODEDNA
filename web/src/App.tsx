@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Benchmarks } from "./pages/Benchmarks";
 import { Home } from "./pages/Home";
 import { NewClass } from "./pages/NewClass";
 import { Pair } from "./pages/Pair";
@@ -8,6 +9,7 @@ import { useRoute } from "./route";
 
 function page(route: string) {
   if (route === "/") return <Home />;
+  if (route === "/benchmarks") return <Benchmarks />;
   if (route === "/new") return <NewClass />;
   const [, kind, id, ...rest] = route.split("/");
   if (kind === "class" && id && !rest.length) return <Results key={id} id={id} />;
