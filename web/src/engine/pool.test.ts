@@ -52,6 +52,15 @@ test("calls are answered, failures and crashes reject, and stop ends everything"
   expect(FakeWorker.made.every((w) => w.stopped)).toBe(true);
 });
 
+test("a crashed worker can be replaced", async () => {
+  vi.stubGlobal("Worker", FakeWorker);
+  const pool = await Pool.start(2);
+  await expect(pool.call(1, "crash", [])).rejects.toThrow("gone");
+  await pool.restart(1);
+  expect(await pool.call(1, "echo", [1])).toEqual([1]);
+  pool.stop();
+});
+
 test("a released pool keeps its first worker for the next pool", async () => {
   vi.stubGlobal("Worker", FakeWorker);
   const first = await Pool.start(3);

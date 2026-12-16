@@ -156,3 +156,14 @@ def test_the_engine_version_is_recorded(result):
 def test_a_submission_without_source_files_says_so():
     found = run([*CLASS[:2], person("ira", {})])
     assert found["failed"] == {"ira": "No supported source files in this submission"}
+
+
+def test_nothing_nested_is_passed_between_workers():
+    """Pickling a deep tree overflows the small stack a browser gives Python."""
+    import pickle
+
+    deep = "x = " + "lambda a: " * 450 + "1\n"
+    part = web.prepare_slice(json.dumps({"submissions": [person("a", {"a.py": deep}), CLASS[6]], "starter": []}))
+    for _, prepared, _, _ in pickle.loads(part):
+        for view in (prepared, prepared.expanded):
+            assert view is None or not any(e.node.children for e in view.tree.entries)

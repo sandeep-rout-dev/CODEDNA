@@ -136,3 +136,44 @@ test("other pairs are explained from their own two submissions", async () => {
   expect(await explainPair(result, pair, people(3), [], start)).toEqual(detail);
   expect(asked).toEqual({ a: people(3)[0], b: people(3)[1], starter: [], percentile: 0.9, standout: 0.1 });
 });
+
+/** A pool whose worker dies on any slice holding one of `bad`, and stays dead until restarted. */
+function poolWith(bad: string[], size: number) {
+  const inner = fakePool(size, newLog()) as any;
+  const dead = new Set<number>();
+  return {
+    ...inner,
+    restart: async (worker: number) => void dead.delete(worker),
+    async call(worker: number, op: string, args: any[]) {
+      if (dead.has(worker)) throw new Error("already dead");
+      if (op === "prepare_slice") {
+        const names = JSON.parse(args[0]).submissions.map((s: Submission) => s.name);
+        await pause();
+        if (names.some((n: string) => bad.includes(n))) {
+          dead.add(worker);
+          throw new Error("Maximum call stack size exceeded");
+        }
+        return names;
+      }
+      if (op === "load") return JSON.stringify({ pairs: (args[0].flat().length * (args[0].flat().length - 1)) / 2 });
+      if (op === "finish") return JSON.stringify({ failed: {}, covered: args[0].at(-1)[1] });
+      return args;
+    },
+  } as unknown as Pool;
+}
+
+test("a submission that crashes the engine is skipped, by name, and the rest are compared", async () => {
+  const result = await analyseClass(people(20), [], {
+    onProgress() {}, signal: new AbortController().signal, workers: 4,
+    startPool: async (size) => poolWith(["s7"], size),
+  });
+  expect(result).toEqual({ covered: 171, failed: { s7: "This submission could not be analysed" } });
+});
+
+test("when many submissions crash it, the engine is to blame, not the students", async () => {
+  const run = analyseClass(people(20), [], {
+    onProgress() {}, signal: new AbortController().signal, workers: 4,
+    startPool: async (size) => poolWith(people(20).map((p) => p.name), size),
+  });
+  await expect(run).rejects.toThrow(/ran out of memory or stopped/);
+});

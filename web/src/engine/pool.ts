@@ -89,6 +89,13 @@ export class Pool {
     return this.handles[worker].call(op, args);
   }
 
+  /** Put a new worker in the place of one that crashed. */
+  async restart(worker: number) {
+    this.handles[worker].end();
+    this.handles[worker] = new Handle();
+    await this.handles[worker].ready;
+  }
+
   stop() {
     for (const handle of this.handles) handle.end();
   }

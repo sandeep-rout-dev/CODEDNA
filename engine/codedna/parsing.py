@@ -3,13 +3,16 @@
 import sys
 from pathlib import PurePath
 
-if sys.platform == "emscripten":  # inside a web browser
+if sys.platform == "emscripten":  # inside a web browser, where the stack is smaller
     from .browser_parser import parse_tree
+
+    MAX_DEPTH = 410
 else:
     from .native_parser import parse_tree
 
+    MAX_DEPTH = 500
+
 MAX_BYTES = 1_000_000
-MAX_DEPTH = 500
 
 LANGUAGES = ("c", "cpp", "java", "javascript", "python")
 

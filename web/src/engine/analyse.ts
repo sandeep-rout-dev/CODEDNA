@@ -21,17 +21,17 @@ export async function analyseClass(
   const { deviceMemory } = navigator as { deviceMemory?: number };
   const size = options.workers ?? workerCount(navigator.hardwareConcurrency || 2, deviceMemory);
   try {
-    return await attempt(submissions, starter, options, size);
+    return await attempt(submissions, starter, options, size, false);
   } catch (error) {
     options.signal.throwIfAborted();
     console.warn("Trying again with fewer workers:", error);
   }
-  return attempt(submissions, starter, options, Math.max(1, size >> 1));
+  return attempt(submissions, starter, options, Math.max(1, size >> 1), true);
 }
 
 async function attempt(
   submissions: Submission[], starter: SourceFile[],
-  { onProgress, signal, startPool = Pool.start }: Options, size: number,
+  { onProgress, signal, startPool = Pool.start }: Options, size: number, careful: boolean,
 ): Promise<ClassResult> {
   signal.throwIfAborted();
   onProgress({ stage: "loading", done: 0, total: size });
@@ -48,7 +48,7 @@ async function attempt(
   signal.addEventListener("abort", abort, { once: true });
   try {
     if (signal.aborted) pool.stop();
-    const result = await compareAll(pool, submissions, starter, onProgress);
+    const result = await compareAll(pool, submissions, starter, onProgress, careful);
     signal.throwIfAborted();
     pool.release();
     return result;
@@ -64,16 +64,32 @@ async function attempt(
   }
 }
 
+const MAX_SKIPPED = 5; // more crashes than this are not the fault of single submissions
+
+/** When `careful`, submissions are read one at a time, and one that crashes a worker is
+ *  skipped and named instead of stopping the class. */
 async function compareAll(
   pool: Pool, submissions: Submission[], starter: SourceFile[], onProgress: Options["onProgress"],
+  careful: boolean,
 ): Promise<ClassResult> {
   const workers = Array.from({ length: pool.size }, (_, i) => i);
 
-  const perSlice = Math.max(1, Math.ceil(submissions.length / (pool.size * 4)));
-  const slices = await share(workers, submissions.length, perSlice,
-    (worker, from, to) => pool.call<Uint8Array>(worker, "prepare_slice",
-      [JSON.stringify({ submissions: submissions.slice(from, to), starter })]),
+  const crashed: Record<string, string> = {};
+  const perSlice = careful ? 1 : Math.max(1, Math.ceil(submissions.length / (pool.size * 4)));
+  const read = await share(workers, submissions.length, perSlice,
+    async (worker, from, to) => {
+      const request = JSON.stringify({ submissions: submissions.slice(from, to), starter });
+      try {
+        return await pool.call<Uint8Array>(worker, "prepare_slice", [request]);
+      } catch (error) {
+        if (!careful || Object.keys(crashed).length >= MAX_SKIPPED) throw error;
+        crashed[submissions[from].name] = "This submission could not be analysed";
+        await pool.restart(worker);
+        return null;
+      }
+    },
     (done) => onProgress({ stage: "reading", done, total: submissions.length }));
+  const slices = read.filter((slice) => slice !== null);
 
   const loaded = await Promise.all(workers.map((w) => pool.call<string>(w, "load", [slices])));
   const { pairs } = JSON.parse(loaded[0]);
@@ -82,7 +98,8 @@ async function compareAll(
   const ranges = await share(workers, pairs, perRange,
     (worker, from, to) => pool.call<Uint8Array>(worker, "compare_range", [from, to]),
     (done) => onProgress({ stage: "comparing", done, total: pairs }));
-  return JSON.parse(await pool.call<string>(0, "finish", [ranges]));
+  const result: ClassResult = JSON.parse(await pool.call<string>(0, "finish", [ranges]));
+  return Object.keys(crashed).length ? { ...result, failed: { ...result.failed, ...crashed } } : result;
 }
 
 /** Split 0..total into pieces; each worker takes the next piece when it is free. */

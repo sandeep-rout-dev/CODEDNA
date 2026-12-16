@@ -42,10 +42,19 @@ def prepare_slice(request):
     for item in asked["submissions"]:
         try:
             prepared, profile = prepare_submission(_submission(item), starter)
+            _flatten(prepared)
             done.append((item["name"], prepared, profile, _files(item, prepared)))
         except ValueError as error:
             done.append((item["name"], str(error)))
     return pickle.dumps(done)
+
+
+def _flatten(prepared):
+    """Take the trees apart. Comparing needs each node's lines, never its children, and
+    pickling a deeply nested tree overflows the small stack a browser gives Python."""
+    for view in (prepared, prepared.expanded):
+        for entry in view.tree.entries if view else ():
+            entry.node.children = []
 
 
 def load(parts):
