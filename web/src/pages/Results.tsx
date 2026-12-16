@@ -1,0 +1,101 @@
+import { useState } from "react";
+import { ClassActions } from "../components/ClassActions";
+import { Compare } from "../components/Compare";
+import { PairTable } from "../components/PairTable";
+import { Tabs } from "../components/Tabs";
+import { plural } from "../components/words";
+import type { ClassResult } from "../engine/types";
+import { ENGINE_VERSION } from "../engine/version";
+import { go } from "../route";
+import type { SavedClass } from "../store/db";
+import { type Reviews, useClass } from "../store/useClass";
+
+export function Results({ id }: { id: string }) {
+  const { saved, reviews, error, saveResult } = useClass(id);
+  const [again, setAgain] = useState(false);
+  if (!saved) return <NoClass saved={saved} error={error} />;
+
+  const { result } = saved;
+  return (
+    <>
+      <h1>{saved.title}</h1>
+      {error && <p className="notice bad" role="alert">{error}</p>}
+      {result && !again ? (
+        <>
+          {result.engineVersion !== ENGINE_VERSION && (
+            <div className="notice">
+              <p>This class was compared by another version of CodeDNA. You can keep these results or compare again. Your marks and notes stay.</p>
+              <button type="button" onClick={() => setAgain(true)}>Compare again</button>
+            </div>
+          )}
+          <Found saved={saved} result={result} reviews={reviews} />
+        </>
+      ) : (
+        <Compare saved={saved} onCancel={() => (result ? setAgain(false) : go("/"))}
+                 onDone={(found) => { void saveResult(found); setAgain(false); }} />
+      )}
+      <ClassActions id={id} title={saved.title} />
+    </>
+  );
+}
+
+/** Shown while a class loads, and when it isn't there. */
+export function NoClass({ saved, error }: { saved: null | undefined; error: string | null }) {
+  if (saved === undefined && !error) return <><h1>Opening the class</h1><p role="status">One moment…</p></>;
+  return (
+    <>
+      <h1>{error ? "This class can't be opened" : "Class not found"}</h1>
+      <p>{error ?? "This class isn't saved in this browser. It may have been deleted, or saved on another computer."}</p>
+      <p><a href="#/">Go to the start page</a></p>
+    </>
+  );
+}
+
+function Found({ saved, result, reviews }: { saved: SavedClass; result: ClassResult; reviews: Reviews }) {
+  const [tab, setTab] = useState("review");
+  const pairs = result.pairs.map((pair, index) => ({ pair, index }));
+  const toReview = pairs.filter(({ pair }) => pair.review);
+  const skipped = Object.entries(result.failed);
+  const tiny = pairs.length > 0 && result.pairs.every((p) => p.standout === null);
+
+  return (
+    <>
+      <p className="lead">
+        {`${result.analysed.length} analysed · ${skipped.length} skipped · ${plural(toReview.length, "pair")} to review`}
+      </p>
+      {tiny && <p className="notice">With fewer than 5 submissions there is no usual score to compare with, so pairs are ranked by score alone.</p>}
+      {result.method === "fingerprint index" && (
+        <p className="notice">
+          This class is large, so {result.compared.toLocaleString("en")} of {plural(result.totalPairs, "pair")} were
+          compared in full. Weaker matches may have been skipped.
+        </p>
+      )}
+      <Tabs label="Results" active={tab} onChange={setTab} tabs={[
+        {
+          id: "review", label: `To review (${toReview.length})`,
+          content: toReview.length ? (
+            <>
+              <PairTable id={saved.id} pairs={toReview} reviews={reviews} />
+              <p className="quiet">This list can miss copies, especially on short tasks. A pair that isn't listed has not been cleared.</p>
+            </>
+          ) : <p className="notice">No pair stands out in this class. That doesn't mean nothing was shared.</p>,
+        },
+        {
+          id: "all", label: `All pairs (${pairs.length.toLocaleString("en")})`,
+          content: <PairTable id={saved.id} pairs={pairs} reviews={reviews} filters />,
+        },
+        {
+          id: "skipped", label: `Skipped (${skipped.length})`,
+          content: skipped.length ? (
+            <div className="scroll">
+              <table>
+                <thead><tr><th scope="col">Submission</th><th scope="col">Why</th></tr></thead>
+                <tbody>{skipped.map(([name, why]) => <tr key={name}><td>{name}</td><td>{why}</td></tr>)}</tbody>
+              </table>
+            </div>
+          ) : <p>Every submission could be read.</p>,
+        },
+      ]} />
+    </>
+  );
+}

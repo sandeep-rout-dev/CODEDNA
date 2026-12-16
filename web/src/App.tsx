@@ -1,0 +1,52 @@
+import { useEffect, useRef } from "react";
+import { Home } from "./pages/Home";
+import { NewClass } from "./pages/NewClass";
+import { Results } from "./pages/Results";
+import { useRoute } from "./route";
+
+function page(route: string) {
+  if (route === "/") return <Home />;
+  if (route === "/new") return <NewClass />;
+  const [, kind, id, ...rest] = route.split("/");
+  if (kind === "class" && id && !rest.length) return <Results key={id} id={id} />;
+  return (
+    <>
+      <h1>Page not found</h1>
+      <p><a href="#/">Go to the start page</a></p>
+    </>
+  );
+}
+
+export function App() {
+  const route = useRoute();
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    if (!first.current) {
+      window.scrollTo?.(0, 0);
+      main.current?.focus({ preventScroll: true });
+    }
+    first.current = false;
+  }, [route]);
+
+  return (
+    <>
+      <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>
+        Skip to the content
+      </a>
+      <header className="site">
+        <a className="brand" href="#/"><img src="/icon.svg" alt="" width="28" height="28" /> CodeDNA</a>
+        <nav aria-label="Main">
+          <a href="#/new">Check a class</a>
+          <a href="#/class/sample">Sample class</a>
+          <a href="#/benchmarks">Benchmarks</a>
+        </nav>
+      </header>
+      <main id="content" ref={main} tabIndex={-1}>{page(route)}</main>
+      <footer className="site">
+        <p>Scores are a reason to look, not a finding. A person decides.</p>
+        <p><a href="/vendor/third-party.txt">Software used</a></p>
+      </footer>
+    </>
+  );
+}
