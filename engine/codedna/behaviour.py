@@ -12,6 +12,8 @@ import re
 from collections import Counter
 from dataclasses import dataclass, replace
 
+from .harness import MARKER, SignatureError, build, decode, encode
+
 MIN_MAJORITY_CLASS = 5  # smaller classes cannot define a "majority answer"
 MISTAKE_STATUSES = ("ok", "runtime_error")  # timeouts and floods look alike for everyone
 
@@ -96,7 +98,6 @@ def run_tests(source, language, cases, runner, tolerance=None):
 
 # ---- "write this function" assignments ---------------------------------------------
 
-MARKER = "@@CODEDNA-RESULT@@"
 HARNESS = {
     "python": "\n\nimport json as _j, sys as _s\n_a = _j.loads(_s.stdin.read())\n"
               "_r = {name}(*_a)\nprint()\nprint('" + MARKER + "')\nprint(_j.dumps(_r))\n",
@@ -115,19 +116,46 @@ class FunctionCase:
 def run_function_tests(source, language, function, cases, runner, tolerance=None):
     """Call `function(*args)` for every case and compare the returned value.
 
-    Printed output is ignored; only the returned value counts. Python and JavaScript only:
-    other languages would need the parameter types to build a harness.
+    Printed output is ignored; only the returned value counts. For Java, C and C++ the
+    types are read from the student's function (see harness.py); a function that returns
+    nothing is judged by its first array after the call. A missing or unsupported function
+    gives every case the status "unsupported_function".
     """
-    if language not in HARNESS:
-        raise ValueError("Function assignments support Python and JavaScript only")
     if not re.fullmatch(r"[A-Za-z_$][\w$]*", function):
         raise ValueError(f"Not a valid function name: {function!r}")
-    program = source + HARNESS[language].format(name=function)
-    results = runner.run_many(program, language, [json.dumps(c.args) + "\n" for c in cases])
-    returned = [replace(r, stdout=r.stdout.rsplit(MARKER, 1)[1].lstrip("\r\n") if MARKER in r.stdout else "")
-                for r in results]  # fmt: skip
     expected = [normalise_output(json.dumps(c.expected)) for c in cases]
-    return _report(returned, expected, tolerance)
+    if language in HARNESS:
+        program = source + HARNESS[language].format(name=function)
+        inputs, result = [json.dumps(c.args) + "\n" for c in cases], None
+    elif language in ("java", "c", "cpp"):
+        try:
+            program, signature, result = build(source, language, function)
+        except SignatureError as error:
+            return TestReport([CaseResult("unsupported_function", str(error), False, 0.0)] * len(cases))
+        inputs = []
+        for c in cases:
+            if len(c.args) != len(signature.params):
+                raise ValueError(f"{function} takes {len(signature.params)} arguments, "
+                                 f"but a case gives {len(c.args)}")  # fmt: skip
+            inputs.append(" ".join(t for a, p in zip(c.args, signature.params)
+                                   for t in encode(a, p)) + "\n")  # fmt: skip
+    else:
+        raise ValueError(f"Unsupported language: {language}")
+    results = runner.run_many(program, language, inputs)
+    return _report([replace(r, stdout=_returned(r.stdout, result)) for r in results], expected, tolerance)
+
+
+def _returned(stdout, result):
+    """The returned value as JSON, taken from after the last marker."""
+    if MARKER not in stdout:
+        return ""
+    shown = stdout.rsplit(MARKER, 1)[1].strip("\r\n")
+    if result is None:
+        return shown
+    try:
+        return json.dumps(decode(iter(shown.split()), result))
+    except (ValueError, StopIteration):
+        return shown
 
 
 @dataclass

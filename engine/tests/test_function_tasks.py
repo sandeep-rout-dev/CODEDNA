@@ -61,9 +61,9 @@ def test_function_returning_a_float_uses_the_tolerance():
     assert run_function_tests(src, "python", "avg", cases, RUNNER, tolerance=1e-9).passed == 1
 
 
-def test_function_tasks_in_other_languages_are_refused_clearly():
-    with pytest.raises(ValueError, match="Python and JavaScript"):
-        run_function_tests("int add(int a, int b) { return a + b; }", "c", "add", CASES, RUNNER)
+def test_unknown_languages_are_refused():
+    with pytest.raises(ValueError, match="Unsupported language"):
+        run_function_tests("add", "cobol", "add", CASES, RUNNER)
 
 
 def test_function_names_are_checked():
