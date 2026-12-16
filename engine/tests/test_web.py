@@ -151,3 +151,8 @@ def test_the_engine_version_is_recorded(result):
     import codedna
 
     assert result["engineVersion"] == codedna.__version__ == "0.2.0"
+
+
+def test_a_submission_without_source_files_says_so():
+    found = run([*CLASS[:2], person("ira", {})])
+    assert found["failed"] == {"ira": "No supported source files in this submission"}

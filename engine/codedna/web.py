@@ -119,6 +119,8 @@ def _starter(files):
 def _submission(item):
     files = {f["path"]: f["text"] for f in item["files"]}
     known = {path: text for path, text in files.items() if detect_language(path)}
+    if not known:
+        raise ValueError("No supported source files in this submission")
     at = datetime.fromisoformat(item["submittedAt"]) if item["submittedAt"] else None
     if at and at.tzinfo is None:
         at = at.replace(tzinfo=UTC)
