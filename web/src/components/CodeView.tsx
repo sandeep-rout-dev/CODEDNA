@@ -1,0 +1,61 @@
+import { type RefObject, useMemo } from "react";
+import type { FileSpan, Lines, SourceFile } from "../engine/types";
+
+export type Region = { number: number; lines: Lines };
+
+/** The engine's layout for a submission it has not explained: files in name order. */
+export function layOut(files: SourceFile[]): FileSpan[] {
+  let next = 1;
+  return [...files].sort((x, y) => (x.path < y.path ? -1 : 1)).map(({ path, text }) => {
+    const first = next;
+    next += text.split("\n").length;
+    return { path, first, last: next - 1 };
+  });
+}
+
+/**
+ * One program, file by file, with its matching regions numbered and coloured. Regions use the
+ * joined line numbers of `spans`; each line shows its number within its own file.
+ */
+export function CodeView({ name, files, spans, regions, active, onPick, scroller }: {
+  name: string; files: SourceFile[]; spans: FileSpan[]; regions: Region[];
+  active?: Lines[]; onPick?(region: number): void; scroller?: RefObject<HTMLDivElement | null>;
+}) {
+  const byLine = useMemo(() => {
+    const found = new Map<number, Region[]>();
+    for (const region of regions)
+      for (let n = region.lines[0]; n <= region.lines[1]; n++)
+        found.set(n, [...(found.get(n) ?? []), region]);
+    return found;
+  }, [regions]);
+  const isActive = (n: number) => active?.some(([from, to]) => n >= from && n <= to);
+
+  return (
+    <section className="code" aria-label={`${name}'s code`}>
+      <h2>{name}</h2>
+      <div className="files" ref={scroller} tabIndex={0} role="group" aria-label={`${name}'s files`}>
+        {spans.map((span) => (
+          <div key={span.path}>
+            <h3>{span.path}</h3>
+            {(files.find((f) => f.path === span.path)?.text ?? "").split("\n").map((text, i) => {
+              const n = span.first + i;
+              const here = byLine.get(n) ?? [];
+              const color = here.length ? ` r${(here[0].number - 1) % 6}` : "";
+              return (
+                <div key={n} data-line={n} className={`line${color}${isActive(n) ? " active" : ""}`}>
+                  <span className="regions">
+                    {here.map((r) => r.lines[0] === n && onPick ? (
+                      <button key={r.number} type="button" aria-label={`Match ${r.number}`} onClick={() => onPick(r.number)}>{r.number}</button>
+                    ) : <span key={r.number}>{r.number}</span>)}
+                  </span>
+                  <span className="at">{i + 1}</span>
+                  <code>{text.replace(/\r$/, "") || " "}</code>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
