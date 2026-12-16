@@ -69,6 +69,7 @@ DEFAULT_MIN_SHARED = 1
 def analyse_batch(
     submissions, templates=None, min_shared=DEFAULT_MIN_SHARED, common_fraction=None,
     min_class_size=10, max_full_pairs=MAX_FULL_PAIRS, workers=None, parallel_from=2_000,
+    thorough=False,
 ):
     """`templates` maps a language to the starter-code sources for that language.
 
@@ -82,13 +83,13 @@ def analyse_batch(
     for sub in submissions:
         try:
             if isinstance(sub.source, dict):
-                program = normalise_many(sub.source, sub.language, starter)
+                program = normalise_many(sub.source, sub.language, starter, thorough)
             else:
                 language = sub.language or detect_language(sub.name)
                 if language is None:
                     failed[sub.name] = "Unknown file type"
                     continue
-                program = normalise(sub.source, language, starter)
+                program = normalise(sub.source, language, starter, thorough)
         except (SourceError, ValueError) as error:
             failed[sub.name] = str(error)
             continue

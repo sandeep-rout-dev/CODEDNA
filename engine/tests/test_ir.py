@@ -176,7 +176,7 @@ def test_tokens_map_back_to_source_lines():
 
 
 def test_multi_line_statement_records_its_end():
-    tok = normalise("x = g(1,\n      2)\nprint(x)", "python").tokens[0]
+    tok = normalise("x = g(1,\n      2)\nprint(x, x)", "python").tokens[0]
     assert (tok.kind, tok.start_line, tok.end_line) == ("ASSIGN", 1, 2)
 
 
@@ -247,7 +247,7 @@ def test_untouched_template_leaves_nothing_to_compare():
 def test_student_code_inside_template_survives_alone():
     src = TEMPLATE.replace("    pass\n", "    total = helper(numbers)\n    return total * 3\n")
     out = dna(src, "python", templates=[TEMPLATE])
-    assert out == "PROGRAM(ASSIGN(VAR,CALL(VAR)),RETURN(MUL(VAR,LIT)))"
+    assert out == "PROGRAM(RETURN(MUL(CALL(VAR),LIT)))"
 
 
 def test_unrelated_template_removes_nothing():
@@ -263,7 +263,7 @@ def test_empty_template_removes_nothing():
 # ---- writes that only look unused -------------------------------------------------
 
 def test_writes_through_pointers_are_kept():
-    assert dna("void f(int* a) { int* p = a; *p = 5; }", "c").count("ASSIGN") == 2
+    assert "ASSIGN(INDEX(VAR),LIT)" in dna("void f(int* a) { int* p = a; *p = 5; }", "c")
 
 
 def test_writes_through_foreach_references_are_kept():

@@ -14,7 +14,7 @@ def expanded(statements, language="python"):
         src = "class A { void f(int[] a, int b, int n) {" + statements + "} }"
     else:
         src = "void f(int a[], int b, int n) {" + statements + "}"
-    return str(normalise(src, language, expand_reductions=True).root)
+    return str(normalise(src, language, thorough=True).root)
 
 
 def py(code):

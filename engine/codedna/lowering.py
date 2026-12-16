@@ -7,7 +7,8 @@ transparent: we keep whatever we recognise inside them.
 
 import re
 
-from .ir import Node
+from .ir import STRING, Node, message_values
+from .parsing import SourceError
 
 # fmt: off
 BINARY = {
@@ -75,7 +76,11 @@ SIMPLE = {"return_statement": "RETURN", "yield": "RETURN", "break_statement": "B
           "raise_statement": "THROW"}
 # fmt: on
 
-STRING = "$str"  # `text` of a string literal's LIT node
+STREAM_ENDS = {"collect", "toList", "toArray"}
+# Values cheap enough to repeat in a loop's test and body; anything else is stored first.
+HEAVY = {"CALL", "COLL", "LOOP", "REDUCE", "IN", "SORT", "REVERSE", "IF", "FUNC", "ASSIGN"}
+MAX_STEPS = 1_500_000  # work limit, so hostile nesting cannot hang the analysis
+
 
 
 def text(node):
@@ -123,6 +128,39 @@ def innermost_name(node):
     return ""
 
 
+def defined_functions(root):
+    """Names of the functions a program defines itself."""
+    names, stack = set(), [root]
+    while stack:
+        node = stack.pop()
+        stack.extend(node.named_children)
+        if node.type in FUNCTIONS:
+            found = text(node.child_by_field_name("name")) or innermost_name(
+                find_declarator(node.child_by_field_name("declarator"), "function_declarator"))
+            names.add(found.split("::")[-1])
+        elif node.type == "variable_declarator":
+            value = node.child_by_field_name("value")
+            if value is not None and value.type in FUNCTIONS:
+                names.add(text(node.child_by_field_name("name")))
+    return frozenset(names - {"", "main"})
+
+
+def substitute(nodes, name, value):
+    """Replace every variable called `name` by (copies of) the single node in `value`."""
+    if len(value) != 1 or (value[0].kind == "VAR" and value[0].text == name):
+        return nodes
+    holder = Node("HOLDER", list(nodes))
+    stack = [holder]
+    while stack:
+        node = stack.pop()
+        for i, child in enumerate(node.children):
+            if child.kind == "VAR" and child.text == name:
+                node.children[i] = value[0].copy()
+            else:
+                stack.append(child)
+    return holder.children
+
+
 def find_declarator(node, *types):
     """Follow a C declarator chain until a node of one of `types`."""
     while node is not None and node.type not in types:
@@ -134,14 +172,17 @@ def find_declarator(node, *types):
 
 
 class Lowerer:
-    def __init__(self, language, expand_reductions=False):
+    def __init__(self, language, thorough=False):
         self.language = language
         # sum/max/min -> loops: catches loop<->builtin disguises, but also makes honest
         # built-in users look like hand-written loops, so it is opt-in.
-        self.expand_reductions = expand_reductions
+        self.thorough = thorough
+        self.steps = 0
+        self.own = frozenset()  # functions this program defines; they hide library names
         self.function_depth = 0
 
     def program(self, root):
+        self.own = defined_functions(root)
         nodes = self.children(root)
         holder = make("PROGRAM", root, nodes)
         hoist_reductions(holder)
@@ -152,7 +193,17 @@ class Lowerer:
 
     # ---- dispatch ------------------------------------------------------------------
 
+    def charge(self, amount=1):
+        self.steps += amount
+        if self.steps > MAX_STEPS:
+            raise SourceError("Code is too complex to analyse")
+
+    def copies(self, nodes):
+        self.charge(sum(1 for n in nodes for _ in n.walk()))
+        return [n.copy() for n in nodes]
+
     def lower(self, node):
+        self.charge()
         if node is None or node.type in DROPPED:
             return []
         kind = node.type
@@ -280,6 +331,7 @@ class Lowerer:
 
     def assign(self, origin, target, right):
         if len(right) == 1 and right[0].kind == "FUNC":  # const f = () => ...
+            right[0].text = right[0].text or target.text
             return right
         return [make("ASSIGN", origin, [target, *right])]
 
@@ -292,11 +344,25 @@ class Lowerer:
         values = ("expression_list", "tuple", "array", "list")
         if left.type in patterns and right.type in values:
             ls, rs = kids(left), kids(right)
-            if len(ls) == 2 and [text(x) for x in ls] == [text(x) for x in reversed(rs)]:
-                return self.swap(origin, *ls)
             if len(ls) == len(rs):
-                return [n for x, y in zip(ls, rs) for n in self.assign_syntax(origin, x, y)]
+                return self.assign_together(origin, ls, rs)
         return self.assign(origin, self.target(left), self.lower(right))
+
+    def assign_together(self, origin, lefts, rights):
+        """`a, b = b, a % b` written out as t = a % b; a = b; b = t.
+
+        A value that reads an earlier target must be computed before that target changes.
+        """
+        before, after = [], []
+        for j, (left, right) in enumerate(zip(lefts, rights)):
+            value = text(right)
+            if any(re.search(rf"(?<!\w){re.escape(text(x))}(?!\w)", value) for x in lefts[:j]):
+                temp = f"$t{origin.start_byte}.{j}"
+                before.append(make("ASSIGN", origin, [variable(origin, temp), *self.lower(right)]))
+                after.append(make("ASSIGN", origin, [self.target(left), variable(origin, temp)]))
+            else:
+                after += self.assign_syntax(origin, left, right)
+        return before + after
 
     def swap(self, origin, a, b):
         """`a, b = b, a` written out as t = a; a = b; b = t."""
@@ -321,8 +387,10 @@ class Lowerer:
 
     def augmented(self, origin, left, operator, right):
         """x += y written out as x = x + y."""
-        value = make(BINARY.get(operator, "BIT"), origin, [*self.lower(left), *right])
-        return [make("ASSIGN", origin, [self.target(left), value])]
+        found = self.lower(left) or [variable(left, "")]
+        target = found[0] if len(found) == 1 else make("COLL", left, found)
+        value = make(BINARY.get(operator, "BIT"), origin, [*self.copies(found), *right])
+        return [make("ASSIGN", origin, [target, value])]
 
     def _update_expression(self, node):
         operands = kids(node)
@@ -373,14 +441,7 @@ class Lowerer:
         for operand in operands:
             if text(operand).split("::")[-1] == "endl":
                 continue
-            stack = self.lower(operand)
-            has_message = any(c.text == STRING for n in stack for c in n.walk() if c.kind == "LIT")
-            while stack:
-                node = stack.pop(0)
-                if has_message and node.kind == "ADD":  # "n=" + n
-                    stack = node.children + stack
-                elif not (node.kind == "LIT" and node.text == STRING):
-                    values.append(node)
+            values += message_values(self.lower(operand))
         return make("OUT", origin, values)
 
     def string(self, node):
@@ -508,6 +569,8 @@ class Lowerer:
         else:
             args = kids(holder)
         owner = text(receiver)
+        if name in self.own and owner in ("", "this", "self"):  # not the library's `print`
+            return [make("CALL", node, self.lower_all(args), name)]
 
         if name in OUTPUT or (owner == "console" and name in ("log", "error")):
             return [self.output(node, args[1:] if name == "printf" else args)]
@@ -535,7 +598,9 @@ class Lowerer:
         values = target + self.lower_all(args)
         if name in APPEND and target and args:
             return [make("APPEND", node, values)]
-        return [make("POW" if name == "pow" else "CALL", node, values)]
+        if name == "pow":
+            return [make("POW", node, values)]
+        return [make("CALL", node, values, name if receiver is None or hidden else "")]
 
     # ---- library idioms ------------------------------------------------------------
 
@@ -545,7 +610,11 @@ class Lowerer:
         hidden = receiver is None or owner in NAMESPACES or re.fullmatch(r"[A-Z]\w*", owner)
         plain = [a for a in args if a.type != "keyword_argument"]
         keyword = len(plain) != len(args)
-        reducing = self.expand_reductions
+        reducing = self.thorough
+
+        chained = self.functional(node, receiver, name, args)
+        if chained is not None:
+            return chained
 
         # sum(xs), max(xs), min(xs) with one iterable (Python)
         if reducing and receiver is None and name in REDUCERS and len(args) == 1 and not keyword:
@@ -581,6 +650,96 @@ class Lowerer:
             index = make("INDEX", node, [*target, *self.lower(args[0])])
             return [make("ASSIGN", node, [index, *self.lower(args[1])])]
         return [make("CONTAINS", node, [*self.lower(args[0]), *target])]
+
+    def functional(self, node, receiver, name, args):
+        """map/filter/forEach with a small callback, written out as the loop they run."""
+        if name == "forEach" and receiver is not None and len(args) == 1:
+            callback = self.callback(args[0], any_body=True)
+            if callback is None:
+                return None
+            source, stages = self.chain(receiver)
+            param, body = callback
+            lowered = self.lower(body)
+            return self.run_stages(node, source, stages, param,
+                                   lambda value: substitute(lowered, param, value))
+        if not (name in ("map", "filter") or name in STREAM_STEPS or name in STREAM_ENDS):
+            return None
+        source, stages = self.chain(node)
+        if not stages:
+            return None
+        acc = f"$r{node.start_byte}"
+        loops = self.run_stages(node, source, stages, None, lambda value: [
+            make("APPEND", node, [variable(node, acc), *value])])  # fmt: skip
+        start = make("ASSIGN", node, [variable(node, acc), make("COLL", node)])
+        return [make("REDUCE", node, [start, *loops], acc)]
+
+    def callback(self, node, any_body=False):
+        """(parameter name, body) of a one-parameter lambda; None for anything else."""
+        if node.type not in FUNCTIONS:
+            return None
+        holder, body = first_field(node, "parameters", "parameter"), node.child_by_field_name("body")
+        if holder is None or body is None:
+            return None
+        params = [holder] if holder.type == "identifier" else kids(holder)
+        if len(params) != 1 or not innermost_name(params[0]):
+            return None
+        if body.type in BODIES and not any_body:
+            inside = kids(body)
+            if len(inside) != 1 or inside[0].type != "return_statement" or not kids(inside[0]):
+                return None
+            body = kids(inside[0])[0]
+        return innermost_name(params[0]), body
+
+    def chain(self, node):
+        """(source, [(step, parameter, expression)]) of xs.filter(f).map(g) in any language."""
+        stages = []
+        while node is not None and node.type in ("call", "call_expression", "method_invocation"):
+            args = kids(node.child_by_field_name("arguments"))
+            if node.type == "method_invocation":
+                owner, name = node.child_by_field_name("object"), text(
+                    node.child_by_field_name("name"))  # fmt: skip
+            else:
+                function = node.child_by_field_name("function")
+                inner = kids(function)
+                if function is not None and function.type in FIELDS and len(inner) >= 2:
+                    owner, name = inner[0], text(inner[-1])
+                else:
+                    owner, name = None, text(function)
+            if owner is None and name in ("map", "filter") and len(args) == 2:  # Python
+                found, following = self.callback(args[0]), args[1]
+            elif owner is None and name == "list" and len(args) == 1:
+                node = args[0]
+                continue
+            elif owner is not None and name in ("map", "filter", *STREAM_STEPS) and len(args) == 1:
+                found, following = self.callback(args[0]), owner
+            elif owner is not None and name == "stream":
+                return (args[0] if args else owner), stages
+            elif owner is not None and (name == "boxed" or name in STREAM_ENDS):
+                node = owner
+                continue
+            else:
+                break
+            if found is None:
+                break
+            stages.insert(0, ("filter" if name == "filter" else "map", *found))
+            node = following
+        return node, stages
+
+    def run_stages(self, node, source, stages, last_param, finish):
+        first = stages[0][1] if stages else last_param
+
+        def nest(i, value):
+            if i == len(stages):
+                return finish(value)
+            step, param, expression = stages[i]
+            result = substitute(self.lower(expression), param, value)
+            if step == "filter":
+                test = result if len(result) == 1 else [make("LOGIC", node, result)]
+                return [make("IF", node, [*test, self.block(node, nest(i + 1, value))])]
+            return nest(i + 1, result)
+
+        body = nest(0, [variable(node, first)])
+        return self.iterate(node, None, source, node, body, target_ir=variable(node, first))
 
     def stream_source(self, node):
         """The collection a Java stream chain reads, or None if this is not a stream."""
@@ -624,7 +783,7 @@ class Lowerer:
                 return [make("ASSIGN", node, [accumulator(),
                                               make("ADD", node, [accumulator(), element])])]
             update = make("ASSIGN", node, [accumulator(), element])
-            test = make("CMP", node, [element, accumulator()])
+            test = make("CMP", node, [element.copy(), accumulator()])
             return [make("IF", node, [test, self.block(node, [update])])]  # fmt: skip
 
         if generator is not None:
@@ -680,13 +839,19 @@ class Lowerer:
             lowered = self.lower_all(statements)
             if not lowered:
                 continue  # `case 1: case 2:` share the next body
+            falls = case.type != "switch_rule" and lowered[-1].kind not in (
+                "BREAK", "RETURN", "CONTINUE", "THROW", "GOTO")  # fmt: skip
             if lowered[-1].kind == "BREAK":
                 lowered.pop()
-            cases.append((case, pending, lowered))
+            cases.append((case, pending, lowered, falls))
             pending = []
+        for i in range(len(cases) - 2, -1, -1):  # no `break`: the next case runs as well
+            case, labels, statements, falls = cases[i]
+            if falls:
+                cases[i] = (case, labels, statements + self.copies(cases[i + 1][2]), falls)
 
         chain = []
-        for case, labels, statements in reversed(cases):
+        for case, labels, statements, _ in reversed(cases):
             if not labels:
                 chain = statements  # default
                 continue
@@ -786,18 +951,26 @@ class Lowerer:
         def index():
             return variable(right, f"$i{origin.start_byte}")
 
+        found, before = self.lower(right), []
+        small = len(found) == 1 and sum(1 for _ in found[0].walk()) <= 8
+        if not small or any(n.kind in HEAVY for n in found[0].walk()):
+            held = f"$c{origin.start_byte}.{right.start_byte}"
+            before = [make("ASSIGN", right, [variable(right, held), *found])]
+            found = [variable(right, held)]
+
         element = make(
             "ASSIGN",
             left if left is not None else right,
             [target_ir if left is None else self.target(left),
-             make("INDEX", right, [*self.lower(right), index()])],
+             make("INDEX", right, [*self.copies(found), index()])],
             label="ref",  # in C++ this may alias the element, so later writes matter
         )
         bump = make(
             "ASSIGN", right, [index(), make("ADD", right, [index(), literal(right, "1")])]
         )
-        test = make("CMP", right, [index(), make("LEN", right, self.lower(right))])
+        test = make("CMP", right, [index(), make("LEN", right, found)])
         return [
+            *before,
             make("ASSIGN", right, [index(), literal(right, "0")]),
             self.loop(origin, [test], body_origin, [element, *body], [bump]),
         ]
@@ -830,8 +1003,10 @@ class Lowerer:
         body = node.child_by_field_name("body")
         if body is None:
             return self.children(node)
-        inner = [make("APPEND", body, [variable(node, "$r"), *self.lower(body)])]
-        return [make("COLL", node, self.comprehension_loops(node, inner))]
+        acc = f"$r{node.start_byte}"
+        inner = [make("APPEND", body, [variable(node, acc), *self.lower(body)])]
+        start = make("ASSIGN", node, [variable(node, acc), make("COLL", node)])
+        return [make("REDUCE", node, [start, *self.comprehension_loops(node, inner)], acc)]
 
     def comprehension_loops(self, node, inner):
         """The loops (and filters) of a comprehension, wrapped around `inner`."""
@@ -872,10 +1047,10 @@ def _hoist(statement):
         for node in reduce.walk():  # write straight into the assigned variable
             if node.kind == "VAR" and node.text == reduce.text:
                 node.text = target.text
-        return [*reduce.children]
+        return [s for child in reduce.children for s in _hoist(child)]
     parent.children[index] = Node("VAR", [], reduce.text, reduce.start_byte, reduce.end_byte,
                                   reduce.start_line, reduce.end_line)  # fmt: skip
-    return [*reduce.children, *_hoist(statement)]
+    return [s for child in [*reduce.children, statement] for s in _hoist(child)]
 
 
 def _find_reduce(node):

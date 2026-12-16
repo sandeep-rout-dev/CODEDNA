@@ -8,7 +8,9 @@ from .boilerplate import Coverage, strip_boilerplate, strip_structural
 from .deadcode import Removed, strip_dead_code
 from .ir import Node, Token, flatten
 from .lowering import Lowerer, text
+from .macros import expand_macros
 from .parsing import MAX_DEPTH, SourceError, detect_language, leaves, parse
+from .restructure import fold_temporaries, inline_functions, recursion_to_loops
 
 # Lowering uses a few Python frames per syntax level; parse() caps the level at MAX_DEPTH.
 sys.setrecursionlimit(max(sys.getrecursionlimit(), MAX_DEPTH * 20))
@@ -42,25 +44,45 @@ def _templates_by_kind(templates, language):
     return exact, pairs
 
 
-def normalise(source, language, templates=(), expand_reductions=False):
+def _syntax(source, language):
+    return parse(expand_macros(source) if language in ("c", "cpp") else source, language)
+
+
+def _restructure(root, thorough):
+    """Make code that was split up, merged or padded look the same as the original."""
+    if thorough:
+        recursion_to_loops(root)
+    inline_functions(root)
+    fold_temporaries(root)
+
+
+def normalise(source, language, templates=(), thorough=False):
     """Return the language-neutral DNA of `source`, plus evidence for explanations.
 
     `templates` is starter code: source strings in the same language, or (source, language)
     pairs for starter code in any language. Same-language starter code is removed token by
     token; any starter code is also removed by shape when a large piece matches.
-    `expand_reductions` writes sum/max/min out as loops (off by default; see Lowerer).
+    `thorough` also writes sum/max/min and simple recursion out as loops. It catches more
+    disguises but makes honest alternative solutions look alike, so it is off by default.
     Raises SourceError when the source cannot be analysed; ordinary syntax errors only set
     `has_errors`.
     """
-    tree = parse(source, language)
-    root = Lowerer(language, expand_reductions).program(tree.root_node)
+    program = _analyse(source, language, templates, thorough)
+    _restructure(program.root, thorough)
+    program.tokens = flatten(program.root)
+    return program
+
+
+def _analyse(source, language, templates, thorough):
+    tree = _syntax(source, language)
+    root = Lowerer(language, thorough).program(tree.root_node)
     exact, pairs = _templates_by_kind(templates, language)
     if pairs:  # by shape first, while the student's tree is still whole
-        lowered = [Lowerer(lang, expand_reductions).program(parse(src, lang).root_node)
+        lowered = [Lowerer(lang, thorough).program(_syntax(src, lang).root_node)
                    for src, lang in pairs]  # fmt: skip
         strip_structural(root, lowered)
     if exact:
-        strip_boilerplate(root, Coverage(leaves(tree), [leaves(parse(t, language)) for t in exact]))
+        strip_boilerplate(root, Coverage(leaves(tree), [leaves(_syntax(t, language)) for t in exact]))
     names = frozenset(
         n.text
         for n in root.walk()
@@ -72,7 +94,7 @@ def normalise(source, language, templates=(), expand_reductions=False):
     )
 
 
-def normalise_many(files, language=None, templates=(), expand_reductions=False):
+def normalise_many(files, language=None, templates=(), thorough=False):
     """One submission made of several files (a Java project, C with headers, ...).
 
     Files are analysed in name order and joined into one program. Their lines are numbered
@@ -87,7 +109,7 @@ def normalise_many(files, language=None, templates=(), expand_reductions=False):
         if lang is None:
             continue
         source = files[name]
-        program = normalise(source, lang, templates, expand_reductions)
+        program = _analyse(source, lang, templates, thorough)
         _shift(program, offset)
         lines = source.count("\n") + 1
         spans.append((name, offset + 1, offset + lines))
@@ -98,6 +120,7 @@ def normalise_many(files, language=None, templates=(), expand_reductions=False):
     children = [c for p in parts for c in p.root.children]
     children.sort(key=lambda n: n.kind != "FUNC")  # as in Lowerer.program
     root = Node("PROGRAM", children, "", 0, 0, 1, max(offset, 1))
+    _restructure(root, thorough)  # after joining, so helpers in other files are expanded
     return Program(
         language=Counter(p.language for p in parts).most_common(1)[0][0],
         root=root,

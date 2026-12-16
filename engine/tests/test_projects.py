@@ -30,7 +30,7 @@ def test_lines_map_back_to_the_right_file():
     assert [name for name, *_ in program.files] == ["Main.java", "Shapes.java"]
     loop = next(t for t in program.tokens if t.kind == "LOOP")
     assert locate(program, loop.start_line) == ("Main.java", 4)
-    area = next(t for t in program.tokens if t.kind == "FUNC")
+    area = next(t for t in program.tokens if t.unit == "area")  # expanded into main
     assert locate(program, area.start_line) == ("Shapes.java", 2)
 
 

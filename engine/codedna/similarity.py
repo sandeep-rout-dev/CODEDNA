@@ -11,6 +11,7 @@ Each signal is a Dice score in [0, 1]: 2 x shared / (size of a + size of b).
 """
 
 from dataclasses import dataclass, replace
+from itertools import pairwise
 
 from .fingerprint import K, W, rolling_hashes, token_ids, winnow
 from .subtree import (
@@ -122,6 +123,18 @@ def _lines(tokens, start, end):
     return min(t.start_line for t in window), max(t.end_line for t in window)
 
 
+def _pieces(a, b, tile):
+    """Split a tile where either side moves into or out of an expanded helper function.
+
+    The tokens there are neighbours only after expansion; in the file they can be far apart.
+    """
+    cuts = [0] + [k for k in range(1, tile.length)
+                  if a[tile.a + k].unit != a[tile.a + k - 1].unit
+                  or b[tile.b + k].unit != b[tile.b + k - 1].unit] + [tile.length]  # fmt: skip
+    pieces = [(tile.a + s, tile.b + s, e - s) for s, e in pairwise(cuts)]
+    return [p for p in pieces if p[2] >= MIN_MATCH_FLOOR] or [max(pieces, key=lambda p: p[2])]
+
+
 def min_match(a, b):
     """Shortest shared run that counts: 12 tokens, scaled down (to 3) for short programs.
 
@@ -159,13 +172,9 @@ def _compare(a, b, common):
     score = min(1.0, sum(weights[k] * v for k, v in signals.items()))
 
     regions = [
-        Region(
-            "sequence",
-            _lines(a.tokens, t.a, t.a + t.length),
-            _lines(b.tokens, t.b, t.b + t.length),
-            t.length,
-        )
+        Region("sequence", _lines(a.tokens, i, i + n), _lines(b.tokens, j, j + n), n)
         for t in tiles
+        for i, j, n in _pieces(a.tokens, b.tokens, t)
     ] + [
         Region(
             "structure",
