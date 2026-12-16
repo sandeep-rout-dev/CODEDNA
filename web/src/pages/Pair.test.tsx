@@ -5,7 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
 import { explainPair } from "../engine/analyse";
 import { pairKey, type PairDetail } from "../engine/types";
-import { deleteClass, getReviews, listClasses, putClass } from "../store/db";
+import { changeReview, deleteClass, getReviews, listClasses, putClass } from "../store/db";
 import { detail, exampleClass, result, submissions } from "../store/example";
 
 vi.mock("../engine/pool", () => ({ warmUp: vi.fn(), Pool: {}, workerCount: () => 1 }));
@@ -144,4 +144,20 @@ test("a pair that doesn't exist says so", async () => {
   window.location.hash = "#/class/c1/pair/99";
   render(<App />);
   expect(await screen.findByText(/no such pair/i)).toBeVisible();
+});
+
+test("a note saved in another tab appears here, and a mark set here keeps it", async () => {
+  await open();
+  await act(() => changeReview("c1", AB, { note: "from the other tab", was: [""] }));
+  await waitFor(() => expect(screen.getByLabelText("Notes")).toHaveValue("from the other tab"));
+  await user.click(screen.getByRole("radio", { name: "Looked at" }));
+  await waitFor(async () => expect((await getReviews("c1"))[AB]).toMatchObject({ status: "looked", note: "from the other tab" }));
+});
+
+test("typing here is not disturbed by another tab, and both notes are kept", async () => {
+  await open();
+  fireEvent.change(screen.getByLabelText("Notes"), { target: { value: "mine" } });
+  await act(() => changeReview("c1", AB, { note: "theirs", was: [""] }));
+  expect(screen.getByLabelText("Notes")).toHaveValue("mine");
+  await waitFor(() => expect(screen.getByLabelText("Notes")).toHaveValue("mine\n\nAlso written in another tab:\ntheirs"), { timeout: 2000 });
 });

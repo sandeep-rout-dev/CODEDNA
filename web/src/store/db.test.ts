@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, expect, test, vi } from "vitest";
 import { pairKey } from "../engine/types";
-import { deleteClass, getClass, getReviews, listClasses, markBackedUp, needsBackup, openStore, putClass,
+import { changeReview, deleteClass, getClass, getReviews, listClasses, markBackedUp, needsBackup, onReview, openStore, putClass,
          putReview, StorageFullError } from "./db";
 import { exampleClass, result, review } from "./example";
 
@@ -108,4 +108,52 @@ test("an older save that finishes late doesn't drop a newer review that is still
   await putReview("c1", AB, { ...review("looked", "newer"), updatedAt: "2026-03-03T00:00:00.000Z" }, closing).catch(() => {});
   await older;
   expect((await getReviews("c1"))[AB].note).toBe("newer");
+});
+
+test("a mark set in one tab keeps the note written in another", async () => {
+  await putClass(exampleClass());
+  await changeReview("c1", AB, { note: "from tab 2", was: [""] });
+  await changeReview("c1", AB, { status: "looked" });
+  expect((await getReviews("c1"))[AB]).toMatchObject({ status: "looked", note: "from tab 2" });
+});
+
+test("two notes written over the same text are both kept, and typing on doesn't repeat them", async () => {
+  await putClass(exampleClass());
+  await changeReview("c1", AB, { note: "tab 2 says", was: [""] });
+  await changeReview("c1", AB, { note: "tab 1", was: [""] });
+  expect((await getReviews("c1"))[AB].note).toBe("tab 1\n\nAlso written in another tab:\ntab 2 says");
+  await changeReview("c1", AB, { note: "tab 1 goes on", was: ["tab 1"] });
+  expect((await getReviews("c1"))[AB].note).toBe("tab 1 goes on\n\nAlso written in another tab:\ntab 2 says");
+});
+
+test("an ordinary edit, also one that empties the note, replaces it", async () => {
+  await putClass(exampleClass());
+  await changeReview("c1", AB, { note: "first", was: [""] });
+  await changeReview("c1", AB, { note: "", was: ["first"] });
+  expect((await getReviews("c1"))[AB].note).toBe("");
+});
+
+test("a mark and a note that were both cut off are both recovered, without repeating text", async () => {
+  await putClass(exampleClass());
+  const closing = { transaction: () => { throw new Error("the page is gone"); } } as never;
+  await changeReview("c1", AB, { note: "a", was: [""] });
+  await changeReview("c1", AB, { status: "followup" }, closing).catch(() => {});
+  await changeReview("c1", AB, { note: "ab", was: ["a"] }, closing).catch(() => {});
+  await changeReview("c1", AB, { note: "abc", was: ["ab"] }, closing).catch(() => {});
+  expect((await getReviews("c1"))[AB]).toMatchObject({ status: "followup", note: "abc" });
+  expect(localStorage).toHaveLength(0);
+});
+
+test("other tabs are told what was saved", async () => {
+  await putClass(exampleClass());
+  const heard = new Promise((resolve) => { const stop = onReview((m) => { stop(); resolve(m); }); });
+  await changeReview("c1", AB, { status: "clear" });
+  expect(await heard).toMatchObject({ classId: "c1", key: AB, review: { status: "clear", note: "" } });
+});
+
+test("a late note doesn't bring back part of a deleted class", async () => {
+  await putClass(exampleClass());
+  await deleteClass("c1");
+  await changeReview("c1", AB, { note: "late", was: [""] });
+  expect(await getReviews("c1")).toEqual({});
 });

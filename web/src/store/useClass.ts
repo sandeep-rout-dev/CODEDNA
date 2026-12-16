@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ClassResult } from "../engine/types";
-import { getClass, getReviews, putClass, putReview, type Review, type SavedClass } from "./db";
+import { applyChange, changeReview, getClass, getReviews, onReview, putClass, type Review, type ReviewChange, type SavedClass } from "./db";
 
 export const SAMPLE = "sample";
 /** Marks on the sample class: kept while the page is open, never saved. */
@@ -47,14 +47,16 @@ export function useClass(id: string) {
     }
   }, []);
 
-  const saveReview = useCallback((key: string, review: Omit<Review, "updatedAt">) => {
-    const full = { ...review, updatedAt: new Date().toISOString() };
-    setReviews((all) => ({ ...all, [key]: full }));
-    if (id === SAMPLE) {
-      sampleReviews = { ...sampleReviews, [key]: full };
-      return Promise.resolve();
-    }
-    return guard(putReview(id, key, full));
+  useEffect(() => onReview(({ classId, key, review }) => { // from this tab or another
+    if (classId === id) setReviews((all) => ({ ...all, [key]: review }));
+  }), [id]);
+
+  const saveReview = useCallback((key: string, change: ReviewChange) => {
+    if (id !== SAMPLE) return guard(changeReview(id, key, change));
+    const review = applyChange(sampleReviews[key], { ...change, updatedAt: new Date().toISOString() });
+    sampleReviews = { ...sampleReviews, [key]: review };
+    setReviews(sampleReviews);
+    return Promise.resolve();
   }, [id, guard]);
 
   const saveResult = useCallback((result: ClassResult) => {

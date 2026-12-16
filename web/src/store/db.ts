@@ -66,26 +66,67 @@ async function saving(work: Promise<unknown>) {
 }
 
 /**
- * Saving to the database takes a moment, and a closing tab doesn't wait for it. So each review
+ * What a tab changed: the mark, the note or both. `was` holds the note's earlier texts in that
+ * tab, so that a note written in another tab meanwhile is noticed and kept.
+ */
+export type ReviewChange = { status?: Review["status"]; note?: string; was?: string[] };
+type Dated = ReviewChange & { updatedAt: string };
+
+const ALSO = "\n\nAlso written in another tab:\n";
+
+/** The review after a change. Nobody's note is ever dropped. */
+export function applyChange(current: Review | undefined, { status, note, was, updatedAt }: Dated): Review {
+  const before = current?.note ?? "";
+  let next = note ?? before;
+  if (note !== undefined && was && before !== note && before !== "" && !was.includes(before)) {
+    const kept = was.find((w) => w !== "" && before.startsWith(w)); // the other tab added to it
+    next = note + (kept ? before.slice(kept.length) : ALSO + before);
+  }
+  return { status: status ?? current?.status ?? "none", note: next, updatedAt };
+}
+
+/**
+ * Saving to the database takes a moment, and a closing tab doesn't wait for it. So each change
  * is first written here, which is immediate, and removed once it is saved. Anything left
  * behind is saved the next time the class is opened.
  */
 const waiting = {
   name: (classId: string, key = "") => `codedna-unsaved ${classId} ${key}`,
-  add(classId: string, key: string, review: Review) {
+  get(classId: string, key: string): Dated | null {
+    return JSON.parse(localStorage.getItem(this.name(classId, key)) ?? "null");
+  },
+  add(classId: string, key: string, change: Dated) {
     try {
-      localStorage.setItem(this.name(classId, key), JSON.stringify(review));
+      const earlier = this.get(classId, key);
+      const was = [...(earlier?.was ?? []), ...(earlier?.note !== undefined ? [earlier.note] : []), ...(change.was ?? [])];
+      const all = { ...earlier, ...change, ...(change.was || earlier?.was ? { was } : {}) };
+      localStorage.setItem(this.name(classId, key), JSON.stringify(all));
     } catch {
       // No room or not allowed: the normal save still runs.
     }
   },
   remove: (classId: string, key: string) => localStorage.removeItem(waiting.name(classId, key)),
-  all(classId: string): [key: string, review: Review][] {
+  keys(classId: string) {
     const start = this.name(classId);
-    return Object.keys(localStorage).filter((k) => k.startsWith(start))
-      .map((k) => [k.slice(start.length), JSON.parse(localStorage.getItem(k)!)]);
+    return Object.keys(localStorage).filter((k) => k.startsWith(start)).map((k) => k.slice(start.length));
   },
 };
+
+type Saved = { classId: string; key: string; review: Review };
+const CHANNEL = "codedna-reviews";
+
+/** Hear about every review saved in this browser, in any tab. Returns a way to stop. */
+export function onReview(heard: (saved: Saved) => void): () => void {
+  const channel = new BroadcastChannel(CHANNEL);
+  channel.onmessage = ({ data }) => heard(data);
+  return () => channel.close();
+}
+
+function tellTabs(saved: Saved) {
+  const channel = new BroadcastChannel(CHANNEL);
+  channel.postMessage(saved);
+  channel.close();
+}
 
 export async function listClasses(): Promise<ClassInfo[]> {
   const all = await (await store()).getAll("info");
@@ -118,7 +159,7 @@ export async function putClass(saved: SavedClass): Promise<void> {
 }
 
 export async function deleteClass(id: string): Promise<void> {
-  for (const [key] of waiting.all(id)) waiting.remove(id, key);
+  for (const key of waiting.keys(id)) waiting.remove(id, key);
   const tx = (await store()).transaction(["classes", "info", "reviews"], "readwrite");
   await Promise.all([tx.objectStore("classes").delete(id), tx.objectStore("info").delete(id),
                      tx.objectStore("reviews").delete(reviewsOf(id)), tx.done]);
@@ -127,34 +168,56 @@ export async function deleteClass(id: string): Promise<void> {
 export async function getReviews(classId: string): Promise<Record<string, Review>> {
   const rows = await (await store()).getAll("reviews", reviewsOf(classId));
   const reviews = Object.fromEntries(rows.map((r) => [r.key, r.review]));
-  for (const [key, review] of waiting.all(classId)) {
-    if (reviews[key] && reviews[key].updatedAt >= review.updatedAt) waiting.remove(classId, key);
-    else {
-      reviews[key] = review;
-      await putReview(classId, key, review).catch(() => {}); // shown anyway, and tried again next time
+  for (const key of waiting.keys(classId)) {
+    const change = waiting.get(classId, key)!;
+    const late = reviews[key] && reviews[key].updatedAt >= change.updatedAt;
+    if (late && !change.was) {
+      waiting.remove(classId, key);
+      continue;
     }
+    if (late) delete change.status; // a newer mark stands; a note is merged
+    reviews[key] = applyChange(reviews[key], change);
+    await save(classId, key, change).catch(() => {}); // shown anyway, and tried again next time
   }
   return reviews;
 }
 
+/** Change a pair's mark or note, keeping whatever another tab saved meanwhile. */
+export async function changeReview(classId: string, key: string, change: ReviewChange, db?: Store): Promise<void> {
+  const dated = { ...change, updatedAt: now() };
+  waiting.add(classId, key, dated); // before anything that takes time
+  await save(classId, key, dated, db);
+}
+
+/** Store a whole review as it is, such as one from a backup file. */
 export async function putReview(classId: string, key: string, review: Review, db?: Store): Promise<void> {
-  waiting.add(classId, key, review); // before anything that takes time
+  waiting.add(classId, key, review);
+  await save(classId, key, review, db);
+}
+
+async function save(classId: string, key: string, change: Dated, db?: Store): Promise<void> {
   const open = db ?? (await store());
+  let review: Review | undefined;
   await saving((async () => {
     const tx = open.transaction(["info", "reviews"], "readwrite");
     tx.done.catch(() => {});
     try {
-      await tx.objectStore("reviews").put({ classId, key, review });
       const info = await tx.objectStore("info").get(classId);
-      if (info) await tx.objectStore("info").put({ ...info, changedAt: now() });
+      if (info) { // otherwise the class was deleted meanwhile
+        const current = await tx.objectStore("reviews").get([classId, key]);
+        review = applyChange(current?.review, change);
+        await tx.objectStore("reviews").put({ classId, key, review });
+        await tx.objectStore("info").put({ ...info, changedAt: now() });
+      }
     } catch (error) {
       tx.abort();
       throw error;
     }
     await tx.done;
   })());
-  const left = waiting.all(classId).find(([k]) => k === key);
-  if (left && left[1].updatedAt <= review.updatedAt) waiting.remove(classId, key);
+  const left = waiting.get(classId, key);
+  if (left && left.updatedAt <= change.updatedAt) waiting.remove(classId, key);
+  if (review) tellTabs({ classId, key, review });
 }
 
 export async function markBackedUp(id: string): Promise<void> {

@@ -1,23 +1,31 @@
 import { useEffect, useRef, useState } from "react";
-import type { Review } from "../store/db";
+import type { Review, ReviewChange } from "../store/db";
 import { STATUS } from "./words";
 
-type Mark = Pick<Review, "status" | "note">;
 const WAIT = 500; // ms after typing stops
 
 /** The teacher's mark and note for one pair. Give it a `key` per pair. */
-export function ReviewForm({ review, onSave }: { review: Mark | undefined; onSave(mark: Mark): void }) {
-  const [mark, setMark] = useState<Mark>({ status: review?.status ?? "none", note: review?.note ?? "" });
-  const pending = useRef<{ mark: Mark; timer: number } | null>(null);
+export function ReviewForm({ review, onSave }: {
+  review: Review | undefined; onSave(change: ReviewChange): void;
+}) {
+  const [status, setStatus] = useState(review?.status ?? "none");
+  const [note, setNote] = useState(review?.note ?? "");
+  const saved = useRef(note); // the note's text when this tab last saved or received it
+  const typing = useRef<{ note: string; timer: number } | null>(null);
+  const sent = useRef(""); // when this tab last saved: older news must not undo it
   const save = useRef(onSave);
-  save.current = onSave;
+  save.current = (change) => {
+    sent.current = new Date().toISOString();
+    onSave(change);
+  };
 
   const flush = () => {
-    if (!pending.current) return;
-    clearTimeout(pending.current.timer);
-    const { mark: latest } = pending.current;
-    pending.current = null;
-    save.current(latest);
+    if (!typing.current) return;
+    clearTimeout(typing.current.timer);
+    const latest = typing.current.note;
+    typing.current = null;
+    save.current({ note: latest, was: [saved.current] });
+    saved.current = latest;
   };
   useEffect(() => {
     const hide = () => document.visibilityState === "hidden" && flush();
@@ -30,25 +38,33 @@ export function ReviewForm({ review, onSave }: { review: Mark | undefined; onSav
     };
   }, []);
 
-  const change = (next: Mark, wait: number) => {
-    setMark(next);
-    if (pending.current) clearTimeout(pending.current.timer);
-    pending.current = { mark: next, timer: window.setTimeout(flush, wait) };
-    if (!wait) flush();
+  useEffect(() => { // saved, here or in another tab
+    if (!review || review.updatedAt < sent.current) return;
+    setStatus(review.status);
+    if (typing.current) return; // never change text under the teacher's hands
+    setNote(review.note);
+    saved.current = review.note;
+  }, [review]);
+
+  const type = (text: string) => {
+    setNote(text);
+    if (typing.current) clearTimeout(typing.current.timer);
+    typing.current = { note: text, timer: window.setTimeout(flush, WAIT) };
   };
 
   return (
     <section className="card review" aria-label="Your review">
       <fieldset>
         <legend>Your review</legend>
-        {(Object.keys(STATUS) as Review["status"][]).map((status) => (
-          <label key={status}>
-            <input type="radio" name="status" checked={mark.status === status} onChange={() => change({ ...mark, status }, 0)} /> {STATUS[status]}
+        {(Object.keys(STATUS) as Review["status"][]).map((value) => (
+          <label key={value}>
+            <input type="radio" name="status" checked={status === value}
+                   onChange={() => { setStatus(value); save.current({ status: value }); }} /> {STATUS[value]}
           </label>
         ))}
       </fieldset>
       <label>Notes
-        <textarea rows={3} value={mark.note} onChange={(e) => change({ ...mark, note: e.target.value }, WAIT)} onBlur={flush} />
+        <textarea rows={3} value={note} onChange={(e) => type(e.target.value)} onBlur={flush} />
       </label>
     </section>
   );

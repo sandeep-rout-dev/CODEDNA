@@ -39,7 +39,7 @@ export function Pair({ id, index }: { id: string; index: number }) {
     <>
       {error && <p className="notice bad" role="alert">{error}</p>}
       <Found key={index} saved={saved} result={saved.result} index={index}>
-        <ReviewForm review={reviews[key]} onSave={(mark) => saveReview(key, mark)} />
+        <ReviewForm review={reviews[key]} onSave={(change) => saveReview(key, change)} />
       </Found>
     </>
   );
