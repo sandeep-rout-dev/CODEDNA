@@ -20,6 +20,7 @@ class GraphEdge:
     b: str
     score: float
     percentile: float  # share of all pairs in the class that score lower
+    standout: float | None  # score above what these files usually score in the class
     direction: object
     comparison: object
 
@@ -53,7 +54,7 @@ def build_graph(result, threshold=0.5):
             continue
         direction = estimate_direction(profiles[pair.a], profiles[pair.b], pair.comparison)
         percentile = result.percentile(pair.comparison.score)
-        edges.append(GraphEdge(pair.a, pair.b, pair.comparison.score, percentile, direction,
+        edges.append(GraphEdge(pair.a, pair.b, pair.comparison.score, percentile, pair.standout, direction,
                                pair.comparison))  # fmt: skip
 
     uf = UnionFind(profiles)

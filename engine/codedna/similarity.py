@@ -10,10 +10,11 @@
 Each signal is a Dice score in [0, 1]: 2 x shared / (size of a + size of b).
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
 from .fingerprint import K, W, rolling_hashes, token_ids, winnow
+from .ir import flatten
 from .subtree import (
     MIN_SIZE,
     evidence_nodes,
@@ -44,13 +45,24 @@ class Region:
     size: int  # tokens for a sequence, IR nodes for a structure
 
 
+# Shared message text and comments can only add to a score, never lower it: people who
+# copy rarely change them, while different wording proves nothing. Strengths were chosen
+# on development data (bench/dev_eval.py). The damping keeps a few shared words harmless.
+TEXT_STRENGTH = {"messages": 0.10, "comments": 0.25}
+TEXT_DAMPING = 6
+
+
 @dataclass(frozen=True)
 class Comparison:
-    score: float
+    score: float  # structural score plus the text boost
     signals: dict
     weights: dict
     regions: list
     shared_tokens: int  # tokens inside sequence regions, in the first file
+    coverage: tuple = (0.0, 0.0)  # share of each file inside sequence regions
+    structural: float = 0.0  # the weighted signals alone
+    text: dict = field(default_factory=dict)  # overlap of message text and of comments
+    expanded: bool = False  # the match was found with helper functions expanded
 
 
 @dataclass(frozen=True, eq=False)
@@ -63,10 +75,8 @@ class Prepared:
     fingerprints: frozenset  # the winnowed subset, used for indexing
     tree: object
     shapes: object = None  # Counter of depth-limited subtree shapes
-
-    @property
-    def tokens(self):
-        return self.program.tokens
+    tokens: list = field(default_factory=list)
+    expanded: object = None  # Prepared for the view with helpers expanded, if different
 
 
 @dataclass(frozen=True)
@@ -81,17 +91,47 @@ NOTHING_COMMON = Common()
 
 
 def prepare(program):
-    ids = token_ids(t.kind for t in program.tokens)
+    view = _view(program, program.root, program.tokens)
+    if program.expanded is None:
+        return view
+    return replace(view, expanded=_view(program, program.expanded, flatten(program.expanded)))
+
+
+def _view(program, root, tokens):
+    ids = token_ids(t.kind for t in tokens)
     kgrams = rolling_hashes(ids, K)
     chosen = frozenset(f.hash for f in winnow(kgrams, W))
     if not chosen and ids:  # shorter than one k-gram: one hash of the whole program
         chosen = frozenset(rolling_hashes(ids, len(ids)))
-    tree = index_tree(program.root)
-    return Prepared(program, ids, kgrams, chosen, tree, shape_bag(tree))
+    tree = index_tree(root)
+    return Prepared(program, ids, kgrams, chosen, tree, shape_bag(tree), tokens)
 
 
 def compare(a, b, common=NOTHING_COMMON):
-    """Score a pair. The result does not depend on argument order."""
+    """Score a pair. The result does not depend on argument order.
+
+    Programs are compared as written and, if either has helper functions that can be
+    expanded, with those expanded too; the stronger match counts.
+    """
+    best = _ordered(a, b, common)
+    if (a.expanded or b.expanded) and best.score < 1:
+        other = _ordered(a.expanded or a, b.expanded or b, common)
+        if other.score > best.score:
+            best = replace(other, expanded=True)
+    text = {"messages": _text_overlap(a.program.messages, b.program.messages),
+            "comments": _text_overlap(a.program.comments, b.program.comments)}  # fmt: skip
+    left = 1 - best.score
+    for kind, overlap in text.items():
+        left *= 1 - TEXT_STRENGTH[kind] * overlap
+    return replace(best, structural=best.score, score=1 - left if left < 1 else 0.0, text=text)
+
+
+def _text_overlap(a, b):
+    shared = sum((a & b).values())
+    return 2 * shared / (a.total() + b.total() + TEXT_DAMPING)
+
+
+def _ordered(a, b, common):
     if _order_key(a) > _order_key(b):
         return _swapped(_compare(b, a, common))
     return _compare(a, b, common)
@@ -103,7 +143,7 @@ def _order_key(p):
 
 def _swapped(c):
     regions = [replace(r, a_lines=r.b_lines, b_lines=r.a_lines) for r in c.regions]
-    return replace(c, regions=regions)
+    return replace(c, regions=regions, coverage=c.coverage[::-1])
 
 
 def _dice(shared, size_a, size_b):
@@ -185,4 +225,5 @@ def _compare(a, b, common):
         for x, y in pairs
     ]
     regions.sort(key=lambda r: (-r.size, r.kind, r.a_lines, r.b_lines))
-    return Comparison(score, signals, weights, regions, shared)
+    coverage = (shared / len(a.ids), shared / len(b.ids))
+    return Comparison(score, signals, weights, regions, shared, coverage)

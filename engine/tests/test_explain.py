@@ -115,3 +115,11 @@ def test_class_context_is_explained_when_known():
     found = explain(a, b, compare(a.prepared, b.prepared), percentile=0.97)
     reason = next(r for r in found.reasons if r.code == "class_context")
     assert "97%" in reason.text and "this class" in reason.text
+
+
+def test_pairs_that_are_normal_for_the_class_say_so():
+    a, b = profile("a", ORIGINAL), profile("b", DISGUISED)
+    comparison = compare(a.prepared, b.prepared)
+    assert "usual_for_class" in codes(explain(a, b, comparison, standout=0.05))
+    found = explain(a, b, comparison, standout=0.42)
+    assert "stands_out" in codes(found) and any("0.42" in r.text for r in found.reasons)

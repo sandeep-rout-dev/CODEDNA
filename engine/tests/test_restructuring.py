@@ -9,7 +9,13 @@ from codedna import SourceError, Submission, analyse_batch, compare, normalise, 
 
 
 def dna(src, lang="python", **kw):
-    return str(normalise(src, lang, **kw).root)
+    """The program with its helpers expanded (as written, if it has none)."""
+    program = normalise(src, lang, **kw)
+    return str(program.expanded or program.root)
+
+
+def folded(src, lang="python"):
+    return dna(src, lang, thorough=True)
 
 
 # ---- helper functions are expanded into their callers -------------------------------
@@ -56,6 +62,19 @@ def test_nested_helpers_are_expanded():
     assert dna(split) == dna("print((g() + 1) * 2)\n")
 
 
+def test_the_program_as_written_is_kept_next_to_the_expanded_one():
+    program = normalise("def f(x):\n    return x + 1\nprint(f(g()))\n", "python")
+    assert "FUNC" in str(program.root) and "FUNC" not in str(program.expanded)
+    assert normalise("print(g())\n", "python").expanded is None
+
+
+def test_the_stronger_of_the_two_comparisons_counts():
+    split = "def reverse(k):\n    while k != 0:\n        print(k % 10)\n        k = k // 10\n\nn = int(input())\nreverse(n)\n"
+    a, b = prepare(normalise(split, "python")), prepare(normalise(WHOLE, "python"))
+    assert compare(a, b).expanded and compare(a, b).score == pytest.approx(1.0)
+    assert not compare(a, a).expanded and compare(a, a).score == pytest.approx(1.0)
+
+
 def test_java_static_helper_matches_code_written_in_main():
     split = """class A { static int twice(int x) { return x * 2; }
       public static void main(String[] a) { int n = g(); System.out.println(twice(n) + n); } }"""
@@ -95,16 +114,16 @@ def test_matching_regions_stay_inside_the_function_they_came_from():
 # ---- throwaway variables -------------------------------------------------------------
 
 def test_variable_used_once_right_away_is_folded():
-    assert dna("n = g()\nwhile n:\n    r = n % 10\n    print(r)\n    n = n // 10\n") == dna(
+    assert folded("n = g()\nwhile n:\n    r = n % 10\n    print(r)\n    n = n // 10\n") == folded(
         "n = g()\nwhile n:\n    print(n % 10)\n    n = n // 10\n")
 
 
 def test_variable_used_twice_is_kept():
-    assert "ASSIGN" in dna("r = g()\nprint(r, r)\n")
+    assert "ASSIGN" in folded("r = g()\nprint(r, r)\n")
 
 
 def test_value_is_not_moved_into_a_loop():
-    assert dna("r = g()\nwhile h():\n    print(r)\n").startswith("PROGRAM(ASSIGN")
+    assert folded("r = g()\nwhile h():\n    print(r)\n").startswith("PROGRAM(ASSIGN")
 
 
 # ---- functional style ------------------------------------------------------------------
@@ -199,11 +218,11 @@ def test_hostile_nesting_finishes_or_is_refused(src, lang):
 def test_folding_does_not_depend_on_statement_order():
     one = "a = f(x)\nb = h(x)\nm = t / c\ns = a - b\nprint(m, m, s, s)\n"
     two = "m = t / c\na = f(x)\nb = h(x)\ns = a - b\nprint(m, m, s, s)\n"
-    assert dna(one).count("ASSIGN") == dna(two).count("ASSIGN") == 2
+    assert folded(one).count("ASSIGN") == folded(two).count("ASSIGN") == 2
 
 
 def test_value_is_not_moved_past_a_change_to_its_inputs():
-    assert dna("a = n + 1\nn = 5\nprint(a, n)\n").startswith("PROGRAM(ASSIGN(VAR,ADD")
+    assert folded("a = n + 1\nn = 5\nprint(a, n)\n").startswith("PROGRAM(ASSIGN(VAR,ADD")
 
 
 def test_tuple_assignment_with_dependencies_matches_a_temporary():

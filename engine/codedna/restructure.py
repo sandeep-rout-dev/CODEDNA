@@ -256,12 +256,15 @@ def _replace_returns(statements, finish):
 
 
 def inline_functions(root):
-    """Replace calls to the program's own small helpers by the helper's body."""
-    if any(c.kind == "FUNC" for c in root.children):
-        _Expander(root).run()
-        for node in root.walk():
-            if node.kind == "OUT":  # a helper may have returned message text
-                node.children = message_values(node.children)
+    """Replace calls to the program's own small helpers by their bodies; True if any were."""
+    if not any(c.kind == "FUNC" for c in root.children):
+        return False
+    expander = _Expander(root)
+    expander.run()
+    for node in root.walk():
+        if node.kind == "OUT":  # a helper may have returned message text
+            node.children = message_values(node.children)
+    return expander.serial > 0
 
 
 # ---- throwaway variables ------------------------------------------------------------

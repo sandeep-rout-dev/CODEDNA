@@ -50,10 +50,11 @@ def _loops(counts):
 
 
 def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=None,
-            percentile=None):
+            percentile=None, standout=None):
     """Explain one pair. `a` and `b` are direction.Profile objects; `behaviour` is an
     optional behaviour.BehaviourEvidence from running both on the same inputs; `percentile`
-    is the share of the class's pairs that score lower (BatchResult.percentile)."""
+    is the share of the class's pairs that score lower (BatchResult.percentile), and
+    `standout` how far the pair rises above its files' usual score (Pair.standout)."""
     s = comparison.score
     summary = (
         f"{_band(s)} ({s:.2f}) between {a.name} and {b.name}. "
@@ -63,9 +64,8 @@ def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=No
     pa, pb = a.prepared.program, b.prepared.program
 
     sequences = [r for r in comparison.regions if r.kind == "sequence"]
-    if sequences and a.prepared.ids and b.prepared.ids:
-        share_a = comparison.shared_tokens / len(a.prepared.ids)
-        share_b = comparison.shared_tokens / len(b.prepared.ids)
+    if sequences:
+        share_a, share_b = comparison.coverage
         top = sequences[:MAX_LINES]
         reasons.append(Reason(
             "regions",
@@ -73,6 +73,18 @@ def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=No
             f"{share_a:.0%} of {a.name} and {share_b:.0%} of {b.name}.",
             [r.a_lines for r in top], [r.b_lines for r in top],
         ))  # fmt: skip
+
+    if comparison.expanded:
+        reasons.append(Reason(
+            "helpers_expanded",
+            "The match is stronger once helper functions are written out where they are "
+            "called: similar code divided into functions differently.",
+        ))  # fmt: skip
+    for kind, label in (("messages", "Printed messages"), ("comments", "Comments")):
+        if comparison.text.get(kind, 0) >= 0.5:
+            reasons.append(Reason(
+                f"same_{kind}", f"{label} use much of the same wording in both files."
+            ))
 
     tiling, structure = comparison.signals["tiling"], comparison.signals["structure"]
     if structure >= 0.5 and structure - tiling >= 0.05:
@@ -126,6 +138,13 @@ def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=No
             "Similar short solutions raise every score in a class, so the rank matters "
             "as much as the number.",
         ))  # fmt: skip
+    if standout is not None:
+        if standout >= 0.3:
+            text = f"This is {standout:.2f} above what these two files usually score in this class."
+        else:
+            text = ("These files score about as high against many others in this class, so the "
+                    "similarity may simply come from the task.")  # fmt: skip
+        reasons.append(Reason("stands_out" if standout >= 0.3 else "usual_for_class", text))
     if behaviour is not None and behaviour.tests:
         reasons.append(_behaviour_reason(behaviour))
     if direction is not None and direction.evidence:

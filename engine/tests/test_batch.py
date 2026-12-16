@@ -115,3 +115,50 @@ def test_percentile_places_a_score_within_its_class():
     top = result.pairs[0].comparison.score
     assert result.percentile(top) >= 0.9
     assert result.percentile(0.0) == 0.0
+
+
+# ---- standing out from the class ----------------------------------------------------
+
+def tiny_task_class():
+    """Eight honest near-identical answers to a tiny task, and two sharing unusual code."""
+    honest = [f"n = int(input())\nt = 0\nfor i in range(n):\n    t = t + i{extra}\nprint(t)\n"
+              for extra in ("", " + g(i)", " + 1", " - 1", " * 2", " % 3", " // 2", " + n")]  # fmt: skip
+    odd = ("n = int(input())\nt = n\nwhile n > 0:\n    if n % 2 == 0 and t > n:\n        t = t - g(n)\n"
+           "    else:\n        t = h(t, n) * 2\n    n = n - 1\nprint(t)\n")  # fmt: skip
+    return [Submission(f"s{i}.py", s) for i, s in enumerate(honest)] + [
+        Submission("x.py", odd), Submission("y.py", odd.replace("t", "q").replace("inpuq", "input")
+                                            .replace("inq", "int").replace("prinq", "print"))]
+
+
+def test_a_pair_that_stands_out_ranks_above_a_task_everyone_solves_alike():
+    result = analyse_batch(tiny_task_class(), workers=1)
+    top = result.pairs[0]
+    assert {top.a, top.b} == {"x.py", "y.py"}
+    assert top.standout > 0.5
+    honest = [p.standout for p in result.pairs if {p.a, p.b} != {"x.py", "y.py"}]
+    assert max(honest) < top.standout
+
+
+def test_review_list_leaves_out_what_is_normal_for_the_class():
+    result = analyse_batch(tiny_task_class(), workers=1)
+    high_scores = [p for p in result.pairs if p.comparison.score >= 0.5]
+    review = result.to_review()
+    assert [{p.a, p.b} for p in review] == [{"x.py", "y.py"}]
+    assert len(high_scores) > 10
+
+
+def test_small_groups_have_no_class_to_stand_out_from():
+    result = analyse_batch(class_of_six()[:3])
+    assert all(p.standout is None for p in result.pairs)
+    assert {result.to_review()[0].a, result.to_review()[0].b} == {"ana.py", "ben.py"}
+
+
+def test_standout_is_the_score_above_the_busier_file_s_average():
+    import pytest
+
+    result = analyse_batch(class_of_six())
+    mean = {}
+    for name in result.profiles:
+        mean[name] = sum(p.comparison.score for p in result.pairs if name in (p.a, p.b)) / 5
+    for p in result.pairs:
+        assert p.standout == pytest.approx(p.comparison.score - max(mean[p.a], mean[p.b]))

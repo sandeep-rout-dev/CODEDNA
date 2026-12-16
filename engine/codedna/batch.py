@@ -17,7 +17,7 @@ import time
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from itertools import combinations
 
@@ -41,11 +41,12 @@ class Pair:
     a: str
     b: str
     comparison: object
+    standout: float | None = None  # score above what these files usually score in the class
 
 
 @dataclass
 class BatchResult:
-    pairs: list  # highest score first
+    pairs: list  # the pair that stands out most first (highest score first in small groups)
     failed: dict  # submission name -> reason it could not be analysed
     total_pairs: int  # pairs among the analysed submissions
     compared: int  # pairs that got the full comparison
@@ -53,6 +54,15 @@ class BatchResult:
     seconds: float
     profiles: dict  # name -> direction.Profile, for graphs and explanations
     method: str = "all pairs"  # or "fingerprint index"
+
+    def to_review(self):
+        """Pairs worth a person's time: a real score that is also unusual for this class.
+
+        On small tasks most honest answers look alike, so a raw score flags about half of
+        them. In groups too small to have a "usual", the score alone decides.
+        """
+        return [p for p in self.pairs if p.comparison.score >= REVIEW_SCORE
+                and (p.standout is None or p.standout >= REVIEW_STANDOUT)]  # fmt: skip
 
     def percentile(self, score):
         """Share of all pairs in this class (compared or not) that score lower."""
@@ -64,6 +74,10 @@ class BatchResult:
 
 MAX_FULL_PAIRS = 50_000  # about 316 submissions; roughly a minute on a laptop
 DEFAULT_MIN_SHARED = 1
+MIN_STANDOUT_CLASS = 5  # fewer submissions than this have no "usual" score
+# Chosen on development data only (bench/hidden_copy.py --cases dev).
+REVIEW_STANDOUT = 0.30
+REVIEW_SCORE = 0.30
 
 
 def analyse_batch(
@@ -110,10 +124,27 @@ def analyse_batch(
 
     comparisons = _compare_all([p for _, p in prepared], chosen, common, workers, parallel_from)
     pairs = [Pair(prepared[i][0], prepared[j][0], c) for (i, j), c in zip(chosen, comparisons)]
-    pairs.sort(key=lambda p: (-p.comparison.score, p.a, p.b))
+    if len(prepared) >= MIN_STANDOUT_CLASS:
+        pairs = _with_standout(prepared, chosen, pairs)
+    pairs.sort(key=lambda p: (-(p.standout or 0.0), -p.comparison.score, p.a, p.b))
     return BatchResult(
         pairs, failed, total, len(pairs), common, time.perf_counter() - started, profiles, method
     )
+
+
+def _with_standout(prepared, chosen, pairs):
+    """Compare each score with the two files' own averages against the whole class.
+
+    Pairs the index never compared count as 0. The higher average is used: a file that
+    resembles everyone is weak evidence, however its partner looks.
+    """
+    totals = [0.0] * len(prepared)
+    for (i, j), pair in zip(chosen, pairs):
+        totals[i] += pair.comparison.score
+        totals[j] += pair.comparison.score
+    others = len(prepared) - 1
+    return [replace(p, standout=p.comparison.score - max(totals[i], totals[j]) / others)
+            for (i, j), p in zip(chosen, pairs)]  # fmt: skip
 
 
 _WORK = {}
@@ -147,7 +178,8 @@ def _candidates(prepared, common, min_shared):
     """Pairs sharing at least `min_shared` rare fingerprints, via an inverted index."""
     index = defaultdict(list)
     for doc, (_, p) in enumerate(prepared):
-        for h in p.fingerprints - common.kgrams:
+        views = p.fingerprints | (p.expanded.fingerprints if p.expanded else frozenset())
+        for h in views - common.kgrams:
             index[h].append(doc)
     shared = Counter()
     for docs in index.values():

@@ -1,5 +1,6 @@
 """source text -> syntax tree -> IR tree -> cleaned IR tree -> token stream"""
 
+import re
 import sys
 from collections import Counter
 from dataclasses import dataclass, field, replace
@@ -31,6 +32,9 @@ class Program:
     names: frozenset = frozenset()  # identifiers the author chose
     loops: Counter = field(default_factory=Counter)  # loop forms as written
     files: list = field(default_factory=list)  # (name, first line, last line) for projects
+    expanded: Node | None = None  # the same program with its helper functions expanded
+    messages: Counter = field(default_factory=Counter)  # words in string literals
+    comments: Counter = field(default_factory=Counter)  # words in comments
     tokens: list[Token] = field(init=False)
 
     def __post_init__(self):
@@ -48,12 +52,38 @@ def _syntax(source, language):
     return parse(expand_macros(source) if language in ("c", "cpp") else source, language)
 
 
-def _restructure(root, thorough):
-    """Make code that was split up, merged or padded look the same as the original."""
+def _restructure(program, thorough):
+    """Add the view with helper functions expanded, so splitting or merging them is visible.
+
+    The program as written is kept as well: comparing both and using the stronger match
+    worked better on the development data than either one alone. Folding throwaway
+    variables lowered accuracy there, so it only runs in thorough mode.
+    """
     if thorough:
-        recursion_to_loops(root)
-    inline_functions(root)
-    fold_temporaries(root)
+        recursion_to_loops(program.root)
+    expanded = program.root.copy()
+    if inline_functions(expanded):
+        program.expanded = expanded
+    if thorough:
+        fold_temporaries(program.root)
+        if program.expanded:
+            fold_temporaries(program.expanded)
+    program.tokens = flatten(program.root)
+    return program
+
+
+def _words(tree):
+    """(words in string literals, words in comments)."""
+    messages, comments, stack = Counter(), Counter(), [tree.root_node]
+    while stack:
+        node = stack.pop()
+        if "comment" in node.type:
+            comments.update(re.findall(r"\w+", text(node).lower()))
+        elif node.type in ("string", "string_literal", "template_string"):
+            messages.update(re.findall(r"\w+", text(node).lower()))
+        else:
+            stack.extend(node.children)
+    return messages, comments
 
 
 def normalise(source, language, templates=(), thorough=False):
@@ -62,15 +92,12 @@ def normalise(source, language, templates=(), thorough=False):
     `templates` is starter code: source strings in the same language, or (source, language)
     pairs for starter code in any language. Same-language starter code is removed token by
     token; any starter code is also removed by shape when a large piece matches.
-    `thorough` also writes sum/max/min and simple recursion out as loops. It catches more
-    disguises but makes honest alternative solutions look alike, so it is off by default.
+    `thorough` also writes sum/max/min and simple recursion out as loops, and folds
+    variables used only once. It catches more disguises but makes honest alternative solutions look alike, so it is off by default.
     Raises SourceError when the source cannot be analysed; ordinary syntax errors only set
     `has_errors`.
     """
-    program = _analyse(source, language, templates, thorough)
-    _restructure(program.root, thorough)
-    program.tokens = flatten(program.root)
-    return program
+    return _restructure(_analyse(source, language, templates, thorough), thorough)
 
 
 def _analyse(source, language, templates, thorough):
@@ -89,9 +116,14 @@ def _analyse(source, language, templates, thorough):
         if n.kind in ("VAR", "PARAM", "FUNC") and n.text and not n.text.startswith("$")
     )
     removed = strip_dead_code(root)
+    messages, comments = _words(tree)
+    for src, lang in pairs:  # the teacher's own text is not evidence
+        given = _words(_syntax(src, lang))
+        messages, comments = messages - given[0], comments - given[1]
     return Program(
-        language, root, tree.root_node.has_error, removed, names, _loop_forms(tree, language)
-    )
+        language, root, tree.root_node.has_error, removed, names, _loop_forms(tree, language),
+        messages=messages, comments=comments,
+    )  # fmt: skip
 
 
 def normalise_many(files, language=None, templates=(), thorough=False):
@@ -120,8 +152,7 @@ def normalise_many(files, language=None, templates=(), thorough=False):
     children = [c for p in parts for c in p.root.children]
     children.sort(key=lambda n: n.kind != "FUNC")  # as in Lowerer.program
     root = Node("PROGRAM", children, "", 0, 0, 1, max(offset, 1))
-    _restructure(root, thorough)  # after joining, so helpers in other files are expanded
-    return Program(
+    program = Program(
         language=Counter(p.language for p in parts).most_common(1)[0][0],
         root=root,
         has_errors=any(p.has_errors for p in parts),
@@ -129,7 +160,10 @@ def normalise_many(files, language=None, templates=(), thorough=False):
         names=frozenset().union(*(p.names for p in parts)),
         loops=sum((p.loops for p in parts), Counter()),
         files=spans,
+        messages=sum((p.messages for p in parts), Counter()),
+        comments=sum((p.comments for p in parts), Counter()),
     )
+    return _restructure(program, thorough)  # after joining: helpers may be in other files
 
 
 def locate(program, line):

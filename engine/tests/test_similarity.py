@@ -93,7 +93,7 @@ def test_weights_are_explained_and_sum_to_one():
     result = score(ORIGINAL, DISGUISED)
     assert sum(result.weights.values()) == pytest.approx(1)
     expected = sum(result.weights[k] * result.signals[k] for k in result.weights)
-    assert result.score == pytest.approx(expected)
+    assert result.structural == pytest.approx(expected)
 
 
 def test_regions_point_at_real_lines_in_both_files():

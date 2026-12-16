@@ -247,7 +247,7 @@ def test_untouched_template_leaves_nothing_to_compare():
 def test_student_code_inside_template_survives_alone():
     src = TEMPLATE.replace("    pass\n", "    total = helper(numbers)\n    return total * 3\n")
     out = dna(src, "python", templates=[TEMPLATE])
-    assert out == "PROGRAM(RETURN(MUL(CALL(VAR),LIT)))"
+    assert out == "PROGRAM(ASSIGN(VAR,CALL(VAR)),RETURN(MUL(VAR,LIT)))"
 
 
 def test_unrelated_template_removes_nothing():
