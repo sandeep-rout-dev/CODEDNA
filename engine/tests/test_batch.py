@@ -141,10 +141,10 @@ def test_a_pair_that_stands_out_ranks_above_a_task_everyone_solves_alike():
 
 def test_review_list_leaves_out_what_is_normal_for_the_class():
     result = analyse_batch(tiny_task_class(), workers=1)
-    high_scores = [p for p in result.pairs if p.comparison.score >= 0.5]
+    high_scores = [p for p in result.pairs if p.comparison.score >= 0.3]
     review = result.to_review()
     assert [{p.a, p.b} for p in review] == [{"x.py", "y.py"}]
-    assert len(high_scores) > 10
+    assert len(high_scores) > 10  # what the score alone would have picked
 
 
 def test_small_groups_have_no_class_to_stand_out_from():

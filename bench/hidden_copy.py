@@ -3,7 +3,8 @@
 For every copy in IR-Plag (or its Java/C++ version) a class is formed from the original, the
 independent solutions of the same task, and that one copy: about 17 files and 136 pairs.
 Reported: how often the copied pair ranks first or in the top 3 and 5, and how many of the
-honest pairs a flagging rule picks out.
+honest pairs the engine's review rule picks out. "score" uses the score alone; "standout"
+also asks how unusual the pair is for its class, exactly as codedna.batch does.
 
 Usage: python bench/hidden_copy.py --data <folder> --cases dev|test|all
 """
@@ -17,6 +18,8 @@ from pathlib import Path
 from statistics import median
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parents[1] / "engine"))
+from codedna.batch import REVIEW_SCORE, REVIEW_STANDOUT
 from datasets import Pair, cross_language, ir_plag
 from dev_eval import is_dev
 from tools import CodeDNA, Dolos, JPlag
@@ -66,7 +69,7 @@ def standout(table):
     for pair, s in table.items():
         for name in pair:
             by_file[name].append(s)
-    usual = {name: median(v) for name, v in by_file.items()}
+    usual = {name: sum(v) / len(v) for name, v in by_file.items()}  # as in codedna.batch
     return {pair: s - max(usual[n] for n in pair) for pair, s in table.items()}
 
 
@@ -82,6 +85,16 @@ def summary(found, scores, transform=lambda t: t):
     ranks = [(level, rank(transform(t), pair)) for _, level, t, pair in trials(found, scores)]
     row = {f"top {k}": sum(r <= k for _, r in ranks) / len(ranks) for k in (1, 3, 5)}
     row["median rank"] = median(r for _, r in ranks)
+    found_count = honest_flagged = honest_total = 0
+    for _, _, t, pair in trials(found, scores):
+        above = standout(t)
+        flagged = {k for k in t if t[k] >= REVIEW_SCORE and (
+            transform is not standout or above[k] >= REVIEW_STANDOUT)}  # fmt: skip
+        found_count += pair in flagged
+        honest_flagged += len(flagged - {pair})
+        honest_total += len(t) - 1
+    row["copies flagged"] = found_count / len(ranks)
+    row["honest pairs flagged"] = honest_flagged / honest_total
     levels = defaultdict(list)
     for level, r in ranks:
         levels[level].append(r <= 3)
