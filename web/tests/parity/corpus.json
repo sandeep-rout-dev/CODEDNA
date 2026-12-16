@@ -1,0 +1,402 @@
+[
+ {
+  "name": "c-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.c",
+    "text": "#include <stdio.h>\nint gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return a; }\nint main(void) { int x, y; scanf(\"%d %d\", &x, &y); printf(\"%d\\n\", gcd(x, y)); return 0; }\n"
+   }
+  ]
+ },
+ {
+  "name": "c-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.c",
+    "text": "void sort(int a[], int n) {\n  for (int i = 0; i < n; i++) {\n    for (int j = 0; j < n - i - 1; j++) {\n      if (a[j] > a[j+1]) { int t = a[j]; a[j] = a[j+1]; a[j+1] = t; }\n    }\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "c-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.c",
+    "text": "int find(int a[], int n, int key) {\r\n  int lo = 0, hi = n - 1;\r\n  while (lo <= hi) {\r\n    int mid = (lo + hi) / 2;\r\n    if (a[mid] == key) return mid;\r\n    else if (a[mid] < key) lo = mid + 1;\r\n    else hi = mid - 1;\r\n  }\r\n  return -1;\r\n}\r\n"
+   }
+  ]
+ },
+ {
+  "name": "c-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.c",
+    "text": "#include <stdio.h>\n#define REP(i, n) for (int i = 0; i < n; i++)\nstatic int total(const int *v, int n) { int t = 0; REP(i, n) t += v[i]; return t; }\nstatic int best(const int *v, int n) { int b = v[0]; REP(i, n) if (v[i] > b) b = v[i]; return b; }\nint main(void) {\n  int v[100], n;\n  scanf(\"%d\", &n);\n  REP(i, n) scanf(\"%d\", &v[i]);\n  printf(\"%d %d\\n\", total(v, n), best(v, n));\n  return 0;\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "c-4",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.c",
+    "text": "#include <stdio.h>\n/* Grüße für Zoë 😀 */\nint main(void) {\n  char name[50];\n  scanf(\"%49s\", name);\n  printf(\"¡Olá, %s! 你好 😀\\n\", name); /* après */\n  for (int i = 0; i < 3; i++) printf(\"é%d\\n\", i);\n  return 0;\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "c-5",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.c",
+    "text": "#include <stdio.h>\nint main(void) {\n  int mark;\n  while (scanf(\"%d\", &mark) == 1) {\n    switch (mark / 10) {\n      case 10: case 9: puts(\"A\"); break;\n      case 8: puts(\"B\"); break;\n      case 7: puts(\"C\"); break;\n      default: puts(\"F\");\n    }\n  }\n  return 0;\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "c-6",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.c",
+    "text": "int find(const int *a, int n, int x) {\r\n  int lo = 0, hi = n - 1;\r\n  while (lo <= hi) {\r\n    int mid = lo + (hi - lo) / 2;\r\n    if (a[mid] == x) return mid;\r\n    if (a[mid] < x) lo = mid + 1; else hi = mid - 1;\r\n  }\r\n  return -1;\r\n}\r\n"
+   }
+  ]
+ },
+ {
+  "name": "c-7",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.c",
+    "text": "int main(void) { int x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))); return x; }\n"
+   }
+  ]
+ },
+ {
+  "name": "cpp-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cpp",
+    "text": "#include <iostream>\nusing namespace std;\nint gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return a; }\nint main() { int x, y; cin >> x >> y; cout << gcd(x, y) << endl; return 0; }\n"
+   }
+  ]
+ },
+ {
+  "name": "cpp-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cpp",
+    "text": "#include <vector>\nvoid bubble(std::vector<int>& a) {\n  int n = a.size();\n  for (int i = 0; i < n; ++i)\n    for (int j = 0; j < n - i - 1; ++j)\n      if (a[j] > a[j+1]) std::swap(a[j], a[j+1]);\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "cpp-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cpp",
+    "text": "#include <vector>\r\nint find(const std::vector<int>& a, int key) {\r\n  int lo = 0; int hi = (int)a.size() - 1;\r\n  while (lo <= hi) {\r\n    int mid = (lo + hi) / 2;\r\n    if (a[mid] == key) { return mid; }\r\n    else if (a[mid] < key) { lo = mid + 1; }\r\n    else { hi = mid - 1; }\r\n  }\r\n  return -1;\r\n}\r\n"
+   }
+  ]
+ },
+ {
+  "name": "cpp-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cpp",
+    "text": "#include <iostream>\n#include <vector>\nusing namespace std;\nint total(const vector<int>& v) { int t = 0; for (int x : v) t += x; return t; }\nint best(const vector<int>& v) { int b = v[0]; for (int x : v) if (x > b) b = x; return b; }\nint main() {\n  int n; cin >> n;\n  vector<int> v(n);\n  for (auto& x : v) cin >> x;\n  cout << total(v) << \" \" << best(v) << endl;\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "cpp-4",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cpp",
+    "text": "#include <iostream>\n#include <string>\n// Grüße für Zoë 😀\nint main() {\n  std::string name;\n  std::cin >> name;\n  std::cout << \"¡Olá, \" << name << \"! 你好 😀\" << std::endl; // après\n  for (int i = 0; i < 3; ++i) std::cout << \"é\" << i << \"\\n\";\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "cpp-5",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cpp",
+    "text": "#include <iostream>\nint main() {\n  int mark;\n  while (std::cin >> mark) {\n    if (mark >= 90) std::cout << \"A\\n\";\n    else if (mark >= 80) std::cout << \"B\\n\";\n    else if (mark >= 70) std::cout << \"C\\n\";\n    else std::cout << \"F\\n\";\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "cpp-6",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cpp",
+    "text": "#include <vector>\r\ntemplate <typename T>\r\nint find(const std::vector<T>& a, const T& x) {\r\n  int lo = 0, hi = static_cast<int>(a.size()) - 1;\r\n  while (lo <= hi) {\r\n    int mid = lo + (hi - lo) / 2;\r\n    if (a[mid] == x) return mid;\r\n    if (a[mid] < x) lo = mid + 1; else hi = mid - 1;\r\n  }\r\n  return -1;\r\n}\r\n"
+   }
+  ]
+ },
+ {
+  "name": "cpp-7",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cpp",
+    "text": "int main() { int x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))); return x; }\n"
+   }
+  ]
+ },
+ {
+  "name": "java-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.java",
+    "text": "import java.util.Scanner;\npublic class Main {\n  static int gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return a; }\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    int x = sc.nextInt(); int y = sc.nextInt();\n    System.out.println(gcd(x, y));\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "java-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.java",
+    "text": "class S { static void bubble(int[] a) {\n  int n = a.length;\n  for (int i = 0; i < n; i++)\n    for (int j = 0; j < n - i - 1; j++)\n      if (a[j] > a[j+1]) { int t = a[j]; a[j] = a[j+1]; a[j+1] = t; }\n} }\n"
+   }
+  ]
+ },
+ {
+  "name": "java-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.java",
+    "text": "class B { int find(int[] a, int key) {\r\n  int lo = 0, hi = a.length - 1;\r\n  while (lo <= hi) {\r\n    int mid = (lo + hi) / 2;\r\n    if (a[mid] == key) return mid;\r\n    if (a[mid] < key) lo = mid + 1; else hi = mid - 1;\r\n  }\r\n  return -1;\r\n} }\r\n"
+   }
+  ]
+ },
+ {
+  "name": "java-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.java",
+    "text": "import java.util.*;\npublic class Main {\n  static int total(int[] v) { int t = 0; for (int x : v) t += x; return t; }\n  static int best(int[] v) { int b = v[0]; for (int x : v) if (x > b) b = x; return b; }\n  public static void main(String[] args) {\n    Scanner in = new Scanner(System.in);\n    int[] v = new int[in.nextInt()];\n    for (int i = 0; i < v.length; i++) v[i] = in.nextInt();\n    System.out.println(total(v) + \" \" + best(v));\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "java-4",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.java",
+    "text": "import java.util.Scanner;\n// Grüße für Zoë 😀\nclass Hello {\n  public static void main(String[] args) {\n    String name = new Scanner(System.in).next();\n    System.out.println(\"¡Olá, \" + name + \"! 你好 😀\"); // après\n    for (int i = 0; i < 3; i++) System.out.println(\"é\" + i);\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "java-5",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.java",
+    "text": "import java.util.Scanner;\nclass Grade {\n  public static void main(String[] args) {\n    Scanner in = new Scanner(System.in);\n    while (in.hasNextInt()) {\n      int mark = in.nextInt();\n      switch (mark / 10) {\n        case 10: case 9: System.out.println(\"A\"); break;\n        case 8: System.out.println(\"B\"); break;\n        case 7: System.out.println(\"C\"); break;\n        default: System.out.println(\"F\");\n      }\n    }\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "java-6",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.java",
+    "text": "class Search {\r\n  static int find(int[] a, int x) {\r\n    int lo = 0, hi = a.length - 1;\r\n    while (lo <= hi) {\r\n      int mid = (lo + hi) >>> 1;\r\n      if (a[mid] == x) return mid;\r\n      if (a[mid] < x) lo = mid + 1; else hi = mid - 1;\r\n    }\r\n    return -1;\r\n  }\r\n}\r\n"
+   }
+  ]
+ },
+ {
+  "name": "java-7",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.java",
+    "text": "class Deep { int x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))); }\n"
+   }
+  ]
+ },
+ {
+  "name": "javascript-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.js",
+    "text": "function gcd(a, b) { while (b !== 0) { const t = a % b; a = b; b = t; } return a; }\nconst x = Number(prompt()); const y = Number(prompt());\nconsole.log(gcd(x, y));\n"
+   }
+  ]
+ },
+ {
+  "name": "javascript-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.js",
+    "text": "function bubble(a) {\n  const n = a.length;\n  for (let i = 0; i < n; i++) {\n    for (let j = 0; j < n - i - 1; j++) {\n      if (a[j] > a[j+1]) { [a[j], a[j+1]] = [a[j+1], a[j]]; }\n    }\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "javascript-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.js",
+    "text": "const find = (a, key) => {\r\n  let lo = 0, hi = a.length - 1;\r\n  while (lo <= hi) {\r\n    const mid = Math.floor((lo + hi) / 2);\r\n    if (a[mid] === key) return mid;\r\n    else if (a[mid] < key) lo = mid + 1;\r\n    else hi = mid - 1;\r\n  }\r\n  return -1;\r\n};\r\n"
+   }
+  ]
+ },
+ {
+  "name": "javascript-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.js",
+    "text": "const total = (v) => v.reduce((t, x) => t + x, 0);\nfunction best(v) { let b = v[0]; for (const x of v) if (x > b) b = x; return b; }\nconst lines = require(\"fs\").readFileSync(0, \"utf8\").split(\"\\n\");\nconst v = lines[1].split(\" \").map(Number);\nconsole.log(total(v), best(v));\n"
+   }
+  ]
+ },
+ {
+  "name": "javascript-4",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.js",
+    "text": "// Grüße für Zoë 😀\nconst name = require(\"fs\").readFileSync(0, \"utf8\").trim();\nconsole.log(`¡Olá, ${name}! 你好 😀`); // après\nfor (let i = 0; i < 3; i++) console.log(\"é\" + i);\n"
+   }
+  ]
+ },
+ {
+  "name": "javascript-5",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.js",
+    "text": "const marks = require(\"fs\").readFileSync(0, \"utf8\").split(/\\s+/).map(Number);\nfor (const mark of marks) {\n  if (mark >= 90) console.log(\"A\");\n  else if (mark >= 80) console.log(\"B\");\n  else if (mark >= 70) console.log(\"C\");\n  else console.log(\"F\");\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "javascript-6",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.js",
+    "text": "function find(a, x) {\r\n  let lo = 0, hi = a.length - 1;\r\n  while (lo <= hi) {\r\n    const mid = Math.floor((lo + hi) / 2);\r\n    if (a[mid] === x) return mid;\r\n    if (a[mid] < x) lo = mid + 1; else hi = mid - 1;\r\n  }\r\n  return -1;\r\n}\r\n"
+   }
+  ]
+ },
+ {
+  "name": "javascript-7",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.js",
+    "text": "const x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));\n"
+   }
+  ]
+ },
+ {
+  "name": "python-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.py",
+    "text": "def gcd(p, q):\n    while q != 0:\n        r = p % q\n        p = q\n        q = r\n    return p\n\nif __name__ == \"__main__\":\n    x = int(input())\n    y = int(input())\n    print(gcd(x, y))\n"
+   }
+  ]
+ },
+ {
+  "name": "python-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.py",
+    "text": "def bubble(items):\n    n = len(items)\n    for i in range(n):\n        for j in range(n - i - 1):\n            if items[j] > items[j + 1]:\n                items[j], items[j + 1] = items[j + 1], items[j]\n"
+   }
+  ]
+ },
+ {
+  "name": "python-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.py",
+    "text": "def find(xs, key):\r\n    lo = 0\r\n    hi = len(xs) - 1\r\n    while lo <= hi:\r\n        mid = (lo + hi) // 2\r\n        if xs[mid] == key:\r\n            return mid\r\n        elif xs[mid] < key:\r\n            lo = mid + 1\r\n        else:\r\n            hi = mid - 1\r\n    return -1\r\n"
+   }
+  ]
+ },
+ {
+  "name": "python-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.py",
+    "text": "def total(values):\n    t = 0\n    for v in values:\n        t += v\n    return t\n\n\ndef best(values):\n    b = values[0]\n    for v in values:\n        if v > b:\n            b = v\n    return b\n\n\nn = int(input())\nmarks = [int(x) for x in input().split()]\nprint(total(marks), best(marks))\n"
+   }
+  ]
+ },
+ {
+  "name": "python-4",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.py",
+    "text": "# Grüße für Zoë 😀\nname = input()\nprint(f\"¡Olá, {name}! 你好 😀\")  # après\nfor i in range(3):\n    print(\"é\" + str(i))\n"
+   }
+  ]
+ },
+ {
+  "name": "python-5",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.py",
+    "text": "import sys\n\nfor line in sys.stdin:\n    mark = int(line)\n    if mark >= 90:\n        print(\"A\")\n    elif mark >= 80:\n        print(\"B\")\n    elif mark >= 70:\n        print(\"C\")\n    else:\n        print(\"F\")\n"
+   }
+  ]
+ },
+ {
+  "name": "python-6",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.py",
+    "text": "def find(a, x):\r\n    lo, hi = 0, len(a) - 1\r\n    while lo <= hi:\r\n        mid = (lo + hi) // 2\r\n        if a[mid] == x:\r\n            return mid\r\n        if a[mid] < x:\r\n            lo = mid + 1\r\n        else:\r\n            hi = mid - 1\r\n    return -1\r\n"
+   }
+  ]
+ },
+ {
+  "name": "python-7",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.py",
+    "text": "x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))\n"
+   }
+  ]
+ }
+]

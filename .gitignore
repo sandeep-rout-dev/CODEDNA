@@ -12,3 +12,6 @@ venv/
 node_modules/
 dist/
 build/
+web/public/vendor/
+web/test-results/
+web/dist-e2e/
