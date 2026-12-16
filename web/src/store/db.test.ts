@@ -71,3 +71,41 @@ test("a full disk gives StorageFullError and leaves the previous version intact"
   put.mockRestore();
   expect((await getClass("c1"))!.title).toBe("Lab 4: sorting");
 });
+
+test("a review cut off by closing the tab is recovered the next time", async () => {
+  await putClass(exampleClass());
+  const closing = { transaction: () => { throw new Error("the page is gone"); } } as never;
+  await putReview("c1", AB, review("followup", "typed just before closing"), closing).catch(() => {});
+  expect(await getReviews("c1")).toEqual({ [AB]: review("followup", "typed just before closing") });
+  expect(localStorage).toHaveLength(0); // now saved properly
+});
+
+test("recovery never replaces a newer review, and a finished save leaves nothing behind", async () => {
+  await putClass(exampleClass());
+  const closing = { transaction: () => { throw new Error("the page is gone"); } } as never;
+  await putReview("c1", AB, { ...review("looked", "old"), updatedAt: "2026-03-01T00:00:00.000Z" }, closing).catch(() => {});
+  const left = localStorage.key(0)!;
+  const content = localStorage.getItem(left)!;
+  await putReview("c1", AB, review("clear", "new"));
+  expect(localStorage).toHaveLength(0);
+  localStorage.setItem(left, content);
+  expect((await getReviews("c1"))[AB].note).toBe("new");
+});
+
+test("deleting a class also deletes reviews waiting to be recovered", async () => {
+  await putClass(exampleClass());
+  const closing = { transaction: () => { throw new Error("the page is gone"); } } as never;
+  await putReview("c1", AB, review("looked", "secret"), closing).catch(() => {});
+  expect(localStorage).toHaveLength(1);
+  await deleteClass("c1");
+  expect(localStorage).toHaveLength(0);
+});
+
+test("an older save that finishes late doesn't drop a newer review that is still waiting", async () => {
+  await putClass(exampleClass());
+  const closing = { transaction: () => { throw new Error("the page is gone"); } } as never;
+  const older = putReview("c1", AB, review("looked", "older"));
+  await putReview("c1", AB, { ...review("looked", "newer"), updatedAt: "2026-03-03T00:00:00.000Z" }, closing).catch(() => {});
+  await older;
+  expect((await getReviews("c1"))[AB].note).toBe("newer");
+});

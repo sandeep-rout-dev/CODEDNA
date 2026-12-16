@@ -22,8 +22,10 @@ export function ReviewForm({ review, onSave }: { review: Mark | undefined; onSav
   useEffect(() => {
     const hide = () => document.visibilityState === "hidden" && flush();
     document.addEventListener("visibilitychange", hide); // the tab may be closed next
+    window.addEventListener("pagehide", flush);
     return () => {
       document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", flush);
       flush();
     };
   }, []);

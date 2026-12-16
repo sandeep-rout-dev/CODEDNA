@@ -80,9 +80,10 @@ function Found({ saved, result, reviews }: { saved: SavedClass; result: ClassRes
       )}
       <Tabs label="Results" active={tab} onChange={setTab} tabs={[
         {
-          id: "review", label: `To review (${toReview.length})`,
+          id: "review", label: `To review (${toReview.length.toLocaleString("en")})`,
           content: toReview.length ? (
             <>
+              {toReview.length > 30 && <p>The most unusual pairs come first, so start at the top. You don't need to open every one.</p>}
               <PairTable id={saved.id} pairs={toReview} reviews={reviews} />
               <p className="quiet">This list can miss copies, especially on short tasks. A pair that isn't listed has not been cleared.</p>
             </>

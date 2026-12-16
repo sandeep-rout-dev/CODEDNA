@@ -1,0 +1,69 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { classZip } from "./example";
+
+async function problems(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  return violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target).join(" | ")}`);
+}
+
+for (const colorScheme of ["light", "dark"] as const)
+  test(`no accessibility problem on any page, ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    const check = async (hash: string, ready: () => Promise<unknown>) => {
+      await page.goto(`/#${hash}`);
+      await ready();
+      expect(await problems(page), hash).toEqual([]);
+    };
+    await check("/", () => page.getByRole("heading", { name: "Saved classes" }).waitFor());
+    await check("/benchmarks", () => page.getByRole("table").first().waitFor());
+    await check("/class/sample", () => page.getByRole("tabpanel").waitFor());
+    for (const tab of [/All pairs/, "Groups", /Skipped/]) {
+      await page.getByRole("tab", { name: tab }).click();
+      expect(await problems(page), String(tab)).toEqual([]);
+    }
+    await check("/class/sample/pair/1", () => page.getByRole("heading", { name: "Why these two?" }).waitFor());
+    await page.getByRole("button", { name: "Match 1" }).first().click();
+    expect(await problems(page), "a selected match").toEqual([]);
+    await check("/class/sample/pair/1/report", () => page.getByRole("heading", { name: "Why these two?" }).waitFor());
+    await check("/new", () => page.getByLabel("Class name").waitFor());
+    await page.getByLabel("Choose files").setInputFiles({ name: "Lab 4.zip", mimeType: "application/zip", buffer: classZip() });
+    await page.getByLabel("Name of submission 2").fill("asha");
+    await page.getByText("Another submission has this name").first().waitFor();
+    expect(await problems(page), "new class with a problem").toEqual([]);
+  });
+
+/** Press Tab until something with this name has the focus. */
+async function tabTo(page: Page, name: RegExp) {
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press("Tab");
+    const focused = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      return el?.getAttribute("aria-label") ?? (el as HTMLInputElement)?.labels?.[0]?.textContent ?? el?.textContent ?? "";
+    });
+    if (name.test(focused.trim())) return;
+  }
+  throw new Error(`${name} can't be reached with Tab`);
+}
+
+test("the journey works by keyboard alone", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  await tabTo(page, /^Try a sample class$/);
+  await page.keyboard.press("Enter");
+  await page.getByRole("tabpanel").waitFor();
+  await tabTo(page, /^To review/);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: /All pairs/ })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowLeft");
+  await tabTo(page, /^asha and bilal$/);
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Why these two?" }).waitFor();
+  await tabTo(page, /^Not looked at$/);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Follow up" })).toBeChecked();
+  await tabTo(page, /^Match 1$/);
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".line.active").first()).toBeVisible();
+});

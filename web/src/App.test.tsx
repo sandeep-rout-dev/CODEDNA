@@ -179,6 +179,17 @@ test("To review, All pairs, Skipped and search show the right rows", async () =>
   expect(rows()).toEqual(["devNo supported source files in this submission"]);
 });
 
+test("a long list says where to start", async () => {
+  const pairs = Array.from({ length: 1200 }, () => result.pairs[0]);
+  await putClass({ ...exampleClass(), result: { ...result, pairs } });
+  await open("#/class/c1");
+  expect(await screen.findByRole("tab", { name: "To review (1,200)" })).toBeVisible();
+  expect(screen.getByText("The most unusual pairs come first, so start at the top. You don't need to open every one.")).toBeVisible();
+  expect(screen.getAllByRole("row")).toHaveLength(101);
+  await user.click(screen.getByRole("button", { name: "Show more (1,100 left)" }));
+  expect(screen.getAllByRole("row")).toHaveLength(201);
+});
+
 test("nothing flagged is not a clean bill of health", async () => {
   await putClass({ ...exampleClass(), result: { ...result, pairs: result.pairs.map((p) => ({ ...p, review: false })) } });
   await open("#/class/c1");

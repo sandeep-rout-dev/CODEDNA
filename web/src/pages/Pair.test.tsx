@@ -49,13 +49,13 @@ test("picking a region or a reason scrolls both sides to it", async () => {
   expect(scrolled).toHaveLength(2);
   expect(lines("asha", ".active").map((l) => l.getAttribute("data-line"))).toEqual(["1", "2"]);
   expect(lines("bilal", ".active").map((l) => l.getAttribute("data-line"))).toEqual(["2", "3"]);
-  await user.click(screen.getByRole("button", { name: /Show.*in the code/ }));
+  await user.click(screen.getByRole("button", { name: /Show in the code/ }));
   expect(scrolled).toHaveLength(4);
 });
 
 test("a reason without lines has nothing to pick", async () => {
   await open();
-  expect(screen.getAllByRole("button", { name: /in the code/ })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: /Show in the code/ })).toHaveLength(1);
 });
 
 test("regions carry a number as well as a colour; overlapping regions show both", async () => {

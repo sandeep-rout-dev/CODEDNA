@@ -14,7 +14,7 @@ export function Reasons({ detail, a, b, onPick }: {
           <li key={i}>
             {fillNames(reason.text, a, b)}{" "}
             {onPick && (reason.a.length > 0 || reason.b.length > 0) && (
-              <button type="button" className="small" aria-label={`Show reason ${i + 1} in the code`} onClick={() => onPick(reason)}>
+              <button type="button" className="small" aria-label={`Show in the code: reason ${i + 1}`} onClick={() => onPick(reason)}>
                 Show in the code
               </button>
             )}

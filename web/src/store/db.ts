@@ -64,6 +64,28 @@ async function saving(work: Promise<unknown>) {
   }
 }
 
+/**
+ * Saving to the database takes a moment, and a closing tab doesn't wait for it. So each review
+ * is first written here, which is immediate, and removed once it is saved. Anything left
+ * behind is saved the next time the class is opened.
+ */
+const waiting = {
+  name: (classId: string, key = "") => `codedna-unsaved ${classId} ${key}`,
+  add(classId: string, key: string, review: Review) {
+    try {
+      localStorage.setItem(this.name(classId, key), JSON.stringify(review));
+    } catch {
+      // No room or not allowed: the normal save still runs.
+    }
+  },
+  remove: (classId: string, key: string) => localStorage.removeItem(waiting.name(classId, key)),
+  all(classId: string): [key: string, review: Review][] {
+    const start = this.name(classId);
+    return Object.keys(localStorage).filter((k) => k.startsWith(start))
+      .map((k) => [k.slice(start.length), JSON.parse(localStorage.getItem(k)!)]);
+  },
+};
+
 export async function listClasses(): Promise<ClassInfo[]> {
   const all = await (await store()).getAll("info");
   return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -95,6 +117,7 @@ export async function putClass(saved: SavedClass): Promise<void> {
 }
 
 export async function deleteClass(id: string): Promise<void> {
+  for (const [key] of waiting.all(id)) waiting.remove(id, key);
   const tx = (await store()).transaction(["classes", "info", "reviews"], "readwrite");
   await Promise.all([tx.objectStore("classes").delete(id), tx.objectStore("info").delete(id),
                      tx.objectStore("reviews").delete(reviewsOf(id)), tx.done]);
@@ -102,10 +125,19 @@ export async function deleteClass(id: string): Promise<void> {
 
 export async function getReviews(classId: string): Promise<Record<string, Review>> {
   const rows = await (await store()).getAll("reviews", reviewsOf(classId));
-  return Object.fromEntries(rows.map((r) => [r.key, r.review]));
+  const reviews = Object.fromEntries(rows.map((r) => [r.key, r.review]));
+  for (const [key, review] of waiting.all(classId)) {
+    if (reviews[key] && reviews[key].updatedAt >= review.updatedAt) waiting.remove(classId, key);
+    else {
+      reviews[key] = review;
+      await putReview(classId, key, review).catch(() => {}); // shown anyway, and tried again next time
+    }
+  }
+  return reviews;
 }
 
 export async function putReview(classId: string, key: string, review: Review, db?: Store): Promise<void> {
+  waiting.add(classId, key, review); // before anything that takes time
   const open = db ?? (await store());
   await saving((async () => {
     const tx = open.transaction(["info", "reviews"], "readwrite");
@@ -120,6 +152,8 @@ export async function putReview(classId: string, key: string, review: Review, db
     }
     await tx.done;
   })());
+  const left = waiting.all(classId).find(([k]) => k === key);
+  if (left && left[1].updatedAt <= review.updatedAt) waiting.remove(classId, key);
 }
 
 export async function markBackedUp(id: string): Promise<void> {
