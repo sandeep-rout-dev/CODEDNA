@@ -105,6 +105,7 @@ test("a pair without a stored detail shows progress, then the detail", async () 
   window.location.hash = "#/class/c1/pair/1";
   render(<App />);
   expect(await screen.findByText(/Working out what matches/)).toBeVisible();
+  await waitFor(() => expect(explain).toHaveBeenCalled());
   await act(async () => finish(detail()));
   expect(screen.getByRole("heading", { name: "Why these two?" })).toBeVisible();
 });
