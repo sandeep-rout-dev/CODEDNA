@@ -1,0 +1,156 @@
+"""The functions the website calls: JSON in, JSON out.
+
+A class is analysed in steps, so that several browser workers can share the work:
+
+    prepare_slice (each worker, its share of the files)
+    load          (every worker, everyone's slices)
+    compare_range (each worker, ranges of pairs)
+    finish        (one worker, everyone's ranges)
+
+The byte strings passed between steps are pickles. They only ever travel between the
+workers of one run: nothing saved, opened or uploaded may be passed to `load` or `finish`.
+
+Students are called ⟦A⟧ and ⟦B⟧ in explanations. The page fills in the names, so a printed
+report can hide one without calling the engine again.
+"""
+
+import json
+import pickle
+from dataclasses import replace
+from datetime import UTC, datetime
+
+from . import __version__
+from .batch import Submission, choose_pairs, prepare_submission
+from .batch import finish as rank
+from .direction import estimate_direction
+from .explain import explain
+from .graph import groups
+from .parsing import detect_language
+from .similarity import NOTHING_COMMON, compare
+
+A, B = "⟦A⟧", "⟦B⟧"
+THRESHOLDS = [round(0.30 + 0.05 * i, 2) for i in range(14)]  # steps of the groups slider
+MAX_DETAILS = 200  # pairs explained in advance; the rest are explained when opened
+
+_class = {"prepared": [], "failed": {}, "profiles": {}, "files": {}, "chosen": [], "method": ""}
+
+
+def prepare_slice(request):
+    asked = json.loads(request)
+    starter = _starter(asked["starter"])
+    done = []  # (name, Prepared, Profile, files) or (name, reason)
+    for item in asked["submissions"]:
+        try:
+            prepared, profile = prepare_submission(_submission(item), starter)
+            done.append((item["name"], prepared, profile, _files(item, prepared)))
+        except ValueError as error:
+            done.append((item["name"], str(error)))
+    return pickle.dumps(done)
+
+
+def load(parts):
+    """Take in every worker's slice, in class order."""
+    done = [entry for part in parts for entry in pickle.loads(bytes(part))]
+    ready = [entry for entry in done if len(entry) == 4]
+    _class["failed"] = {entry[0]: entry[1] for entry in done if len(entry) == 2}
+    _class["prepared"] = [(name, prepared) for name, prepared, _, _ in ready]
+    _class["profiles"] = {name: profile for name, _, profile, _ in ready}
+    _class["files"] = {name: files for name, _, _, files in ready}
+    _class["method"], _class["chosen"] = choose_pairs(
+        [p for _, p in _class["prepared"]], NOTHING_COMMON
+    )
+    return json.dumps({"pairs": len(_class["chosen"]), "method": _class["method"]})
+
+
+def compare_range(start, end):
+    programs = [p for _, p in _class["prepared"]]
+    return pickle.dumps(
+        [compare(programs[i], programs[j], NOTHING_COMMON) for i, j in _class["chosen"][start:end]]
+    )
+
+
+def finish(chunks):
+    comparisons = [c for chunk in chunks for c in pickle.loads(bytes(chunk))]
+    result = rank(_class["prepared"], _class["failed"], _class["profiles"], _class["chosen"],
+                  comparisons, NOTHING_COMMON, _class["method"], 0.0)  # fmt: skip
+    to_review = result.to_review()
+    review = {(p.a, p.b) for p in to_review}
+    files, profiles = _class["files"], _class["profiles"]
+    percentile = {(p.a, p.b): result.percentile(p.comparison.score) for p in result.pairs}
+    return _json({
+        "engineVersion": __version__,
+        "analysed": [name for name, _ in _class["prepared"]],
+        "failed": result.failed,
+        "totalPairs": result.total_pairs,
+        "compared": result.compared,
+        "method": result.method,
+        "pairs": [{"a": p.a, "b": p.b, "score": p.comparison.score, "standout": p.standout,
+                   "percentile": percentile[p.a, p.b], "review": (p.a, p.b) in review}
+                  for p in result.pairs],
+        "groups": {f"{t:.2f}": groups(result, t) for t in THRESHOLDS},
+        "details": {
+            _json([p.a, p.b]): _detail(
+                profiles[p.a], profiles[p.b], p.comparison, percentile[p.a, p.b], p.standout,
+                files[p.a], files[p.b],
+            )
+            for p in to_review[:MAX_DETAILS]
+        },
+    })  # fmt: skip
+
+
+def explain_pair(request):
+    """The detail of one pair, worked out again from its two submissions."""
+    asked = json.loads(request)
+    starter = _starter(asked["starter"])
+    (one, a), (two, b) = (prepare_submission(_submission(asked[s]), starter) for s in "ab")
+    return _json(_detail(a, b, compare(one, two, NOTHING_COMMON), asked["percentile"],
+                         asked["standout"], _files(asked["a"], one), _files(asked["b"], two)))  # fmt: skip
+
+
+def _json(value):
+    """Compact, like JSON.stringify, so that pair keys are spelled the same on both sides."""
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _starter(files):
+    return [(f["text"], detect_language(f["path"])) for f in files if detect_language(f["path"])]
+
+
+def _submission(item):
+    files = {f["path"]: f["text"] for f in item["files"]}
+    known = {path: text for path, text in files.items() if detect_language(path)}
+    at = datetime.fromisoformat(item["submittedAt"]) if item["submittedAt"] else None
+    if at and at.tzinfo is None:
+        at = at.replace(tzinfo=UTC)
+    if len(known) == 1:
+        [(path, text)] = known.items()
+        return Submission(item["name"], text, detect_language(path), at)
+    return Submission(item["name"], files, None, at)
+
+
+def _files(item, prepared):
+    """Which lines of the joined program belong to which file."""
+    spans = prepared.program.files
+    if not spans:  # a single file
+        [file] = [f for f in item["files"] if detect_language(f["path"])]
+        spans = [(file["path"], 1, file["text"].count("\n") + 1)]
+    return [{"path": path, "first": first, "last": last} for path, first, last in spans]
+
+
+def _detail(a, b, comparison, percentile, standout, files_a, files_b):
+    a, b = replace(a, name=A), replace(b, name=B)
+    direction = estimate_direction(a, b, comparison)
+    # Only the submission times are facts; no benchmark supports the other hints.
+    direction = replace(
+        direction, evidence=[e for e in direction.evidence if e.name == "timestamps"]
+    )
+    found = explain(a, b, comparison, direction, percentile=percentile, standout=standout)
+    return {
+        "summary": found.summary,
+        "reasons": [{"code": r.code, "text": r.text, "a": r.a_lines, "b": r.b_lines}
+                    for r in found.reasons],
+        "regions": [{"a": r.a_lines, "b": r.b_lines, "size": r.size}
+                    for r in comparison.regions if r.kind == "sequence"],
+        "filesA": files_a,
+        "filesB": files_b,
+    }  # fmt: skip

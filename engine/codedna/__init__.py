@@ -6,6 +6,8 @@ from .parsing import SourceError, detect_language
 from .pipeline import Program, locate, normalise, normalise_many
 from .similarity import Comparison, Region, compare, prepare
 
+__version__ = "0.2.0"
+
 __all__ = [
     "BatchResult",
     "Comparison",

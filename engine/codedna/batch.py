@@ -91,44 +91,58 @@ def analyse_batch(
     half the class" can simply be one group of related submissions.
     """
     started = time.perf_counter()
-    templates = templates or {}
     prepared, failed, profiles = [], {}, {}
-    starter = [(src, lang) for lang, sources in templates.items() for src in sources]
+    starter = [(src, lang) for lang, sources in (templates or {}).items() for src in sources]
     for sub in submissions:
         try:
-            if isinstance(sub.source, dict):
-                program = normalise_many(sub.source, sub.language, starter, thorough)
-            else:
-                language = sub.language or detect_language(sub.name)
-                if language is None:
-                    failed[sub.name] = "Unknown file type"
-                    continue
-                program = normalise(sub.source, language, starter, thorough)
-        except (SourceError, ValueError) as error:
+            program, profiles[sub.name] = prepare_submission(sub, starter, thorough)
+        except ValueError as error:  # SourceError included
             failed[sub.name] = str(error)
             continue
-        prepared.append((sub.name, prepare(program)))
-        profiles[sub.name] = Profile(sub.name, program.language, sub.submitted_at,
-                                     prepared[-1][1])  # fmt: skip
+        prepared.append((sub.name, program))
 
-    common = _find_common(
-        [p for _, p in prepared], common_fraction, min_class_size
-    )
+    programs = [p for _, p in prepared]
+    common = _find_common(programs, common_fraction, min_class_size)
+    method, chosen = choose_pairs(programs, common, min_shared, max_full_pairs)
+    comparisons = _compare_all(programs, chosen, common, workers, parallel_from)
+    return finish(prepared, failed, profiles, chosen, comparisons, common, method,
+                  time.perf_counter() - started)  # fmt: skip
 
+
+def prepare_submission(sub, starter, thorough=False):
+    """(Prepared, Profile) for one submission; ValueError with a message safe to show if it
+    cannot be analysed. `starter` is a list of (source, language) pairs."""
+    try:
+        if isinstance(sub.source, dict):
+            program = normalise_many(sub.source, sub.language, starter, thorough)
+        else:
+            language = sub.language or detect_language(sub.name)
+            if language is None:
+                raise SourceError("Unknown file type")
+            program = normalise(sub.source, language, starter, thorough)
+        prepared = prepare(program)
+    except RecursionError:
+        raise SourceError("Code is too deeply nested to analyse") from None
+    return prepared, Profile(sub.name, program.language, sub.submitted_at, prepared)
+
+
+def choose_pairs(prepared, common, min_shared=DEFAULT_MIN_SHARED, max_full_pairs=MAX_FULL_PAIRS):
+    """(method, list of index pairs to compare). The same input always gives the same list."""
     n = len(prepared)
-    total = n * (n - 1) // 2
-    if total <= max_full_pairs:
-        method, chosen = "all pairs", list(combinations(range(n), 2))
-    else:
-        method, chosen = "fingerprint index", _candidates(prepared, common, min_shared)
+    if n * (n - 1) // 2 <= max_full_pairs:
+        return "all pairs", list(combinations(range(n), 2))
+    return "fingerprint index", _candidates(prepared, common, min_shared)
 
-    comparisons = _compare_all([p for _, p in prepared], chosen, common, workers, parallel_from)
+
+def finish(prepared, failed, profiles, chosen, comparisons, common, method, seconds):
+    """Rank the compared pairs. `prepared` holds (name, Prepared) in class order."""
+    n = len(prepared)
     pairs = [Pair(prepared[i][0], prepared[j][0], c) for (i, j), c in zip(chosen, comparisons)]
-    if len(prepared) >= MIN_STANDOUT_CLASS:
+    if n >= MIN_STANDOUT_CLASS:
         pairs = _with_standout(prepared, chosen, pairs)
     pairs.sort(key=lambda p: (-(p.standout or 0.0), -p.comparison.score, p.a, p.b))
     return BatchResult(
-        pairs, failed, total, len(pairs), common, time.perf_counter() - started, profiles, method
+        pairs, failed, n * (n - 1) // 2, len(pairs), common, seconds, profiles, method
     )
 
 
@@ -177,7 +191,7 @@ def _compare_all(programs, chosen, common, workers, parallel_from):
 def _candidates(prepared, common, min_shared):
     """Pairs sharing at least `min_shared` rare fingerprints, via an inverted index."""
     index = defaultdict(list)
-    for doc, (_, p) in enumerate(prepared):
+    for doc, p in enumerate(prepared):
         views = p.fingerprints | (p.expanded.fingerprints if p.expanded else frozenset())
         for h in views - common.kgrams:
             index[h].append(doc)
@@ -188,7 +202,7 @@ def _candidates(prepared, common, min_shared):
 
     def enough(i, j, count):
         # Short programs have few fingerprints, so they need fewer in common.
-        sizes = (len(prepared[i][1].fingerprints), len(prepared[j][1].fingerprints))
+        sizes = (len(prepared[i].fingerprints), len(prepared[j].fingerprints))
         return count >= min(min_shared, *sizes)
 
     return sorted(pair for pair, count in shared.items() if enough(*pair, count))

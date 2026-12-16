@@ -1,5 +1,6 @@
 """The copy graph: submissions as nodes, strong similarities as edges, rings as groups."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 
 from .direction import DECIDE, estimate_direction
@@ -44,6 +45,21 @@ class CopyGraph:
     threshold: float
 
 
+def groups(result, threshold):
+    """Names linked by pairs scoring at least `threshold`: the largest, then most similar,
+    group first."""
+    strong = [p for p in result.pairs if p.comparison.score >= threshold]
+    uf = UnionFind()
+    for p in strong:
+        uf.union(p.a, p.b)
+    scores = defaultdict(list)
+    for p in strong:
+        scores[uf.find(p.a)].append(p.comparison.score)
+    mean = {root: sum(found) / len(found) for root, found in scores.items()}
+    found = [sorted(g) for g in uf.groups()]
+    return sorted(found, key=lambda g: (-len(g), -mean[uf.find(g[0])], g))
+
+
 def build_graph(result, threshold=0.5):
     """Build the graph from an analyse_batch result; `threshold` is adjustable in the UI."""
     profiles = result.profiles
@@ -57,21 +73,11 @@ def build_graph(result, threshold=0.5):
         edges.append(GraphEdge(pair.a, pair.b, pair.comparison.score, percentile, pair.standout, direction,
                                pair.comparison))  # fmt: skip
 
-    uf = UnionFind(profiles)
-    for e in edges:
-        uf.union(e.a, e.b)
-    groups = [sorted(g) for g in uf.groups() if len(g) > 1]
-
-    rings = []
-    for members in groups:
+    built, ring_of = [], {}
+    for index, members in enumerate(groups(result, threshold)):
         inside = set(members)
         ring_edges = [e for e in edges if e.a in inside]
         mean = sum(e.score for e in ring_edges) / len(ring_edges)
-        rings.append((members, ring_edges, mean))
-    rings.sort(key=lambda r: (-len(r[0]), -r[2], r[0]))
-
-    built, ring_of = [], {}
-    for index, (members, ring_edges, mean) in enumerate(rings):
         tree = family_tree([(e.a, e.b, e.score) for e in ring_edges])
         source, probability = likely_source(tree, _log_odds(ring_edges))
         if probability < DECIDE:  # same bar as a single pair: no coin-flip "answers"
