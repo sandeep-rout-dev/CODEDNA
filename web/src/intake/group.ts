@@ -1,9 +1,12 @@
 /** Decide which files belong to which submission; the teacher can correct the result. */
 import type { SourceFile } from "../engine/types";
 import { isSource, languageOf } from "./languages";
-import type { ReadFile } from "./read";
+import { freeName, type ReadFile } from "./read";
 
-export type Draft = { name: string; files: SourceFile[]; languages: string[]; problem: string | null };
+/** `problem` means there is nothing to compare; `note` that something is missing. */
+export type Draft = {
+  name: string; files: SourceFile[]; languages: string[]; problem: string | null; note: string | null;
+};
 
 /** Each folder is one submission and so is each loose file, inside any folder that wraps
  *  everything. */
@@ -17,7 +20,7 @@ export function groupFiles(files: ReadFile[]): Draft[] {
     const path = parts.length > 1 ? parts.slice(1).join("/") : parts[0];
     const group = groups.get(parts[0]) ?? [];
     groups.set(parts[0], group);
-    group.push({ ...file, path: freePath(path, group) });
+    group.push({ ...file, path: freeName(path, { has: (p) => group.some((f) => f.path === p) }) });
   }
   return [...groups]
     .map(([name, group]) => draft(name, group))
@@ -25,19 +28,19 @@ export function groupFiles(files: ReadFile[]): Draft[] {
 }
 
 function draft(name: string, group: ReadFile[]): Draft {
-  const source = group.filter((f) => isSource(f.path));
-  const files = source.filter((f) => !f.unreadable).map(({ path, text }) => ({ path, text }));
+  const files = group.filter((f) => isSource(f.path) && !f.problem).map(({ path, text }) => ({ path, text }));
+  const isFolder = (f: ReadFile) => f.path === "" || f.path.endsWith("/");
+  const unread = group.filter((f) => f.problem && !isFolder(f));
+  const which = unread.slice(0, 3).map((f) => `${f.path} ${f.problem}`).join(", ") + (unread.length > 3 ? ", and more" : "");
+  const count = `${unread.length === 1 ? "1 file" : `${unread.length} files`} could not be read: ${which}`;
   let problem = null;
-  if (!source.length) problem = "No supported source files";
-  else if (!files.length) problem = "The files could not be read as text";
-  return { name, files, languages: [...new Set(files.map((f) => languageOf(f.path)))], problem };
-}
-
-function freePath(path: string, group: SourceFile[]) {
-  const taken = (p: string) => group.some((f) => f.path === p);
-  let free = path;
-  for (let n = 2; taken(free); n++) free = path.replace(/(\.[^./]+)?$/, ` (${n})$1`);
-  return free;
+  if (!files.length) {
+    if (unread.length) problem = unread.length === 1 ? which : count;
+    else if (!group.every(isFolder)) problem = "No supported source files";
+    else problem = group.some((f) => f.problem === "left out") ? "Only build or hidden files" : "The folder is empty";
+  }
+  const note = files.length && unread.length ? count : null;
+  return { name, files, languages: [...new Set(files.map((f) => languageOf(f.path)))], problem, note };
 }
 
 /** What is wrong with the names, by row. Two submissions must never be merged by name. */

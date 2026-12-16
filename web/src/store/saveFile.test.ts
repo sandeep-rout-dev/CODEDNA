@@ -24,6 +24,12 @@ test("a class that was never compared can be opened", () => {
   expect(fromFile(toFile({ ...exampleClass(), result: null }, {})).class.result).toBeNull();
 });
 
+test("why a submission was skipped is kept", () => {
+  const saved = exampleClass();
+  saved.submissions = saved.submissions.map((s) => (s.name === "dev" ? { ...s, problem: "w.zip is damaged" } : s));
+  expect(fromFile(toFile(saved, {})).class.submissions[3].problem).toBe("w.zip is damaged");
+});
+
 test("unknown fields are dropped", () => {
   const opened = fromFile(edited((c) => { c.extra = 1; c.class.extra = 1; c.class.submissions[0].extra = 1; }));
   expect(JSON.stringify(opened)).not.toContain("extra");

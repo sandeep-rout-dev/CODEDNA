@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Broken } from "./components/Broken";
 import { Benchmarks } from "./pages/Benchmarks";
 import { Home } from "./pages/Home";
 import { NewClass } from "./pages/NewClass";
@@ -50,7 +51,7 @@ export function App() {
           <a href="#/benchmarks">Benchmarks</a>
         </nav>
       </header>
-      <main id="content" ref={main} tabIndex={-1}>{page(route)}</main>
+      <main id="content" ref={main} tabIndex={-1}><Broken route={route}>{page(route)}</Broken></main>
       <footer className="site">
         <p>Scores are a reason to look, not a finding. A person decides.</p>
         <p><a href="/vendor/third-party.txt">Software used</a></p>

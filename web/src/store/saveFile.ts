@@ -79,6 +79,7 @@ const record = <T>(v: unknown, read: (v: any) => T): Record<string, T> => {
 const readFile = (v: any): SourceFile => ({ path: text(v.path), text: text(v.text) });
 const readSubmission = (v: any): Submission => ({
   name: text(v.name), files: list(v.files, readFile), submittedAt: maybe(v.submittedAt, time),
+  ...(v.problem !== undefined && { problem: text(v.problem) }),
 });
 const readLines = (v: unknown): Lines => {
   const [first, last, ...more] = list(v, number);

@@ -32,9 +32,9 @@ test("text in common encodings is readable, and binary files are not text", () =
 test("a zip's files are read, without system and build files", async () => {
   const found = await readUpload([file("lab.zip", zip({
     "asha/a.py": "x = 1", "asha/.DS_Store": "x", "__MACOSX/asha/._a.py": "x",
-    "asha/node_modules/lib/x.js": "x", "asha/build/Out.java": "x", "asha/notes.pdf": "x",
+    "asha/node_modules/lib/x.js": "x", "asha/build/Out.java": "x", "asha/notes.pdf": "x", "dev/a.py": "x",
   }))]);
-  expect(found.map((f) => f.path)).toEqual(["asha/a.py", "asha/notes.pdf"]);
+  expect(found.map((f) => f.path)).toEqual(["asha/a.py", "asha/notes.pdf", "dev/a.py"]);
   expect(found[0].text).toBe("x = 1");
 });
 
@@ -76,18 +76,18 @@ test("a chosen folder keeps its paths", async () => {
 test("too much data or too many files is refused", async () => {
   const bomb = file("b.zip", zip({ "a.py": new Uint8Array(3_000_000).fill(97) }));
   expect(bomb.size).toBeLessThan(10_000);
-  await expect(readUpload([bomb], { bytes: 1_000_000, files: 10 })).rejects.toThrow(/larger than 1 MB/);
+  await expect(readUpload([bomb], { limits: { bytes: 1_000_000, files: 10 } })).rejects.toThrow(/larger than 1 MB/);
   const many = file("m.zip", zip({ "a.py": "x", "b.py": "x", "c.py": "x" }));
-  await expect(readUpload([many], { bytes: 1e6, files: 2 })).rejects.toThrow(/more than 2 files/);
+  await expect(readUpload([many], { limits: { bytes: 1e6, files: 2 } })).rejects.toThrow(/more than 2 files/);
   const nested = file("n.zip", zip({ "asha/w.zip": zip({ "a.py": new Uint8Array(3_000_000).fill(97) }) }));
-  await expect(readUpload([nested], { bytes: 1_000_000, files: 10 })).rejects.toThrow(IntakeError);
+  await expect(readUpload([nested], { limits: { bytes: 1_000_000, files: 10 } })).rejects.toThrow(IntakeError);
 });
 
 test("a size that lies does not get around the limit", async () => {
   const bytes = zip({ "a.py": new Uint8Array(3_000_000).fill(97) });
   for (let i = 0; i < bytes.length - 4; i++)
     if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 1) bytes.set([5, 0, 0, 0], i + 24);
-  await expect(readUpload([file("a.zip", bytes)], { bytes: 1_000_000, files: 10 })).rejects.toThrow(/larger/);
+  await expect(readUpload([file("a.zip", bytes)], { limits: { bytes: 1_000_000, files: 10 } })).rejects.toThrow(/larger/);
 });
 
 test("damaged and password-protected zips give a plain message", async () => {
@@ -99,13 +99,59 @@ test("damaged and password-protected zips give a plain message", async () => {
   await expect(readUpload([file("a.zip", locked)])).rejects.toThrow(/a\.zip is password-protected/);
 });
 
-test("one student's damaged zip does not stop the class", async () => {
-  expect(await paths(file("lab.zip", zip({ "asha/w.zip": "not a zip", "dev/a.py": "x" })))).toEqual([
-    "asha/w.zip", "dev/a.py",
+const locked = (bytes: Uint8Array) => {
+  const copy = bytes.slice();
+  for (let i = 0; i < copy.length - 4; i++)
+    if (copy[i] === 0x50 && copy[i + 1] === 0x4b && copy[i + 2] === 1) copy[i + 8] |= 1;
+  return copy;
+};
+const rows = async (...files: File[]) =>
+  Object.fromEntries((await readUpload(files)).map((f) => [f.path, f.problem ?? "ok"]));
+
+test("one student's damaged or locked zip does not stop the class, and says what is wrong", async () => {
+  const bad = { "asha/w.zip": "not a zip", "bilal.zip": locked(zip({ "a.py": "x" })), "dev/a.py": "x" };
+  const want = { "asha/w.zip": "is damaged", "bilal.zip": "is password-protected", "dev/a.py": "ok" };
+  expect(await rows(file("lab.zip", zip(bad)))).toEqual(want);
+});
+
+test("a bad zip among several uploads does not stop the others", async () => {
+  expect(await rows(
+    file("asha.zip", "not a zip"), file("bilal.zip", locked(zip({ "a.py": "x" }))), file("dev.zip", zip({ "a.py": "x" })),
+  )).toEqual({ "asha.zip": "is damaged", "bilal.zip": "is password-protected", "dev/a.py": "ok" });
+});
+
+test("a damaged file inside a zip is named and the rest is read", async () => {
+  const bytes = zip({ "asha/a.py": "x = 1\n".repeat(90), "dev/a.py": "x" });
+  bytes[30 + "asha/a.py".length] = 0xff; // the start of the first file's compressed data
+  expect(await rows(file("lab.zip", bytes))).toEqual({ "asha/a.py": "is damaged", "dev/a.py": "ok" });
+});
+
+test("a student whose files are all left out, or whose folder is empty, is still listed", async () => {
+  expect(await rows(file("lab.zip", zip({
+    "lab/": "", "lab/.DS_Store": "x", "lab/asha/build/Out.java": "x", "lab/bilal/": "", "lab/chitra/.git/config": "x",
+    "lab/dev/a.py": "x", "lab/dev/empty/": "", "__MACOSX/lab/._dev": "x",
+  })))).toEqual({
+    "lab/asha/": "left out", "lab/bilal/": "empty", "lab/chitra/": "left out", "lab/dev/a.py": "ok", "lab/dev/empty/": "empty",
+  });
+});
+
+test("a student named like a build folder is read", async () => {
+  expect(await rows(file("lab.zip", zip({
+    "lab/bin/a.py": "x", "lab/bin/bin/b.py": "x", "lab/target.zip": zip({ "a.py": "x" }), "lab/dev/a.py": "x",
+  })))).toEqual({ "lab/bin/a.py": "ok", "lab/target/a.py": "ok", "lab/dev/a.py": "ok" });
+});
+
+test("submissions with the same name from different places stay apart", async () => {
+  expect(await paths(file("main.py", "x"), file("main.py", "y"), file("asha.zip", zip({ "a.py": "x" })),
+                     file("asha.zip", zip({ "a.py": "y" })))).toEqual([
+    "main.py", "main (2).py", "asha/a.py", "asha (2)/a.py",
+  ]);
+  expect(await paths(file("lab.zip", zip({ "asha.zip": zip({ "a.py": "x" }), "asha/b.py": "x" })))).toEqual([
+    "asha (2)/a.py", "asha/b.py",
   ]);
 });
 
-test("an unreadable source file is marked", async () => {
+test("a source file that is not text is marked", async () => {
   const [found] = await readUpload([file("a.py", new Uint8Array([1, 0, 2]))]);
-  expect(found).toEqual({ path: "a.py", text: "", unreadable: true });
+  expect(found).toEqual({ path: "a.py", text: "", problem: "is not text" });
 });

@@ -2,7 +2,13 @@
 
 export type SourceFile = { path: string; text: string };
 
-export type Submission = { name: string; files: SourceFile[]; submittedAt: string | null };
+export type Submission = {
+  name: string;
+  files: SourceFile[];
+  submittedAt: string | null;
+  /** Why there is nothing to compare, if the files could not be read. */
+  problem?: string;
+};
 
 /** 1-based, inclusive. */
 export type Lines = [first: number, last: number];

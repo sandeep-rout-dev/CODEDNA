@@ -74,7 +74,8 @@ async function compareAll(
 ): Promise<ClassResult> {
   const workers = Array.from({ length: pool.size }, (_, i) => i);
 
-  const crashed: Record<string, string> = {};
+  const skipped = new Map(submissions.flatMap((s) => (s.problem ? [[s.name, s.problem] as const] : [])));
+  let crashes = 0;
   const perSlice = careful ? 1 : Math.max(1, Math.ceil(submissions.length / (pool.size * 4)));
   const read = await share(workers, submissions.length, perSlice,
     async (worker, from, to) => {
@@ -82,8 +83,8 @@ async function compareAll(
       try {
         return await pool.call<Uint8Array>(worker, "prepare_slice", [request]);
       } catch (error) {
-        if (!careful || Object.keys(crashed).length >= MAX_SKIPPED) throw error;
-        crashed[submissions[from].name] = "This submission could not be analysed";
+        if (!careful || ++crashes > MAX_SKIPPED) throw error;
+        skipped.set(submissions[from].name, "This submission could not be analysed");
         await pool.restart(worker);
         return null;
       }
@@ -99,7 +100,7 @@ async function compareAll(
     (worker, from, to) => pool.call<Uint8Array>(worker, "compare_range", [from, to]),
     (done) => onProgress({ stage: "comparing", done, total: pairs }));
   const result: ClassResult = JSON.parse(await pool.call<string>(0, "finish", [ranges]));
-  return Object.keys(crashed).length ? { ...result, failed: { ...result.failed, ...crashed } } : result;
+  return skipped.size ? { ...result, failed: { ...result.failed, ...Object.fromEntries(skipped) } } : result;
 }
 
 /** Split 0..total into pieces; each worker takes the next piece when it is free. */

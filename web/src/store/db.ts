@@ -170,7 +170,7 @@ export async function getReviews(classId: string): Promise<Record<string, Review
   const reviews = Object.fromEntries(rows.map((r) => [r.key, r.review]));
   for (const key of waiting.keys(classId)) {
     const change = waiting.get(classId, key)!;
-    const late = reviews[key] && reviews[key].updatedAt >= change.updatedAt;
+    const late = reviews[key] && reviews[key].updatedAt > change.updatedAt;
     if (late && !change.was) {
       waiting.remove(classId, key);
       continue;

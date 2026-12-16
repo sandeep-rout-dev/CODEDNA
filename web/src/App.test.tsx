@@ -101,6 +101,13 @@ test("one submission is not enough", async () => {
   expect(screen.getByText("Add at least two submissions with code.")).toBeVisible();
 });
 
+test("a dropped zip names the class without its ending", async () => {
+  await open("#/new");
+  const dropped = Object.defineProperty(zip("asha/a.py", "bilal/b.py"), "webkitRelativePath", { value: "Lab 4.zip" });
+  await add(dropped);
+  expect(await screen.findByLabelText("Class name")).toHaveValue("Lab 4");
+});
+
 test("a bad zip gives its message", async () => {
   await open("#/new");
   await add(new File(["nope"], "lab.zip"));
@@ -115,6 +122,19 @@ test("submission times are matched to names", async () => {
                     new File(["name,time\nasha,2026-03-01 09:00\nzoya,2026-03-01 09:00"], "t.csv"));
   expect(await screen.findByText('Line 3: no submission is named "zoya".')).toBeVisible();
   expect(screen.getByText("1 of 2 submissions have a time.")).toBeVisible();
+});
+
+test("files that could not be read are named, and the reason is kept with the results", async () => {
+  await open("#/new");
+  await add(new File([zipSync({
+    "asha/a.py": strToU8("x"), "asha/b.py": new Uint8Array([1, 0]), "bilal.zip": strToU8("no"), "dev/a.py": strToU8("x"),
+  }) as BlobPart], "lab.zip"));
+  expect(await screen.findByText("1 file could not be read: b.py is not text")).toBeVisible();
+  expect(screen.getByText("bilal.zip is damaged")).toBeVisible();
+  expect(compare()).toHaveTextContent("Compare 2 submissions");
+  await user.click(compare());
+  await screen.findByRole("tab", { name: /To review/ });
+  expect(analyse.mock.calls[0][0].map((s) => s.problem)).toEqual([undefined, "bilal.zip is damaged", undefined]);
 });
 
 test("a very large class is warned about", async () => {
@@ -230,4 +250,14 @@ test("Delete class asks first", async () => {
 test("an unknown class or page says so", async () => {
   await open("#/class/nope");
   expect(await screen.findByText(/isn't saved in this browser/)).toBeVisible();
+});
+
+test("a page that breaks says so instead of going blank, and other pages still open", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  await putClass({ ...exampleClass(), result: { ...result, pairs: null } as never });
+  await open("#/class/c1");
+  expect(await screen.findByRole("heading", { name: "This page stopped working" })).toBeVisible();
+  act(() => void (window.location.hash = "#/benchmarks"));
+  await waitFor(() => expect(screen.queryByText("This page stopped working")).toBeNull());
+  vi.mocked(console.error).mockRestore();
 });

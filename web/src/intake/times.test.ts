@@ -29,3 +29,16 @@ test("unclear dates, impossible dates and unknown names are reported", () => {
     'Line 5: "" is not clear. Write times like 2026-04-03 10:00.',
   ]);
 });
+
+test("an impossible month or time zone is reported, never thrown", () => {
+  const { times, problems } = readTimes("asha,2026-00-10 10:00\nBilal Khan,2026-03-01 10:00+9999", names);
+  expect(times).toEqual({});
+  expect(problems).toHaveLength(2);
+  expect(readTimes("asha,2026-03-01 10:00+0530", names).times.asha).toBe("2026-03-01T04:30:00.000Z");
+});
+
+test("a name that JavaScript gives a meaning to is only a name", () => {
+  const { times } = readTimes("asha,2026-03-01T09:05:00Z\n__proto__,2026-03-01T09:05:00Z", ["asha", "constructor", "__proto__"]);
+  expect(times.constructor).toBeUndefined();
+  expect(Object.keys(times)).toEqual(["asha", "__proto__"]);
+});

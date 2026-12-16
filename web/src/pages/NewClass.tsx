@@ -45,12 +45,12 @@ export function NewClass() {
     const found = groupFiles(await readUpload(files));
     if (!found.length) throw new IntakeError("No files were found here.");
     setDrafts(found);
-    const folder = files[0].webkitRelativePath?.split("/")[0];
-    if (!title) setTitle(folder || (files.length === 1 ? files[0].name.replace(/\.[^.]+$/, "") : ""));
+    const [folder, inside] = (files[0].webkitRelativePath ?? "").split("/");
+    if (!title) setTitle(inside ? folder : files.length === 1 ? files[0].name.replace(/\.[^.]+$/, "") : "");
   }
 
   const addStarter = (files: File[]) => attempt(async () => {
-    const found = (await readUpload(files)).filter((f) => isSource(f.path) && !f.unreadable);
+    const found = (await readUpload(files, { starter: true })).filter((f) => isSource(f.path) && !f.problem);
     setStarter(found.map(({ path, text }) => ({ path, text })));
     if (files.length && !found.length) throw new IntakeError("The starter code has no supported source files.");
   });
@@ -64,7 +64,7 @@ export function NewClass() {
     const id = crypto.randomUUID();
     const submissions = drafts!.map((d) => {
       const name = d.name.trim();
-      return { name, files: d.files, submittedAt: times.times[name] ?? null };
+      return { name, files: d.files, submittedAt: times.times[name] ?? null, ...(d.problem && { problem: d.problem }) };
     });
     await putClass({ id, title: title.trim() || "Untitled class", createdAt: now, submissions, starter,
                      result: null, comparedAt: null, changedAt: now, backedUpAt: null });
@@ -157,7 +157,10 @@ export function NewClass() {
                       {wrong[i] && <span className="warn">{wrong[i]}</span>}
                     </td>
                     <td>{d.files.length}</td>
-                    <td>{d.problem ? <span className="warn">{d.problem}</span> : d.languages.join(", ")}</td>
+                    <td>
+                      {d.problem ? <span className="warn">{d.problem}</span> : d.languages.join(", ")}
+                      {d.note && <span className="warn">{d.note}</span>}
+                    </td>
                     <td><button type="button" aria-label={`Remove ${d.name}`} onClick={() => edit(i, () => [])}>Remove</button></td>
                   </tr>
                 ))}

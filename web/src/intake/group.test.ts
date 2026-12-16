@@ -23,9 +23,28 @@ test("languages are listed, other files are dropped, and problems are named", ()
     ["esha", [], "No supported source files", 0],
     ["farid", ["Java"], null, 1],
   ]);
-  const [bad] = groupFiles([{ path: "z/a.py", text: "", unreadable: true }, { path: "y/a.py", text: "x" }])
-    .filter((d) => d.name === "z");
-  expect(bad.problem).toBe("The files could not be read as text");
+});
+
+test("a submission with nothing to compare says why, and unread files are counted", () => {
+  const drafts = groupFiles([
+    { path: "lab/a/x.py", text: "", problem: "is not text" },
+    { path: "lab/b/w.zip", text: "", problem: "is password-protected" },
+    { path: "lab/c.zip", text: "", problem: "is damaged" },
+    { path: "lab/d/", text: "", problem: "left out" },
+    { path: "lab/e/", text: "", problem: "empty" },
+    { path: "lab/f/x.py", text: "x" }, { path: "lab/f/y.py", text: "", problem: "is damaged" },
+    { path: "lab/f/old/", text: "", problem: "left out" },
+    { path: "lab/g/x.py", text: "", problem: "is not text" }, { path: "lab/g/y.py", text: "", problem: "is damaged" },
+  ]);
+  expect(drafts.map((d) => [d.name, d.problem, d.note])).toEqual([
+    ["a", "x.py is not text", null],
+    ["b", "w.zip is password-protected", null],
+    ["c.zip", "c.zip is damaged", null],
+    ["d", "Only build or hidden files", null],
+    ["e", "The folder is empty", null],
+    ["f", null, "1 file could not be read: y.py is damaged"],
+    ["g", "2 files could not be read: x.py is not text, y.py is damaged", null],
+  ]);
 });
 
 test("names are in natural order", () => {

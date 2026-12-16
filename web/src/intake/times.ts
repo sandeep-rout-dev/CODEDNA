@@ -1,7 +1,7 @@
 /** Read "name, time" rows. Dates inside zips are unreliable, so this is the only source. */
 
 export function readTimes(csv: string, names: string[]) {
-  const times: Record<string, string> = {};
+  const times: Record<string, string> = Object.create(null); // a name may be "constructor"
   const problems: string[] = [];
   const known = new Map(names.map((n) => [n.trim().toLowerCase(), n]));
   csv.replace(/^﻿/, "").split(/\r\n|\n|\r/).forEach((line, i) => {
@@ -29,10 +29,15 @@ function cells(line: string) {
 
 /** Year first only: 03/04/2026 means different days in different countries. */
 function readTime(text: string): string | null {
-  const match = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?(Z|[+-]\d\d:?\d\d)?$/.exec(text);
+  const match = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d)(?:\.\d+)?)?(?:(Z)|([+-]\d\d):?(\d\d))?$/.exec(text);
   if (!match) return null;
   const [year, month, day, hour, minute, second] = match.slice(1, 7).map((x) => Number(x ?? 0));
   const local = new Date(year, month - 1, day, hour, minute, second);
-  if (month > 12 || local.getDate() !== day || hour > 23 || minute > 59 || second > 59) return null;
-  return (match[7] ? new Date(text.replace(" ", "T")) : local).toISOString();
+  if (month < 1 || month > 12 || new Date(year, month - 1, day).getDate() !== day) return null;
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  const [utc, zoneHours, zoneMinutes] = match.slice(7);
+  if (!utc && !zoneHours) return local.toISOString();
+  const ahead = zoneHours ? Number(zoneHours) * 60 + Number(`${zoneHours[0]}${zoneMinutes}`) : 0;
+  if (Math.abs(ahead) > 14 * 60) return null;
+  return new Date(Date.UTC(year, month - 1, day, hour, minute, second) - ahead * 60_000).toISOString();
 }
