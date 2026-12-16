@@ -1,25 +1,17 @@
 """Thin wrapper around tree-sitter: language detection, limits and parsing."""
 
-from functools import cache
+import sys
 from pathlib import PurePath
 
-import tree_sitter_c
-import tree_sitter_cpp
-import tree_sitter_java
-import tree_sitter_javascript
-import tree_sitter_python
-from tree_sitter import Language, Parser
+if sys.platform == "emscripten":  # inside a web browser
+    from .browser_parser import parse_tree
+else:
+    from .native_parser import parse_tree
 
 MAX_BYTES = 1_000_000
 MAX_DEPTH = 500
 
-GRAMMARS = {
-    "c": tree_sitter_c,
-    "cpp": tree_sitter_cpp,
-    "java": tree_sitter_java,
-    "javascript": tree_sitter_javascript,
-    "python": tree_sitter_python,
-}
+LANGUAGES = ("c", "cpp", "java", "javascript", "python")
 
 EXTENSIONS = {
     "c": "c", "h": "cpp", "cc": "cpp", "cpp": "cpp", "cxx": "cpp", "hh": "cpp", "hpp": "cpp",
@@ -36,19 +28,14 @@ def detect_language(filename):
     return EXTENSIONS.get(PurePath(filename).suffix.lower().lstrip("."))
 
 
-@cache
-def _language(name):
-    return Language(GRAMMARS[name].language())
-
-
 def parse(source, language):
     """Return the tree-sitter tree, or raise SourceError."""
-    if language not in GRAMMARS:
+    if language not in LANGUAGES:
         raise SourceError(f"Unsupported language: {language}")
     data = source.encode("utf8", "replace")
     if len(data) > MAX_BYTES:
         raise SourceError(f"File is too large (limit {MAX_BYTES:,} bytes)")
-    tree = Parser(_language(language)).parse(data)
+    tree = parse_tree(data, language)
     _check_depth(tree)
     return tree
 
