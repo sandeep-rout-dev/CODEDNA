@@ -310,6 +310,64 @@ This works across languages: a Python and a C++ submission with the same bug are
 - The local runner doesn't limit memory (except Java's heap); it is for trusted code only.
 - Floating-point answers must match exactly; a tolerance option is future work.
 
+## Phase 5: The website
+
+### What we built and why
+A teacher drops in a zip and gets a ranked list, both programs side by side, reasons, notes and a report. Everything runs in the browser, so no student code is uploaded and there is no student data for us to protect.
+
+| Part | Job |
+|---|---|
+| `engine/codedna/browser_parser.py` | Rebuilds a syntax tree from flat arrays of numbers, so the engine works without the native parser |
+| `engine/codedna/web.py` | Splits the analysis into steps that several workers can share; JSON in, JSON out |
+| `web/src/engine/` | Runs Python in a pool of browser workers |
+| `web/src/intake/` | Reads zips and folders, and decides who wrote what |
+| `web/src/store/` | Saves classes in the browser and in backup files |
+
+### Key ideas, simply
+- **WebAssembly:** a format that lets a browser run programs written in other languages at close to normal speed. Pyodide is the Python interpreter compiled to it.
+- **Web worker:** a separate thread for a page. Workers share no memory, so data is copied between them. Each one loads its own Python.
+- **Content-Security-Policy:** a header that tells the browser which addresses a page may contact. Ours allows only the site itself, so a mistake in our code can't send student work elsewhere.
+- **Parity test:** the same class is analysed by the normal engine and in a browser, and every number must match.
+
+### Worked example: flat arrays instead of objects
+`x = 1` has a tree of about five nodes. Passing five objects from JavaScript to Python means five slow crossings, and a real file has thousands of nodes. Instead each node becomes ten numbers (type, start, end, ..., depth), and one array crosses once. Python rebuilds the tree from the depths: a node's parent is the last node seen with a smaller depth, which a stack gives in O(1).
+
+JavaScript counts `😀` as 2 units and UTF-8 stores it in 4 bytes, so positions are converted on the way.
+
+### Complexity
+*n* = submissions, *P* = pairs, *w* = workers, *m* = syntax nodes.
+
+| Step | Time | Why |
+|---|---|---|
+| Pass one tree to Python | O(m) | One array, one stack |
+| Compare a class | O(P / w) comparisons each | Workers take the next range of pairs when they are free |
+| Copy the class to every worker | O(n · w) | Workers share no memory |
+| Groups for all 14 slider steps | O(14 · P) | Union-find per step, worked out once so that moving the slider is instant |
+
+### Five interview questions
+
+**1. Why not a normal server?** We would hold students' names and code, and need accounts, encryption, deletion and breach plans. In the browser there is nothing to steal from us. The price is a slower first load and work that stays on one computer.
+
+**2. How do you know the browser gives the right scores?** One test compares the complete result for 40 programs in five languages, in Chromium and Firefox. The 200-student class was also checked pair by pair: 19,900 of 19,900 equal.
+
+**3. A backup file may come from a stranger. What could go wrong?** If it held Python pickles, opening it could run code. It holds JSON, and each field is checked and copied.
+
+**4. A teacher types a note and closes the tab at once. Is it lost?** It was, until a test caught it: database writes are cancelled when a page closes. Now the note goes to immediate storage first and is moved to the database afterwards, or at the next visit.
+
+**5. Why do workers take small ranges instead of an equal share each?** Pairs differ in cost. With equal shares, everyone waits for the unluckiest worker. Small ranges even that out.
+
+### Trade-offs rejected
+- **Accounts and a server:** useful for sharing, but it makes us responsible for student data.
+- **Rewriting the engine in JavaScript:** two engines would drift apart.
+- **Building our own WebAssembly parsers for Python:** the official JavaScript ones already exist.
+- **Predicting who copied whom in the groups view:** no benchmark supports it.
+
+### Known limits
+- Safari and slower laptops were not tested.
+- Clearing browser data deletes saved classes, so the site asks teachers to keep a backup file.
+- In large classes the review list is long (6,687 pairs among 402 students). It is ranked, so the top matters most.
+- Hiding a name in a report doesn't hide names written inside the code.
+
 ## Phase 6: Benchmarks
 
 ### What we did and why

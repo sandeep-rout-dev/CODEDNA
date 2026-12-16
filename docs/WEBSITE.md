@@ -1,6 +1,6 @@
 # CodeDNA website: design (Phase 5)
 
-**Status:** approved on 2026-12-16, including the items marked *(proposed)*.
+**Status:** approved on 2026-12-16, including the items marked *(proposed)*. Built; not published yet.
 
 ## Why
 
@@ -60,6 +60,8 @@ A throwaway test ran the unchanged engine in a Chromium browser, with a small ad
 |---|---|---|
 | Chromium | 2.1 s | 3.8 s |
 | Firefox | 3.1 s | 5.6 s |
+
+The whole site was also tried with 402 real Java, C and C++ submissions: 41 s in Chromium and 66 s in Firefox, loading included.
 
 All 19,900 pairs had the same score and rank as the normal engine. The browser's processes used about 1.6 GB at most. The first test above was slower because the laptop was running at reduced speed, so expect anything between the two.
 
@@ -146,6 +148,7 @@ The main tables from `BENCHMARKS.md` with their limits, including that about hal
 - Classes, results, marks and notes are saved automatically in the browser's storage (IndexedDB).
 - **Save to file** writes everything to one `.codedna` file; **Open file** restores it. The file holds student code, and the page says so.
 - The site asks the browser to keep the data permanently. If the browser refuses, or the class has changed since its last backup, the page shows a reminder.
+- Marks and notes are first written to the browser's immediate storage, so closing the tab right after typing loses nothing.
 - **Delete class** asks for confirmation and removes everything in that browser.
 - Anyone using the same browser profile can open saved classes. The page warns about shared computers.
 - Saved classes record the engine version. An old class keeps its results until the teacher chooses to compare again.

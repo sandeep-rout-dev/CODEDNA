@@ -40,3 +40,9 @@
 | 36 | Classes of 5 or more are ranked by standout, and the review list needs score and standout of at least 0.30 | Held-out false flags fell from 42% to 9%, at the cost of missing about half of the copies | Done |
 | 37 | Function assignments cover all five languages; types come from the student's signature. Replaces decision 31 | The teacher only supplies arguments and expected results | Done |
 | 38 | IR-Plag cases 2, 4 and 6 are held out from all engine choices | A fair check for tiny tasks | Done |
+| 39 | The website does everything in the browser: no accounts, no server | Student code never leaves the teacher's computer, and there is no student data to protect | Done |
+| 40 | The Code Tester waits for the website's second release | It covers only Python in a browser and needs its own pages; teachers get a complete tool sooner | Approved |
+| 41 | Scoring, ranking, groups and reasons stay in Python; the browser gets syntax trees from web-tree-sitter | One source of truth. A test compares the browser's whole result with the normal engine's | Done |
+| 42 | Saved classes and backup files hold plain data, never Python objects | Opening someone else's file must not be able to run code | Done |
+| 43 | The website shows submission times but no estimated source of a group, nor the hint about no-effect code | Follows decision 22; no benchmark supports either | Done |
+| 44 | The sample class keeps one honest pair that is listed for review | It shows why a person has to judge | Done |

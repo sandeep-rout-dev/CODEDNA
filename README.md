@@ -2,14 +2,14 @@
 
 **Cross-language code-similarity engine.** CodeDNA reduces a program to its language-neutral *DNA* — its structure, stripped of names, formatting and boilerplate — and compares two submissions by that, so it can find similar submissions even across different programming languages, and explain what matches.
 
-> **Status:** the engine is built, tested and benchmarked; the website is next. Scores are evidence for a person to review, not a verdict. Very short programs often look alike by chance: see [the benchmarks](docs/BENCHMARKS.md), including what doesn't work.
+> **Status:** the engine and the website are built and tested; the website is not published yet. Scores are evidence for a person to review, not a verdict. Very short programs often look alike by chance: see [the benchmarks](docs/BENCHMARKS.md), including what doesn't work.
 
 ## Why another similarity tool
 
 Tools like MOSS, JPlag and Dolos already do fingerprint- and token-based matching well. CodeDNA focuses on three things they do only partly:
 
 - **Cross-language copying** — the same algorithm compares Python against Java against C, because everything is lowered to one neutral representation first.
-- **Shared mistakes** — two programs giving the same rare *wrong* answer, found by running them on the same inputs.
+- **Shared mistakes** — two programs giving the same rare *wrong* answer, found by running them on the same inputs (in the Python package; not on the website yet).
 - **Evidence, not accusations** — explanations are rule-based and checked against a list of banned verdict words. CodeDNA shows *what* matches and *how rare* it is; the human decides.
 
 ## How it works
@@ -39,6 +39,18 @@ The score blends **0.50 reorder-proof structure + 0.35 fingerprints + 0.15 in-or
 | Java/C++ copies vs same-task solutions, tiny programs | **0.735** | 0.500 | 0.500 |
 
 JPlag and Dolos are built for one language at a time. Method, confidence intervals and limits: [BENCHMARKS.md](docs/BENCHMARKS.md).
+
+## Website
+
+A teacher drops in a zip and gets a ranked review list, both programs side by side with the reasons, groups of linked submissions, notes, and a printable report. The engine runs inside the browser, so **student code never leaves the teacher's computer**: 200 Java submissions take about 4 to 20 seconds. It opens with a sample class.
+
+```bash
+cd web
+npm install
+npm run build && npm run serve       # then open http://127.0.0.1:4817
+```
+
+More in [`web/README.md`](web/README.md) and [`docs/WEBSITE.md`](docs/WEBSITE.md).
 
 ## Languages
 
@@ -95,8 +107,9 @@ cd engine
 ```
 engine/codedna/     the engine (parsing, lowering, similarity, direction, rings, explain)
 engine/tests/       unit and property-based tests
+web/                the website
 bench/              benchmark against JPlag and Dolos
-docs/               RESEARCH · BENCHMARKS · DECISIONS · SECURITY · LEARN (.md)
+docs/               RESEARCH · BENCHMARKS · DECISIONS · SECURITY · WEBSITE · LEARN (.md)
 ```
 
 ## Design notes

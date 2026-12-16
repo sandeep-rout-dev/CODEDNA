@@ -21,11 +21,27 @@ The Code Tester runs code that strangers upload. This page explains how that is 
 
 | Runner | Used for | Isolation |
 |---|---|---|
-| In the visitor's browser (Pyodide, Phase 5) | Python on the public website | The browser's WebAssembly sandbox; the code never reaches our server |
+| In the visitor's browser (Pyodide) | Planned for the website's second release, Python only | The browser's WebAssembly sandbox; the code never reaches our server |
 | `DockerRunner` | C, C++, Java and JavaScript (and Python) on a machine the teacher controls | Throw-away locked-down container |
 | `SubprocessRunner` | Our own test programs only | **None beyond limits.** It refuses to run unless the caller passes `trusted=True` |
 
 The public server never runs uploaded code (decision 5).
+
+## The website
+
+The website never runs submitted code. It reads it, inside the visitor's browser.
+
+| Threat | Control |
+|---|---|
+| Student code or names leave the computer | There is no server to send them to, and the Content-Security-Policy blocks every other address, for the page and its workers. A test puts markers in names, files, code and notes and checks every request |
+| Submitted code or names act as part of the page | Shown as text only. The policy also blocks inline scripts |
+| A hostile zip | Unpacked size is counted as it unpacks, not read from the zip: 200 MB and 20,000 files at most. Paths are cleaned. The analysis has its own limits (T10) |
+| A hostile backup file | Plain data only. Every field is checked and copied, unknown fields are dropped, and nothing in it is ever unpickled |
+| Someone else uses the same browser | Not prevented: saved classes are open to anyone using that browser profile. The site says so and offers Delete |
+
+The engine's steps pass pickles between workers of the same run. `codedna.web` must never be given bytes from a file or a saved class.
+
+The policy needs `'wasm-unsafe-eval'` for Python and the parsers. Ordinary `eval` stays blocked.
 
 ## Controls in `DockerRunner`
 
