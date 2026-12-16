@@ -9,6 +9,7 @@ export type SavedClass = {
   submissions: Submission[];
   starter: SourceFile[];
   result: ClassResult | null;
+  comparedAt: string | null;
   changedAt: string;
   backedUpAt: string | null;
 };
@@ -25,7 +26,7 @@ export type ClassInfo = Pick<SavedClass, "id" | "title" | "createdAt" | "changed
 };
 
 interface Schema extends DBSchema {
-  classes: { key: string; value: Pick<SavedClass, "id" | "submissions" | "starter" | "result"> };
+  classes: { key: string; value: Pick<SavedClass, "id" | "submissions" | "starter" | "result" | "comparedAt"> };
   info: { key: string; value: ClassInfo };
   // One record per pair, so that two open tabs never overwrite each other's notes.
   reviews: { key: [string, string]; value: { classId: string; key: string; review: Review } };
@@ -100,13 +101,13 @@ export async function getClass(id: string): Promise<SavedClass | undefined> {
 }
 
 export async function putClass(saved: SavedClass): Promise<void> {
-  const { submissions, starter, result, ...info } = saved;
+  const { submissions, starter, result, comparedAt, ...info } = saved;
   const db = await store();
   await saving((async () => {
     const tx = db.transaction(["classes", "info"], "readwrite");
     tx.done.catch(() => {}); // reported by the awaits below
     try {
-      await tx.objectStore("classes").put({ id: saved.id, submissions, starter, result });
+      await tx.objectStore("classes").put({ id: saved.id, submissions, starter, result, comparedAt });
       await tx.objectStore("info").put({ ...info, count: submissions.length });
     } catch (error) {
       tx.abort();

@@ -8,7 +8,7 @@ export const detail = (n = 1): PairDetail => ({
     { code: "regions", text: `${n} matching region covers 71% of ⟦A⟧ and 64% of ⟦B⟧.`, a: [[1, 2]], b: [[2, 3]] },
     { code: "short", text: "At least one program is short (20 structural tokens).", a: [], b: [] },
   ],
-  regions: [{ a: [1, 2], b: [2, 3], size: 12 }],
+  regions: [{ a: [[1, 2]], b: [[2, 3]], size: 12 }],
   filesA: [{ path: "a.py", first: 1, last: 3 }],
   filesB: [{ path: "b.py", first: 1, last: 4 }],
 });
@@ -41,7 +41,7 @@ export const result: ClassResult = {
 
 export const exampleClass = (id = "c1"): SavedClass => ({
   id, title: "Lab 4: sorting", createdAt: "2026-03-02T08:00:00.000Z", submissions, starter: [],
-  result, changedAt: "2026-03-02T08:00:00.000Z", backedUpAt: null,
+  result, comparedAt: "2026-03-02T08:01:00.000Z", changedAt: "2026-03-02T08:00:00.000Z", backedUpAt: null,
 });
 
 export const review = (status: Review["status"], note = ""): Review => ({

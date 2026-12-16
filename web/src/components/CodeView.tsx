@@ -1,7 +1,7 @@
 import { type RefObject, useMemo } from "react";
 import type { FileSpan, Lines, SourceFile } from "../engine/types";
 
-export type Region = { number: number; lines: Lines };
+export type Region = { number: number; lines: Lines[] };
 
 /** The engine's layout for a submission it has not explained: files in name order. */
 export function layOut(files: SourceFile[]): FileSpan[] {
@@ -27,8 +27,8 @@ export function CodeView({ name, files, spans, regions, active, onPick, scroller
   const byLine = useMemo(() => {
     const found = new Map<number, Region[]>();
     for (const region of regions)
-      for (let n = region.lines[0]; n <= region.lines[1]; n++)
-        found.set(n, [...(found.get(n) ?? []), region]);
+      for (const [first, last] of region.lines)
+        for (let n = first; n <= last; n++) found.set(n, [...(found.get(n) ?? []), region]);
     return found;
   }, [regions]);
   const isActive = (n: number) => active?.some(([from, to]) => n >= from && n <= to);
@@ -47,7 +47,7 @@ export function CodeView({ name, files, spans, regions, active, onPick, scroller
               return (
                 <div key={n} data-line={n} className={`line${color}${isActive(n) ? " active" : ""}`}>
                   <span className="regions">
-                    {here.map((r) => r.lines[0] === n && onPick ? (
+                    {here.map((r) => r.lines[0][0] === n && onPick ? (
                       <button key={r.number} type="button" aria-label={`Match ${r.number}`} onClick={() => onPick(r.number)}>{r.number}</button>
                     ) : <span key={r.number}>{r.number}</span>)}
                   </span>

@@ -85,6 +85,11 @@ const readLines = (v: unknown): Lines => {
   ok(Number.isInteger(first) && Number.isInteger(last) && first >= 1 && last >= first && !more.length, "lines");
   return [first, last];
 };
+const readRanges = (v: unknown) => {
+  const ranges = list(v, readLines);
+  ok(ranges.length, "ranges");
+  return ranges;
+};
 const readSpan = (v: any): FileSpan => {
   const [first, last] = readLines([v.first, v.last]);
   return { path: text(v.path), first, last };
@@ -92,7 +97,7 @@ const readSpan = (v: any): FileSpan => {
 const readDetail = (v: any): PairDetail => ({
   summary: text(v.summary),
   reasons: list(v.reasons, (r) => ({ code: text(r.code), text: text(r.text), a: list(r.a, readLines), b: list(r.b, readLines) })),
-  regions: list(v.regions, (r) => ({ a: readLines(r.a), b: readLines(r.b), size: number(r.size) })),
+  regions: list(v.regions, (r) => ({ a: readRanges(r.a), b: readRanges(r.b), size: number(r.size) })),
   filesA: list(v.filesA, readSpan),
   filesB: list(v.filesB, readSpan),
 });
@@ -122,7 +127,7 @@ function readClass(v: any): SavedClass {
   return {
     id: crypto.randomUUID(), // never replaces a class that is already saved
     title: text(v.title), createdAt: time(v.createdAt), submissions, starter: list(v.starter, readFile),
-    result: maybe(v.result, (r) => readResult(r, names)), changedAt: opened, backedUpAt: opened,
+    result: maybe(v.result, (r) => readResult(r, names)), comparedAt: maybe(v.comparedAt, time), changedAt: opened, backedUpAt: opened,
   };
 }
 

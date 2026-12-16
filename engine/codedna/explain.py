@@ -4,8 +4,10 @@ The wording describes similarity and leaves every judgement to a person. Words t
 state a verdict are banned, and a test checks every explanation against this list.
 """
 
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+
+from .pipeline import locate
 
 BANNED = ("cheat", "plagiar", "copied", "copying", "guilt", "stole", "steal", "dishonest",
           "fraud", "proof", "proves")  # fmt: skip
@@ -44,6 +46,19 @@ def _ranges(spans):
     return ", ".join(f"{s}" if s == e else f"{s}-{e}" for s, e in spans)
 
 
+def _where(program, spans):
+    """"lines 3, 13-14", or per file for a project, whose files are joined when compared."""
+    by_file = defaultdict(list)
+    for first, last in spans:
+        name, start = locate(program, first) if len(program.files) > 1 else (None, first)
+        by_file[name].append((start, start + last - first))
+    parts = []
+    for name, found in by_file.items():
+        plural = "s" if len(found) > 1 or found[0][0] != found[0][1] else ""
+        parts.append(f"{name + ' ' if name else ''}line{plural} {_ranges(found)}")
+    return "; ".join(parts)
+
+
 def _loops(counts):
     parts = [f"{n} {form} loop" + ("s" if n > 1 else "") for form, n in sorted(counts.items())]
     return " and ".join(parts)
@@ -71,7 +86,7 @@ def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=No
             "regions",
             f"{len(sequences)} matching region{'s cover' if len(sequences) > 1 else ' covers'} "
             f"{share_a:.0%} of {a.name} and {share_b:.0%} of {b.name}.",
-            [r.a_lines for r in top], [r.b_lines for r in top],
+            [s for r in top for s in r.a_spans], [s for r in top for s in r.b_spans],
         ))  # fmt: skip
 
     if comparison.expanded:
@@ -112,7 +127,7 @@ def explain(a, b, comparison, direction=None, common_ignored=False, behaviour=No
                 reasons.append(Reason(
                     "no_effect_code",
                     f"{profile.name} contains {n} piece{'s' if n > 1 else ''} of code with "
-                    f"no effect (line{'s' if n > 1 else ''} {_ranges(spans)}); it was "
+                    f"no effect ({_where(program, spans)}); it was "
                     "ignored when comparing.",
                     spans if side == "a" else [], spans if side == "b" else [],
                 ))  # fmt: skip

@@ -66,7 +66,7 @@ function Found({ saved, result, index, children }: {
       if (line) box.current!.scrollTo({ top: line.offsetTop - box.current!.clientHeight / 4 });
     }
   }, []);
-  const pick = (number: number) => show({ a: [regions.a[number - 1].lines], b: [regions.b[number - 1].lines] });
+  const pick = (number: number) => show({ a: regions.a[number - 1].lines, b: regions.b[number - 1].lines });
 
   const path = pair.review ? result.pairs.flatMap((p, i) => (p.review ? [i] : [])) : result.pairs.map((_, i) => i);
   const at = path.indexOf(index);

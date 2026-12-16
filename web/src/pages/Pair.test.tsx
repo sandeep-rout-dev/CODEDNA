@@ -59,10 +59,18 @@ test("a reason without lines has nothing to pick", async () => {
 });
 
 test("regions carry a number as well as a colour; overlapping regions show both", async () => {
-  await open({ regions: [{ a: [1, 2], b: [2, 3], size: 9 }, { a: [2, 3], b: [4, 4], size: 5 }] });
+  await open({ regions: [{ a: [[1, 2]], b: [[2, 3]], size: 9 }, { a: [[2, 3]], b: [[4, 4]], size: 5 }] });
   const numbers = lines("asha").map((l) => l.querySelector(".regions")!.textContent);
   expect(numbers).toEqual(["1", "12", "2"]);
   expect(lines("asha")[0].className).not.toBe(lines("asha")[2].className);
+});
+
+test("lines between the matching parts of a region stay plain", async () => {
+  await open({ regions: [{ a: [[1, 1], [3, 3]], b: [[2, 3]], size: 9 }] });
+  expect(lines("asha").map((l) => l.querySelector(".regions")!.textContent)).toEqual(["1", "", "1"]);
+  expect(within(side("asha")).getAllByRole("button", { name: "Match 1" })).toHaveLength(1);
+  await user.click(within(side("bilal")).getByRole("button", { name: "Match 1" }));
+  expect(lines("asha", ".active").map((l) => l.getAttribute("data-line"))).toEqual(["1", "3"]);
 });
 
 test("a project shows each file's own name and line numbers", async () => {

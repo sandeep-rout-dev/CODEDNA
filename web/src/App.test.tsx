@@ -210,6 +210,7 @@ test("a class saved by another engine version offers Compare again and keeps rev
   await user.click(await screen.findByRole("button", { name: "Compare again" }));
   expect(await screen.findByText("Follow up", { selector: "td *" })).toBeVisible();
   expect((await getClass("c1"))!.result!.engineVersion).toBe(ENGINE_VERSION);
+  expect(Date.parse((await getClass("c1"))!.comparedAt!)).toBeGreaterThan(Date.now() - 60_000);
   expect((await getReviews("c1"))[pairKey("asha", "bilal")].note).toBe("line 30");
 });
 

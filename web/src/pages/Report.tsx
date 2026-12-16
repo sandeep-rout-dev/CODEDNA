@@ -50,7 +50,7 @@ function Paper({ saved, result, index, reviews }: {
       </div>
       <article className="paper">
         <h2 className="title">{a} and {b}</h2>
-        <p>{saved.title}. Compared by structure on {day(saved.createdAt)}; report made on {day(new Date().toISOString())} with CodeDNA engine {result.engineVersion}.</p>
+        <p>{saved.title}. Compared by structure on {day(saved.comparedAt ?? saved.createdAt)}; report made on {day(new Date().toISOString())} with CodeDNA engine {result.engineVersion}.</p>
         {one.submittedAt && two.submittedAt && (
           <p>Submitted: {a} on {moment(one.submittedAt)}; {b} on {moment(two.submittedAt)}.</p>
         )}

@@ -146,3 +146,57 @@ def test_tiny_programs_that_differ_score_below_identical_ones():
 def test_every_sample_scores_one_against_itself(x):
     p = prepare(normalise(SAMPLES[x[0]][x[1]], x[1]))
     assert compare(p, p).score == pytest.approx(1.0)
+
+
+TOP_LEVEL = """values = [int(x) for x in input().split()]
+total = 0
+
+def only_mine(word):
+    letters = {}
+    for letter in word:
+        letters[letter] = letters.get(letter, 0) + 1
+    return sorted(letters, key=letters.get)
+
+for v in values:
+    if v > 10:
+        total += v * 2
+print(total / len(values))
+"""
+PLAIN = """numbers = [int(x) for x in input().split()]
+acc = 0
+for n in numbers:
+    if n > 10:
+        acc += n * 2
+print(acc / len(numbers))
+"""
+
+
+def covered(region, side):
+    spans = region.a_spans if side == "a" else region.b_spans
+    return {line for first, last in spans for line in range(first, last + 1)}
+
+
+def sequences(a, b):
+    return [r for r in compare(a, b).regions if r.kind == "sequence"]
+
+
+def test_regions_leave_out_code_between_matching_lines():
+    regions = sequences(prepare(normalise(TOP_LEVEL, "python")), prepare(normalise(PLAIN, "python")))
+    mine = set().union(*(covered(r, "a") for r in regions))
+    assert {1, 2, 10, 11, 12, 13} <= mine
+    assert not mine & {4, 5, 6, 7, 8}
+    for r in regions:
+        assert r.a_lines == (r.a_spans[0][0], r.a_spans[-1][1])
+
+
+def test_regions_leave_out_starter_code():
+    starter = TOP_LEVEL[TOP_LEVEL.index("def only") : TOP_LEVEL.index("for v in")]
+    a = prepare(normalise(TOP_LEVEL, "python", [starter]))
+    b = prepare(normalise(PLAIN, "python", [starter]))
+    assert not set().union(*(covered(r, "a") for r in sequences(a, b))) & {4, 5, 6, 7, 8}
+
+
+def test_a_program_matches_itself_on_every_line_of_code():
+    code = "for i in range(9):\n    print(i)\n\n    total = {}\n    total[i] = [i] * 3\n"
+    same = prepare(normalise(code, "python"))
+    assert set().union(*(covered(r, "a") for r in sequences(same, same))) == {1, 2, 4, 5}

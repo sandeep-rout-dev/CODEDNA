@@ -27,7 +27,8 @@ export type PairDetail = {
   /** Names appear as ⟦A⟧ and ⟦B⟧ here and in the reasons; see names.ts. */
   summary: string;
   reasons: Reason[];
-  regions: { a: Lines; b: Lines; size: number }[];
+  /** The lines that match, as ranges; lines in between belong to neither side's match. */
+  regions: { a: Lines[]; b: Lines[]; size: number }[];
   filesA: FileSpan[];
   filesB: FileSpan[];
 };

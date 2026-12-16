@@ -59,7 +59,8 @@ export function useClass(id: string) {
 
   const saveResult = useCallback((result: ClassResult) => {
     if (!saved) return Promise.resolve();
-    const next = { ...saved, result, changedAt: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const next = { ...saved, result, comparedAt: now, changedAt: now };
     setSaved(next);
     return guard(putClass(next));
   }, [saved, guard]);

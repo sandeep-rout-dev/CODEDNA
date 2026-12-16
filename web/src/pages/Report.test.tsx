@@ -34,6 +34,13 @@ test("the report has the reasons, both programs, the engine version, the date an
   expect(text).toContain("A score describes similarity in structure. It does not show how the similarity came about, or who wrote the code first. Short solutions to the same task often look alike.");
 });
 
+test("the date is that of the latest comparison, not of the class", async () => {
+  await putClass({ ...exampleClass(), comparedAt: "2026-07-09T08:00:00.000Z" });
+  window.location.hash = "#/class/c1/pair/0/report";
+  render(<App />);
+  expect(await screen.findByText(/Compared by structure on 9 July 2026/)).toBeVisible();
+});
+
 test("hiding a name replaces it everywhere outside the code and file names", async () => {
   await open();
   await user.click(screen.getByRole("checkbox", { name: "Hide asha's name" }));

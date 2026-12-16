@@ -67,7 +67,7 @@ export function NewClass() {
       return { name, files: d.files, submittedAt: times.times[name] ?? null };
     });
     await putClass({ id, title: title.trim() || "Untitled class", createdAt: now, submissions, starter,
-                     result: null, changedAt: now, backedUpAt: null });
+                     result: null, comparedAt: null, changedAt: now, backedUpAt: null });
     void askToPersist();
     go(`/class/${id}`); // the class page does the comparing
   });

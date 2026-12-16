@@ -46,7 +46,7 @@ def build():
         })))  # fmt: skip
     return {
         "id": "sample", "title": "Sample class: marks report", "createdAt": MADE, "changedAt": MADE,
-        "backedUpAt": MADE, "submissions": people, "starter": [], "result": result,
+        "comparedAt": MADE, "backedUpAt": MADE, "submissions": people, "starter": [], "result": result,
     }  # fmt: skip
 
 

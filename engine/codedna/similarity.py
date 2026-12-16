@@ -43,6 +43,11 @@ class Region:
     a_lines: tuple
     b_lines: tuple
     size: int  # tokens for a sequence, IR nodes for a structure
+    # The lines in between that really hold matching code. Neighbouring tokens can be far
+    # apart in the file (functions come first, starter code is removed), so the range above
+    # may contain code that matches nothing.
+    a_spans: tuple = ()
+    b_spans: tuple = ()
 
 
 # Shared message text and comments can only add to a score, never lower it: people who
@@ -142,7 +147,8 @@ def _order_key(p):
 
 
 def _swapped(c):
-    regions = [replace(r, a_lines=r.b_lines, b_lines=r.a_lines) for r in c.regions]
+    regions = [replace(r, a_lines=r.b_lines, b_lines=r.a_lines, a_spans=r.b_spans, b_spans=r.a_spans)
+               for r in c.regions]  # fmt: skip
     return replace(c, regions=regions, coverage=c.coverage[::-1])
 
 
@@ -158,9 +164,21 @@ def _common_positions(p, common):
     return marked
 
 
-def _lines(tokens, start, end):
-    window = tokens[start:end]
-    return min(t.start_line for t in window), max(t.end_line for t in window)
+def _spans(tokens, start, end):
+    """The lines where the tokens start, as ranges. A loop or function token covers its whole
+    body, so only its first line counts; what is inside has tokens of its own."""
+    spans = []
+    for line in sorted({t.start_line for t in tokens[start:end]}):
+        if spans and spans[-1][1] == line - 1:
+            spans[-1][1] = line
+        else:
+            spans.append([line, line])
+    return tuple(map(tuple, spans))
+
+
+def _sequence(a, b, i, j, n):
+    here, there = _spans(a, i, i + n), _spans(b, j, j + n)
+    return Region("sequence", (here[0][0], here[-1][1]), (there[0][0], there[-1][1]), n, here, there)
 
 
 def _pieces(a, b, tile):
@@ -212,7 +230,7 @@ def _compare(a, b, common):
     score = min(1.0, sum(weights[k] * v for k, v in signals.items()))
 
     regions = [
-        Region("sequence", _lines(a.tokens, i, i + n), _lines(b.tokens, j, j + n), n)
+        _sequence(a.tokens, b.tokens, i, j, n)
         for t in tiles
         for i, j, n in _pieces(a.tokens, b.tokens, t)
     ] + [

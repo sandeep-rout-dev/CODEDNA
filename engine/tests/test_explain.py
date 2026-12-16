@@ -129,3 +129,17 @@ def test_one_region_covers_and_two_regions_cover():
     found = run(profile("a", ORIGINAL), profile("b", ORIGINAL))
     text = next(r for r in found.reasons if r.code == "regions").text
     assert text.startswith("1 matching region covers 100% of a")
+
+
+def test_lines_in_a_project_are_given_per_file():
+    from codedna import normalise_many
+
+    files = {"main.py": "def f(a):\n    unused = 3\n    return a + 1\n\nprint(f(2))\n",
+             "util.py": "def g(b):\n    b = b * 2\n    spare = 1\n    other = 2\n    return b\n"}  # fmt: skip
+    project = Profile("a", "python", None, prepare(normalise_many(files)))
+    reason = next(r for r in run(project, project).reasons if r.code == "no_effect_code")
+    assert "(main.py line 2; util.py lines 3-4)" in reason.text or \
+           "(main.py line 2; util.py lines 3, 4)" in reason.text  # fmt: skip
+    single = profile("a", files["main.py"])
+    reason = next(r for r in run(single, single).reasons if r.code == "no_effect_code")
+    assert "(line 2)" in reason.text

@@ -151,7 +151,7 @@ def _detail(a, b, comparison, percentile, standout, files_a, files_b):
         "summary": found.summary,
         "reasons": [{"code": r.code, "text": r.text, "a": r.a_lines, "b": r.b_lines}
                     for r in found.reasons],
-        "regions": [{"a": r.a_lines, "b": r.b_lines, "size": r.size}
+        "regions": [{"a": r.a_spans, "b": r.b_spans, "size": r.size}
                     for r in comparison.regions if r.kind == "sequence"],
         "filesA": files_a,
         "filesB": files_b,
