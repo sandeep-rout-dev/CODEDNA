@@ -19,7 +19,8 @@ export async function analyseClass(
   submissions: Submission[], starter: SourceFile[], options: Options,
 ): Promise<ClassResult> {
   const { deviceMemory } = navigator as { deviceMemory?: number };
-  const size = options.workers ?? workerCount(navigator.hardwareConcurrency || 2, deviceMemory);
+  const most = options.workers ?? workerCount(navigator.hardwareConcurrency || 2, deviceMemory);
+  const size = Math.max(1, Math.min(most, submissions.length));
   try {
     return await attempt(submissions, starter, options, size, false);
   } catch (error) {

@@ -70,10 +70,13 @@ export class Pool {
   private constructor(private readonly handles: Handle[]) {}
 
   static async start(size: number, onProgress?: (done: number) => void): Promise<Pool> {
-    const pool = new Pool(Array.from({ length: size }, takeHandle));
+    const pool = new Pool([takeHandle()]);
     let done = 0;
+    const ready = (handle: Handle) => handle.ready.then(() => onProgress?.(++done));
     try {
-      await Promise.all(pool.handles.map((h) => h.ready.then(() => onProgress?.(++done))));
+      await ready(pool.handles[0]); // it downloads the engine; the others find it in the browser's cache
+      while (pool.handles.length < size) pool.handles.push(takeHandle());
+      await Promise.all(pool.handles.slice(1).map(ready));
     } catch (error) {
       pool.stop();
       throw error;

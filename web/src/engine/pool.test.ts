@@ -52,6 +52,15 @@ test("calls are answered, failures and crashes reject, and stop ends everything"
   expect(FakeWorker.made.every((w) => w.stopped)).toBe(true);
 });
 
+test("the others start once the first has loaded, so that the engine is downloaded once", async () => {
+  vi.stubGlobal("Worker", FakeWorker);
+  const starting = Pool.start(4);
+  expect(FakeWorker.made).toHaveLength(1);
+  const pool = await starting;
+  expect(FakeWorker.made).toHaveLength(4);
+  pool.stop();
+});
+
 test("a crashed worker can be replaced", async () => {
   vi.stubGlobal("Worker", FakeWorker);
   const pool = await Pool.start(2);

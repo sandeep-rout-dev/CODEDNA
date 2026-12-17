@@ -2,7 +2,9 @@
 
 **Cross-language code-similarity engine.** CodeDNA reduces a program to its language-neutral *DNA* — its structure, stripped of names, formatting and boilerplate — and compares two submissions by that, so it can find similar submissions even across different programming languages, and explain what matches.
 
-> **Status:** the engine and the website are built and tested; the website is not published yet. Scores are evidence for a person to review, not a verdict. Very short programs often look alike by chance: see [the benchmarks](docs/BENCHMARKS.md), including what doesn't work.
+> **Try it:** https://codedna-ochre.vercel.app — everything runs in your browser; no code is uploaded.
+>
+> Scores are evidence for a person to review, not a verdict. Very short programs often look alike by chance: see [the benchmarks](docs/BENCHMARKS.md), including what doesn't work.
 
 ## Why another similarity tool
 

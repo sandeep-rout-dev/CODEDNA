@@ -9,7 +9,7 @@ import { Language, Parser } from "web-tree-sitter";
 type Request = { id: number; op: string; args: unknown[] };
 const post = self as unknown as { postMessage(message: unknown): void };
 
-const VENDOR = new URL("/vendor/", self.location.origin).href;
+const VENDOR = new URL(`/vendor/${__VENDOR__}/`, self.location.origin).href;
 const LANGUAGES = ["c", "cpp", "java", "javascript", "python"];
 
 const grammars: Record<string, Language> = {};

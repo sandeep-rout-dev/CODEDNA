@@ -1,6 +1,6 @@
 # CodeDNA website: design (Phase 5)
 
-**Status:** approved on 2026-12-16, including the items marked *(proposed)*. Built; not published yet.
+**Status:** approved on 2026-12-16, including the items marked *(proposed)*. Built and published.
 
 ## Why
 
@@ -183,7 +183,7 @@ The main tables from `BENCHMARKS.md` with their limits, including that about hal
 | `web/src/engine/` | The only code that talks to Python; the pages see plain data |
 
 - **One source of truth:** scoring, ranking, grouping and explanations stay in Python. The website never recalculates them.
-- **Hosting:** static files, with headers for the security policy. Vercel's free plan is the first choice *(proposed)*. Publishing needs a separate go-ahead.
+- **Hosting:** static files, with headers for the security policy. Vercel publishes `main` automatically at https://codedna-ochre.vercel.app. Engine files sit in a folder named after their content, so browsers can keep them between visits.
 - **The first wait:** the engine loads in the background from the home page, with progress shown. The sample class ships with stored results, so it opens without the engine.
 - **Sample class:** written for this project, so no real student's work is published. It mixes languages and includes honest look-alikes.
 

@@ -178,6 +178,15 @@ test("when many submissions crash it, the engine is to blame, not the students",
   await expect(run).rejects.toThrow(/ran out of memory or stopped/);
 });
 
+test("a small class doesn't start more workers than it has submissions", async () => {
+  const sizes: number[] = [];
+  await analyseClass(people(3), [], {
+    onProgress() {}, signal: new AbortController().signal, workers: 8,
+    startPool: async (size) => (sizes.push(size), poolWith([], size)),
+  });
+  expect(sizes).toEqual([3]);
+});
+
 test("a submission that could not be read keeps its own reason", async () => {
   const [one, ...rest] = people(20);
   const result = await analyseClass([{ ...one, files: [], problem: "w.zip is damaged" }, ...rest], [], {
