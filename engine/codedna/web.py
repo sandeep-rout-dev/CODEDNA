@@ -19,7 +19,7 @@ import pickle
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from . import __version__
+from . import __version__, classtest
 from .batch import Submission, choose_pairs, prepare_submission
 from .batch import finish as rank
 from .direction import estimate_direction
@@ -165,3 +165,20 @@ def _detail(a, b, comparison, percentile, standout, files_a, files_b):
         "filesA": files_a,
         "filesB": files_b,
     }  # fmt: skip
+
+
+# ---- the Code Tester ---------------------------------------------------------------
+
+
+def check_tests(settings):
+    return _json(classtest.check_tests(json.loads(settings)))
+
+
+def make_inputs(request):
+    asked = json.loads(request)
+    return _json(classtest.make_inputs(asked["spec"], asked["count"]))
+
+
+def judge_tests(request):
+    asked = json.loads(request)
+    return _json(classtest.judge(asked["settings"], asked["runs"]))

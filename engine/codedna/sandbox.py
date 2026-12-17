@@ -204,18 +204,18 @@ def _call(case, start, test):
         return
     args = [ast.literal_eval(a) for a in asked.args]
     named = {k.arg: ast.literal_eval(k.value) for k in asked.keywords}
-    before = [_shown(a) for a in args]
+    before = [shown(a) for a in args]
     out = _connect("", case)
     result = function(*args, **named)
     if result is None:
         printed = out.text().strip()
         first = next((i for i, a in enumerate(args) if isinstance(a, list)), None)
-        changed = first is not None and _shown(args[first]) != before[first]
+        changed = first is not None and shown(args[first]) != before[first]
         if printed and not changed:
             case.detail = (PRINTED_INSTEAD + printed)[:MAX_DETAIL]
         elif first is not None:
             result, case.detail = args[first], RETURNED_NOTHING
-    case.output = _shown(result)
+    case.output = shown(result)
     if len(case.output) > case.limit:
         case.too_much(case.output)
 
@@ -227,16 +227,16 @@ def _execute(module, start):
     exec(compile(source, start, "exec", dont_inherit=True), module.__dict__)  # noqa: S102 - this is the sealed area
 
 
-def _shown(value):
+def shown(value):
     """A result the way a teacher would type it. Tuples count as lists, and the order of a
     set or dictionary doesn't matter."""
     kind = type(value)
     if kind in (list, tuple):
-        return "[" + ", ".join(_shown(v) for v in value) + "]"
+        return "[" + ", ".join(shown(v) for v in value) + "]"
     if kind is dict:
-        return "{" + ", ".join(sorted(f"{_shown(k)}: {_shown(v)}" for k, v in value.items())) + "}"
+        return "{" + ", ".join(sorted(f"{shown(k)}: {shown(v)}" for k, v in value.items())) + "}"
     if kind in (set, frozenset) and value:
-        return "{" + ", ".join(sorted(_shown(v) for v in value)) + "}"
+        return "{" + ", ".join(sorted(shown(v) for v in value)) + "}"
     return repr(value)
 
 
