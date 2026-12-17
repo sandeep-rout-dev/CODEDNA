@@ -1,6 +1,6 @@
 # Code Tester on the website: design (Phase 7)
 
-**Status:** waiting for approval. Items marked *(proposed)* are the builder's choices, open to change.
+**Status:** approved on 2026-12-18, including the items marked *(proposed)*. Not built yet.
 
 ## Why
 
