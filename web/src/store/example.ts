@@ -1,5 +1,6 @@
 /** A small class for tests. */
 import { type ClassResult, pairKey, type PairDetail, type Submission } from "../engine/types";
+import type { JudgedCase, SavedTests, TestSettings } from "../tester/types";
 import type { Review, SavedClass } from "./db";
 
 export const detail = (n = 1): PairDetail => ({
@@ -46,4 +47,26 @@ export const exampleClass = (id = "c1"): SavedClass => ({
 
 export const review = (status: Review["status"], note = ""): Review => ({
   status, note, updatedAt: "2026-03-02T09:00:00.000Z",
+});
+
+export const settings: TestSettings = {
+  kind: "program", tests: [{ input: "5\n", expected: "10" }, { input: "0\n", expected: null }],
+  tolerance: 0.01, numbersOnly: false, seconds: 5, main: {},
+};
+const gave = (output: string, passed: boolean | null): JudgedCase =>
+  ({ status: "ok", output, detail: "", path: null, line: null, passed, message: "" });
+
+export const exampleTests = (): SavedTests => ({
+  settings,
+  results: {
+    ranAt: "2026-03-02T10:00:00.000Z", complete: true, settings,
+    references: [{ text: "10", from: "teacher" }, null],
+    students: [
+      { name: "asha", cases: [gave("11\n", false), gave("0\n", null)], passed: 0 },
+      { name: "bilal", cases: [gave("11\n", false), { ...gave("", null), status: "error", detail: "ValueError: x", path: "b.py", line: 2, message: "ValueError: x (line 2)" }], passed: 0 },
+      { name: "chitra", cases: [gave("10\n", true), gave("0\n", null)], passed: 1 },
+    ],
+    notRun: { dev: "No Python file" },
+    shared: [{ a: "asha", b: "bilal", tests: [0], text: 'Both gave the same wrong answer on 1 of 2 tests. Test 1: "11", which 2 of 9 programs gave. Wrong is judged against your answers. One misunderstanding can lead to the same mistake.' }],
+  },
 });

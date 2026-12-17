@@ -172,7 +172,14 @@ export async function runTests(
   });
   const finished = runs.filter((run) => run !== null);
   const judged = await askEngine("judge_tests", { settings, runs: finished }, startPool);
-  return { ranAt: new Date().toISOString(), complete: !signal.aborted, settings, notRun, ...judged };
+  return { ranAt: new Date().toISOString(), complete: !signal.aborted, settings, notRun, ...judged, students: shorten(judged.students) };
+}
+
+/** Keep the results of a class small enough to save: far more than normal programs print. */
+export function shorten(students: TestResults["students"], most = 20_000_000): TestResults["students"] {
+  const size = students.reduce((sum, s) => s.cases.reduce((n, c) => n + c.output.length, sum), 0);
+  if (size <= most) return students;
+  return students.map((s) => ({ ...s, cases: s.cases.map((c) => ({ ...c, output: c.output.slice(0, 2000) })) }));
 }
 
 // ---- the engine -------------------------------------------------------------------

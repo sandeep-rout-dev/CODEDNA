@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { day, plural } from "../components/words";
 import { warmUp } from "../engine/pool";
 import { go } from "../route";
-import { type ClassInfo, isUnsaved, listClasses, markBackedUp, needsBackup, putClass, putReview } from "../store/db";
+import { type ClassInfo, isUnsaved, listClasses, markBackedUp, needsBackup, OtherTabError, putClass, putReview, putTests } from "../store/db";
 import { fromFile, SaveFileError } from "../store/saveFile";
 
 export function Home() {
@@ -11,7 +11,8 @@ export function Home() {
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
-    listClasses().then(setClasses, () => setProblem("Saved classes can't be read. Private windows may block saving."));
+    listClasses().then(setClasses, (error) => setProblem(error instanceof OtherTabError ? error.message
+      : "Saved classes can't be read. Private windows may block saving."));
     navigator.storage?.persisted?.().then(setPersisted, () => {});
     const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 500));
     idle(() => warmUp());
@@ -20,13 +21,14 @@ export function Home() {
   async function open(file: File | undefined) {
     if (!file) return;
     try {
-      const { class: opened, reviews } = fromFile(new Uint8Array(await file.arrayBuffer()));
+      const { class: opened, reviews, tests } = fromFile(new Uint8Array(await file.arrayBuffer()));
       await putClass(opened).catch((error) => { if (!isUnsaved(opened.id)) throw error; });
       for (const [key, review] of Object.entries(reviews)) await putReview(opened.id, key, review);
+      if (tests) await putTests(opened.id, tests);
       await markBackedUp(opened.id);
       go(`/class/${opened.id}`);
     } catch (error) {
-      setProblem(error instanceof SaveFileError ? error.message : "This file could not be opened.");
+      setProblem(error instanceof SaveFileError || error instanceof OtherTabError ? error.message : "This file could not be opened.");
     }
   }
 

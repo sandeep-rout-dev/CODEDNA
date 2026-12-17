@@ -1,6 +1,7 @@
 /** Saved classes, in this browser only. */
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { ClassResult, SourceFile, Submission } from "../engine/types";
+import type { SavedTests } from "../tester/types";
 
 export type SavedClass = {
   id: string;
@@ -32,6 +33,8 @@ interface Schema extends DBSchema {
   info: { key: string; value: ClassInfo };
   // One record per pair, so that two open tabs never overwrite each other's notes.
   reviews: { key: [string, string]; value: { classId: string; key: string; review: Review } };
+  // Apart from the class, so that changing a test never writes the students' code again.
+  tests: { key: string; value: { classId: string; tests: SavedTests } };
 }
 
 type Store = IDBPDatabase<Schema>;
@@ -43,23 +46,50 @@ export class StorageFullError extends Error {
   }
 }
 
-export const openStore = (): Promise<Store> =>
-  openDB<Schema>("codedna", 1, {
-    upgrade(db) {
-      db.createObjectStore("classes", { keyPath: "id" });
-      db.createObjectStore("info", { keyPath: "id" });
-      db.createObjectStore("reviews", { keyPath: ["classId", "key"] });
-    },
+/** A tab that was opened before CodeDNA was updated keeps the database as it was. */
+export class OtherTabError extends Error {
+  constructor() {
+    super("CodeDNA was updated. Close its other tabs, then reload this page.");
+  }
+}
+
+export const openStore = (name = "codedna"): Promise<Store> =>
+  new Promise((resolve, reject) => {
+    let late = false;
+    openDB<Schema>(name, 2, {
+      upgrade(db, from) {
+        if (from < 1) {
+          db.createObjectStore("classes", { keyPath: "id" });
+          db.createObjectStore("info", { keyPath: "id" });
+          db.createObjectStore("reviews", { keyPath: ["classId", "key"] });
+        }
+        db.createObjectStore("tests", { keyPath: "classId" });
+      },
+      blocked() {
+        late = true;
+        reject(new OtherTabError());
+      },
+      blocking(_, __, event) {
+        (event.target as IDBDatabase).close(); // a newer version, in another tab, needs the database
+      },
+    }).then((db) => (late ? db.close() : resolve(db)), reject);
   });
 
 let shared: Promise<Store> | undefined;
-const store = () => (shared ??= openStore());
+const store = () => {
+  if (!shared) {
+    const opening = (shared = openStore());
+    opening.catch(() => shared === opening && (shared = undefined)); // so that trying again can work
+  }
+  return shared;
+};
 
 const now = () => new Date().toISOString();
 const reviewsOf = (id: string) => IDBKeyRange.bound([id], [id, []]);
 
+type Unsaved = { saved: SavedClass; reviews: Record<string, Review>; tests: SavedTests | null };
 /** Classes that could not be saved. They work as usual until the tab is closed. */
-const unsaved = new Map<string, { saved: SavedClass; reviews: Record<string, Review> }>();
+const unsaved = new Map<string, Unsaved>();
 
 export const isUnsaved = (id: string) => unsaved.has(id);
 /** Whether closing the tab would lose a class that is in no file either. */
@@ -166,13 +196,16 @@ export async function putClass(saved: SavedClass): Promise<void> {
   try {
     await storeClass(saved);
   } catch (error) {
-    const reviews = unsaved.get(id)?.reviews ?? (await getReviews(id).catch(() => ({})));
-    unsaved.set(id, { saved, reviews });
+    const here = unsaved.get(id);
+    const reviews = here?.reviews ?? (await getReviews(id).catch(() => ({})));
+    const tests = here ? here.tests : await getTests(id).catch(() => null);
+    unsaved.set(id, { saved, reviews, tests });
     throw error;
   }
-  const late = unsaved.get(id)?.reviews ?? {};
+  const late = unsaved.get(id);
   unsaved.delete(id);
-  for (const [key, review] of Object.entries(late)) await putReview(id, key, review);
+  for (const [key, review] of Object.entries(late?.reviews ?? {})) await putReview(id, key, review);
+  if (late?.tests) await putTests(id, late.tests);
 }
 
 async function storeClass(saved: SavedClass): Promise<void> {
@@ -195,8 +228,8 @@ async function storeClass(saved: SavedClass): Promise<void> {
 export async function deleteClass(id: string): Promise<void> {
   for (const key of waiting.keys(id)) waiting.remove(id, key);
   unsaved.delete(id);
-  const tx = (await store()).transaction(["classes", "info", "reviews"], "readwrite");
-  await Promise.all([tx.objectStore("classes").delete(id), tx.objectStore("info").delete(id),
+  const tx = (await store()).transaction(["classes", "info", "reviews", "tests"], "readwrite");
+  await Promise.all([tx.objectStore("tests").delete(id), tx.objectStore("classes").delete(id), tx.objectStore("info").delete(id),
                      tx.objectStore("reviews").delete(reviewsOf(id)), tx.done]);
 }
 
@@ -267,6 +300,53 @@ async function save(classId: string, key: string, change: Dated, db?: Store): Pr
   const left = waiting.get(classId, key);
   if (left && left.updatedAt <= change.updatedAt) waiting.remove(classId, key);
   if (review) tellTabs({ classId, key, review });
+}
+
+// ---- tests ------------------------------------------------------------------------
+
+export async function getTests(classId: string): Promise<SavedTests | null> {
+  const here = unsaved.get(classId);
+  if (here) return here.tests;
+  return (await (await store()).get("tests", classId))?.tests ?? null;
+}
+
+export async function putTests(classId: string, tests: SavedTests): Promise<void> {
+  const here = unsaved.get(classId);
+  if (here) {
+    here.tests = tests;
+    here.saved = { ...here.saved, changedAt: now() };
+    return;
+  }
+  const db = await store();
+  await saving((async () => {
+    const tx = db.transaction(["info", "tests"], "readwrite");
+    tx.done.catch(() => {});
+    try {
+      const info = await tx.objectStore("info").get(classId);
+      if (info) { // otherwise the class was deleted meanwhile
+        await tx.objectStore("tests").put({ classId, tests });
+        await tx.objectStore("info").put({ ...info, changedAt: now() });
+      }
+    } catch (error) {
+      tx.abort();
+      throw error;
+    }
+    await tx.done;
+  })());
+  const channel = new BroadcastChannel(TESTS_CHANNEL);
+  channel.postMessage({ classId, tests, from: TAB });
+  channel.close();
+}
+
+const TESTS_CHANNEL = "codedna-tests";
+/** Names this tab, which has no use for news about its own changes. */
+export const TAB = crypto.randomUUID();
+
+/** Hear about every change to a class's tests, in any tab. Returns a way to stop. */
+export function onTests(heard: (saved: { classId: string; tests: SavedTests; from: string }) => void): () => void {
+  const channel = new BroadcastChannel(TESTS_CHANNEL);
+  channel.onmessage = ({ data }) => heard(data);
+  return () => channel.close();
 }
 
 export async function markBackedUp(id: string): Promise<void> {

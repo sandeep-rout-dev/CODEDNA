@@ -1,5 +1,8 @@
 export type ClassTest = { input: string; expected: string | null }; // for functions, input is a call
 
+export const MAX_TESTS = 100;
+export const MAX_SECONDS = 30;
+
 export type TestSettings = {
   kind: "program" | "function";
   tests: ClassTest[];

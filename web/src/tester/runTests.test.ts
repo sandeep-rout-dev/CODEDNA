@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Submission } from "../engine/types";
-import { chooseFile, programsAtOnce, runTests } from "./runTests";
+import { chooseFile, programsAtOnce, runTests, shorten } from "./runTests";
 import type { Seal, SealMessage } from "./seal";
 import type { RawCase, RawRun, TestSettings } from "./types";
 
@@ -203,4 +203,10 @@ test("stopping doesn't wait for a Python that is still starting, and that one is
   expect((await running).students).toEqual([]);
   await vi.advanceTimersByTimeAsync(6000);
   expect(log).toMatchObject({ started: 1, ended: 1, alive: 0 });
+});
+
+test("only enormous results are shortened", () => {
+  const student = (length: number) => ({ name: "a", passed: 1, cases: [{ ...ok("x".repeat(length)), passed: true, message: "" }] });
+  expect(shorten([student(5000)], 10_000)[0].cases[0].output).toHaveLength(5000);
+  expect(shorten([student(5000), student(100), student(6000)], 10_000).map((s) => s.cases[0].output.length)).toEqual([2000, 100, 2000]);
 });

@@ -1,9 +1,10 @@
 import "fake-indexeddb/auto";
+import { openDB } from "idb";
 import { beforeEach, expect, test, vi } from "vitest";
 import { pairKey } from "../engine/types";
-import { changeReview, deleteClass, getClass, getReviews, isUnsaved, listClasses, markBackedUp, needsBackup, onReview, openStore, putClass, saveAgain, unsavedWork,
-         putReview, StorageFullError } from "./db";
-import { exampleClass, result, review } from "./example";
+import { changeReview, deleteClass, getClass, getReviews, getTests, isUnsaved, listClasses, markBackedUp, needsBackup, onReview, onTests,
+         openStore, OtherTabError, putClass, putReview, putTests, saveAgain, StorageFullError, unsavedWork } from "./db";
+import { exampleClass, exampleTests, result, review } from "./example";
 
 beforeEach(async () => {
   for (const c of await listClasses()) await deleteClass(c.id);
@@ -196,4 +197,79 @@ test("a late note doesn't bring back part of a deleted class", async () => {
   await deleteClass("c1");
   await changeReview("c1", AB, { note: "late", was: [""] });
   expect(await getReviews("c1")).toEqual({});
+});
+
+// ---- tests and their results ------------------------------------------------------
+
+test("tests are saved beside the class and need a backup", async () => {
+  await putClass(exampleClass());
+  expect(await getTests("c1")).toBeNull();
+  await markBackedUp("c1");
+  await new Promise((r) => setTimeout(r, 5));
+  await putTests("c1", exampleTests());
+  expect(await getTests("c1")).toEqual(exampleTests());
+  expect(needsBackup((await listClasses())[0], true)).toBe(true);
+  await putClass({ ...exampleClass(), title: "Compared again" });
+  expect(await getTests("c1")).toEqual(exampleTests());
+});
+
+test("deleting a class deletes its tests, and a late save doesn't bring them back", async () => {
+  await putClass(exampleClass());
+  await putTests("c1", exampleTests());
+  await deleteClass("c1");
+  await putTests("c1", exampleTests());
+  expect(await getTests("c1")).toBeNull();
+});
+
+test("a class that doesn't fit keeps its tests in memory until there is room", async () => {
+  await putClass(exampleClass());
+  await putTests("c1", exampleTests());
+  const put = fullDisk();
+  await expect(putClass({ ...exampleClass(), title: "Changed" })).rejects.toThrow(StorageFullError);
+  expect(await getTests("c1")).toEqual(exampleTests());
+  const changed = { ...exampleTests(), results: null };
+  await putTests("c1", changed);
+  expect(await getTests("c1")).toEqual(changed);
+  put.mockRestore();
+  await saveAgain("c1");
+  expect((await (await openStore()).get("tests", "c1"))!.tests).toEqual(changed);
+});
+
+test("tests that don't fit give StorageFullError", async () => {
+  await putClass(exampleClass());
+  const put = fullDisk();
+  await expect(putTests("c1", exampleTests())).rejects.toThrow(StorageFullError);
+  put.mockRestore();
+});
+
+test("other tabs are told about changed tests", async () => {
+  await putClass(exampleClass());
+  const heard = new Promise((resolve) => { const stop = onTests((m) => { stop(); resolve(m); }); });
+  await putTests("c1", exampleTests());
+  expect(await heard).toMatchObject({ classId: "c1", tests: exampleTests(), from: expect.any(String) });
+});
+
+const version1 = async () => {
+  const old = await openDB("older", 1, {
+    upgrade(db) {
+      db.createObjectStore("classes", { keyPath: "id" });
+      db.createObjectStore("info", { keyPath: "id" });
+      db.createObjectStore("reviews", { keyPath: ["classId", "key"] });
+    },
+  });
+  await old.put("info", { id: "c1", title: "From last month" });
+  await old.put("reviews", { classId: "c1", key: AB, review: review("looked", "kept") });
+  return old;
+};
+
+test("classes and notes saved by the first version are still there", async () => {
+  const old = await version1();
+  // A tab that still runs the first version holds the database open.
+  await expect(openStore("older")).rejects.toThrow(OtherTabError);
+  old.close();
+  const db = await openStore("older");
+  expect((await db.get("info", "c1"))!.title).toBe("From last month");
+  expect((await db.get("reviews", ["c1", AB]))!.review.note).toBe("kept");
+  expect(await db.getAll("tests")).toEqual([]);
+  db.close();
 });

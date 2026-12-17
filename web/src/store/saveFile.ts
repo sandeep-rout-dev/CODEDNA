@@ -1,5 +1,6 @@
 /**
- * Backup files: gzipped JSON, {format, version, class, reviews}.
+ * Backup files: gzipped JSON, {format, version, class, reviews, tests}. Files made before
+ * the Code Tester have no tests.
  *
  * A file may come from someone else, so nothing in it is trusted: every field is checked and
  * copied, unknown fields are dropped, and no part of it is ever run or given to Python as
@@ -7,6 +8,8 @@
  */
 import { Gunzip, gzipSync, strToU8 } from "fflate";
 import type { ClassResult, FileSpan, Lines, PairDetail, SourceFile, Submission } from "../engine/types";
+import { MAX_SECONDS, MAX_TESTS } from "../tester/types";
+import type { CaseStatus, JudgedCase, SavedTests, TestResults, TestSettings } from "../tester/types";
 import type { Review, SavedClass } from "./db";
 
 /** The message is safe to show to the teacher. */
@@ -16,8 +19,8 @@ const FORMAT = "codedna-class";
 const VERSION = 1;
 const MAX_BYTES = 300_000_000;
 
-export function toFile(saved: SavedClass, reviews: Record<string, Review>): Uint8Array {
-  return gzipSync(strToU8(JSON.stringify({ format: FORMAT, version: VERSION, class: saved, reviews })));
+export function toFile(saved: SavedClass, reviews: Record<string, Review>, tests: SavedTests | null): Uint8Array {
+  return gzipSync(strToU8(JSON.stringify({ format: FORMAT, version: VERSION, class: saved, reviews, tests })));
 }
 
 export function fromFile(bytes: Uint8Array, maxBytes = MAX_BYTES) {
@@ -33,7 +36,11 @@ export function fromFile(bytes: Uint8Array, maxBytes = MAX_BYTES) {
     throw new SaveFileError("This file was saved by a newer version of CodeDNA. Reload the page to update, then try again.");
   try {
     const opened = readClass(content.class);
-    return { class: opened, reviews: record(content.reviews, readReview) };
+    const names = new Set(opened.submissions.map((s) => s.name));
+    return {
+      class: opened, reviews: record(content.reviews, readReview),
+      tests: maybe(content.tests ?? null, (t) => readTests(t, names)),
+    };
   } catch (error) {
     throw new SaveFileError("This file is damaged, so it was not opened.", { cause: error });
   }
@@ -137,3 +144,66 @@ function readReview(v: any): Review {
   ok(STATUSES.includes(v.status), "status");
   return { status: v.status, note: text(v.note), updatedAt: time(v.updatedAt) };
 }
+
+const yesNo = (v: unknown) => (ok(typeof v === "boolean", "yes or no"), v);
+const whole = (v: unknown, from: number, to: number) => {
+  ok(Number.isInteger(v) && (v as number) >= from && (v as number) <= to, "whole number");
+  return v as number;
+};
+/** An object whose keys are students of this class. */
+const perStudent = (v: unknown, names: Set<string>) => {
+  const all = record(v, text);
+  ok(Object.keys(all).every((name) => names.has(name)), "name");
+  return all;
+};
+
+function readSettings(v: any, names: Set<string>): TestSettings {
+  ok(v.kind === "program" || v.kind === "function", "kind");
+  ok(v.tests.length <= MAX_TESTS, "number of tests");
+  const tolerance = maybe(v.tolerance, number);
+  ok(tolerance === null || tolerance >= 0, "tolerance");
+  return {
+    kind: v.kind, tests: list(v.tests, (t) => ({ input: text(t.input), expected: maybe(t.expected, text) })),
+    tolerance, numbersOnly: yesNo(v.numbersOnly), seconds: whole(v.seconds, 1, MAX_SECONDS), main: perStudent(v.main, names),
+  };
+}
+
+const CASES: CaseStatus[] = [
+  "ok", "error", "more_input", "timeout", "output_limit", "memory", "missing_module", "missing_function", "not_tried",
+];
+const readCase = (v: any): JudgedCase => {
+  ok(CASES.includes(v.status), "status");
+  return {
+    status: v.status, output: text(v.output), detail: text(v.detail), path: maybe(v.path, text),
+    line: maybe(v.line, (n) => whole(n, 1, Number.MAX_SAFE_INTEGER)), passed: maybe(v.passed, yesNo), message: text(v.message),
+  };
+};
+
+function readTestResults(v: any, names: Set<string>): TestResults {
+  const settings = readSettings(v.settings, names);
+  const count = settings.tests.length;
+  const perTest = <T>(all: T[]) => (ok(all.length === count, "number of tests"), all);
+  const known = (name: unknown) => (ok(names.has(text(name)), "name"), name as string);
+  const students = list(v.students, (s) => {
+    const cases = perTest(list(s.cases, readCase));
+    return { name: known(s.name), cases, passed: cases.filter((c) => c.passed).length };
+  });
+  ok(new Set(students.map((s) => s.name)).size === students.length, "names");
+  return {
+    ranAt: time(v.ranAt), complete: yesNo(v.complete), settings, students,
+    references: perTest(list(v.references, (r) => maybe(r, (r: any) => {
+      ok(r.from === "teacher" || r.from === "majority", "reference");
+      return { text: text(r.text), from: r.from as "teacher" | "majority" };
+    }))),
+    notRun: perStudent(v.notRun, names),
+    shared: list(v.shared, (m) => {
+      ok(m.a !== m.b && m.tests.length, "shared mistake");
+      return { a: known(m.a), b: known(m.b), tests: list(m.tests, (i) => whole(i, 0, count - 1)), text: text(m.text) };
+    }),
+  };
+}
+
+const readTests = (v: any, names: Set<string>): SavedTests => ({
+  settings: readSettings(v.settings, names),
+  results: maybe(v.results, (r) => readTestResults(r, names)),
+});

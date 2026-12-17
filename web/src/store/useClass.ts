@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ClassResult } from "../engine/types";
-import { applyChange, changeReview, getClass, getReviews, isUnsaved, onReview, putClass, type Review, type ReviewChange, type SavedClass, saveAgain } from "./db";
+import type { SavedTests } from "../tester/types";
+import { applyChange, changeReview, getClass, getReviews, getTests, isUnsaved, onReview, onTests, OtherTabError, putClass, putTests,
+         type Review, type ReviewChange, type SavedClass, saveAgain, TAB } from "./db";
 
 export const SAMPLE = "sample";
-/** Marks on the sample class: kept while the page is open, never saved. */
+/** Marks and tests on the sample class: kept while the page is open, never saved. */
 let sampleReviews: Record<string, Review> = {};
+let sampleTests: SavedTests | null = null;
 
-async function load(id: string): Promise<[SavedClass | undefined, Record<string, Review>]> {
-  if (id !== SAMPLE) return Promise.all([getClass(id), getReviews(id)]);
+async function load(id: string): Promise<[SavedClass | undefined, Record<string, Review>, SavedTests | null]> {
+  if (id !== SAMPLE) return Promise.all([getClass(id), getReviews(id), getTests(id)]);
   const response = await fetch("/sample.json");
   if (!response.ok) throw new Error("The sample class could not be downloaded. Check your connection, then reload the page.");
-  return [await response.json(), sampleReviews];
+  const { tests = null, ...saved } = await response.json();
+  return [saved, sampleReviews, (sampleTests ??= tests)];
 }
 
 export type Reviews = Record<string, Review>;
@@ -22,19 +26,21 @@ export type Reviews = Record<string, Review>;
 export function useClass(id: string) {
   const [saved, setSaved] = useState<SavedClass | null>();
   const [reviews, setReviews] = useState<Reviews>({});
+  const [tests, setTests] = useState<SavedTests | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [unsaved, setUnsaved] = useState(false);
 
   useEffect(() => {
     let current = true;
     load(id).then(
-      ([found, marks]) => {
+      ([found, marks, ready]) => {
         if (!current) return;
         setReviews(marks);
+        setTests(ready);
         setUnsaved(isUnsaved(id));
         setSaved(found ?? null);
       },
-      (problem) => current && setError(id === SAMPLE ? problem.message
+      (problem) => current && setError(id === SAMPLE || problem instanceof OtherTabError ? problem.message
         : "Saved classes can't be read. Private windows may block saving."),
     );
     return () => void (current = false);
@@ -55,6 +61,17 @@ export function useClass(id: string) {
     if (classId === id) setReviews((all) => ({ ...all, [key]: review }));
   }), [id]);
 
+  useEffect(() => onTests(({ classId, tests: changed, from }) => {
+    if (classId === id && from !== TAB) setTests(changed);
+  }), [id]);
+
+  const saveTests = useCallback((next: SavedTests) => {
+    setTests(next);
+    if (id !== SAMPLE) return guard(putTests(id, next));
+    sampleTests = next;
+    return Promise.resolve();
+  }, [id, guard]);
+
   const saveReview = useCallback((key: string, change: ReviewChange) => {
     if (id !== SAMPLE) return guard(changeReview(id, key, change));
     const review = applyChange(sampleReviews[key], { ...change, updatedAt: new Date().toISOString() });
@@ -73,5 +90,5 @@ export function useClass(id: string) {
 
   const tryAgain = useCallback(() => guard(saveAgain(id)), [id, guard]);
 
-  return { saved, reviews, error, unsaved, tryAgain, saveReview, saveResult };
+  return { saved, reviews, error, unsaved, tryAgain, saveReview, tests, saveTests, saveResult };
 }
