@@ -263,3 +263,12 @@ def test_named_arguments_and_a_fresh_file_for_every_test():
 def test_a_huge_result_is_cut():
     case = call("def f(): return 'x' * 100", "f()", limit=10)
     assert (case["status"], len(case["output"])) == ("output_limit", 10)
+
+
+def test_the_results_the_browser_is_compared_with_are_up_to_date(monkeypatch):
+    folder = Path(__file__).parents[2] / "web" / "tests" / "tester"
+    monkeypatch.syspath_prepend(str(folder))
+    import programs
+
+    saved = json.loads((folder / "programs.json").read_text(encoding="utf-8"))
+    assert programs.results() == saved, "run python web/tests/tester/programs.py"

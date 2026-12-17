@@ -117,7 +117,7 @@ test("endless programs are stopped, and the next one runs", async ({ page }) => 
   for (const loop of ["while True: pass", "while True:\n  try: print('x' * 999)\n  except BaseException: pass"]) {
     const started = Date.now();
     const cases = await run(page, loop, ["", ""], 2);
-    expect(cases).toHaveLength(1);
+    expect(cases[1].status).toBe("not_tried");
     expect(["timeout", "output_limit"]).toContain(cases[0].status);
     expect(Date.now() - started).toBeLessThan(2_000 + 4_000 + 2_000); // the limit, starting Python, stopping it
     expect((await run(page, "print(1)"))[0].output).toBe("1\n");

@@ -1,0 +1,450 @@
+[
+ {
+  "name": "prompts and formatting",
+  "kind": "program",
+  "tests": [
+   "5\n10 20 30 40 50\n",
+   "1\n7\n",
+   "0\n\n"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "n = int(input(\"How many? \"))\nmarks = list(map(int, input(\"Marks: \").split()))\nif not marks:\n    print(\"No marks\")\nelse:\n    print(f\"Average: {sum(marks) / n:.2f}\")\n    print(\"Highest:\", max(marks), end=\" - \")\n    print(\"Lowest:\", min(marks))\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "ok",
+    "output": "Average: 30.00\nHighest: 50 - Lowest: 10\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "Average: 7.00\nHighest: 7 - Lowest: 7\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "No marks\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   }
+  ]
+ },
+ {
+  "name": "everything at once",
+  "kind": "program",
+  "tests": [
+   "5\n10 20 30 40 50\n",
+   "1\n7\n",
+   "0\n\n"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "import sys\nfrom collections import Counter\nwords = sys.stdin.read().split()\nfor word, count in sorted(Counter(words).items()):\n    print(word, count)\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "ok",
+    "output": "10 1\n20 1\n30 1\n40 1\n5 1\n50 1\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "1 1\n7 1\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "0 1\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   }
+  ]
+ },
+ {
+  "name": "open(0) and exit",
+  "kind": "program",
+  "tests": [
+   "5\n10 20 30 40 50\n",
+   "1\n7\n",
+   "0\n\n"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "data = [line.strip() for line in open(0)]\nprint(len(data), data[-1:])\nexit()\nprint(\"never\")\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "ok",
+    "output": "2 ['10 20 30 40 50']\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "2 ['7']\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "2 ['']\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   }
+  ]
+ },
+ {
+  "name": "several files",
+  "kind": "program",
+  "tests": [
+   "5\n10 20 30 40 50\n",
+   "1\n7\n",
+   "0\n\n"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "import tools\nfrom queue import Line\nfrom parts.shapes import area\nline = Line()\nline.add(int(input()))\nprint(tools.double(line.take()), area(3), tools.calls)\n"
+   },
+   {
+    "path": "tools.py",
+    "text": "calls = []\ndef double(x):\n    calls.append(x)\n    return 2 * x\n"
+   },
+   {
+    "path": "queue.py",
+    "text": "class Line:\n    def __init__(self): self.x = []\n    def add(self, x): self.x.append(x)\n    def take(self): return self.x.pop(0)\n"
+   },
+   {
+    "path": "parts/shapes.py",
+    "text": "def area(r):\n    return round(3.14159 * r ** 2, 3)\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "ok",
+    "output": "10 28.274 [5]\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "2 28.274 [1]\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "0 28.274 [0]\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   }
+  ]
+ },
+ {
+  "name": "random numbers",
+  "kind": "program",
+  "tests": [
+   "",
+   ""
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "import random\nprint(random.randint(1, 10**6), random.random(), random.sample(range(100), 5))\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "ok",
+    "output": "885441 0.3852453064766108 [53, 5, 33, 65, 62]\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "885441 0.3852453064766108 [53, 5, 33, 65, 62]\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   }
+  ]
+ },
+ {
+  "name": "errors",
+  "kind": "program",
+  "tests": [
+   "5",
+   "x",
+   "0",
+   ""
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "import helper\nn = int(input())\nprint(\"before\")\nprint(helper.divide(10, n))\n[1, 2][n]\n"
+   },
+   {
+    "path": "helper.py",
+    "text": "def divide(a, b):\n    return a / b\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "error",
+    "output": "before\n2.0\n",
+    "detail": "IndexError: list index out of range",
+    "path": "main.py",
+    "line": 5
+   },
+   {
+    "status": "error",
+    "output": "",
+    "detail": "ValueError: invalid literal for int() with base 10: 'x'",
+    "path": "main.py",
+    "line": 2
+   },
+   {
+    "status": "error",
+    "output": "before\n",
+    "detail": "ZeroDivisionError: division by zero",
+    "path": "helper.py",
+    "line": 2
+   },
+   {
+    "status": "more_input",
+    "output": "",
+    "detail": "EOFError: EOF when reading a line",
+    "path": "main.py",
+    "line": 2
+   }
+  ]
+ },
+ {
+  "name": "a mistake in the code",
+  "kind": "program",
+  "tests": [
+   "1"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "x = 5\nif x > 3\n    print(x)\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "error",
+    "output": "",
+    "detail": "SyntaxError: expected ':'",
+    "path": "main.py",
+    "line": 2
+   }
+  ]
+ },
+ {
+  "name": "a package that isn't there",
+  "kind": "program",
+  "tests": [
+   "1"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "import numpy as np\nprint(np.ones(3))\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "missing_module",
+    "output": "",
+    "detail": "numpy",
+    "path": "main.py",
+    "line": 1
+   }
+  ]
+ },
+ {
+  "name": "big numbers, text and Unicode",
+  "kind": "program",
+  "tests": [
+   "30",
+   "é ß 😀"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "import math\ns = input()\nprint(math.factorial(int(s)) if s.isdigit() else s.upper().center(12, \"*\"), 0.1 + 0.2, 2 ** 0.5)\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "ok",
+    "output": "265252859812191058636308480000000 0.30000000000000004 1.4142135623730951\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "***É SS 😀*** 0.30000000000000004 1.4142135623730951\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   }
+  ]
+ },
+ {
+  "name": "a function",
+  "kind": "function",
+  "tests": [
+   "average([10, 20, 30])",
+   "average([])",
+   "average(3)",
+   "median([1])"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "def average(marks):\n    return sum(marks) / len(marks)\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "ok",
+    "output": "20.0",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "error",
+    "output": "",
+    "detail": "ZeroDivisionError: division by zero",
+    "path": "main.py",
+    "line": 2
+   },
+   {
+    "status": "error",
+    "output": "",
+    "detail": "TypeError: 'int' object is not iterable",
+    "path": "main.py",
+    "line": 2
+   },
+   {
+    "status": "missing_function",
+    "output": "",
+    "detail": "median",
+    "path": null,
+    "line": null
+   }
+  ]
+ },
+ {
+  "name": "functions and what they give",
+  "kind": "function",
+  "tests": [
+   "order([3, 1, 2])",
+   "show(5)",
+   "pair(1, b=2)",
+   "table()",
+   "letters('banana')",
+   "nothing([1])"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "def order(x): x.sort()\ndef show(x): print(x * 2)\ndef pair(a, b): return a, b\ndef table(): return {\"z\": 1.5, \"a\": [None, True]}\ndef letters(s): return set(s)\ndef nothing(x): return None\nn = int(input(\"n: \"))\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "ok",
+    "output": "[1, 2, 3]",
+    "detail": "returned nothing",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "None",
+    "detail": "printed instead of returned: 10",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "[1, 2]",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "{'a': [None, True], 'z': 1.5}",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "{'a', 'b', 'n'}",
+    "detail": "",
+    "path": null,
+    "line": null
+   },
+   {
+    "status": "ok",
+    "output": "[1]",
+    "detail": "returned nothing",
+    "path": null,
+    "line": null
+   }
+  ]
+ },
+ {
+  "name": "classes and recursion",
+  "kind": "program",
+  "tests": [
+   "6\n5 3 8 1 4 9\n"
+  ],
+  "files": [
+   {
+    "path": "main.py",
+    "text": "from dataclasses import dataclass\n@dataclass\nclass Node:\n    value: int\n    left: \"Node\" = None\n    right: \"Node\" = None\ndef insert(node, value):\n    if node is None: return Node(value)\n    if value < node.value: node.left = insert(node.left, value)\n    else: node.right = insert(node.right, value)\n    return node\ndef walk(node):\n    return walk(node.left) + [node.value] + walk(node.right) if node else []\ninput()\nroot = None\nfor v in map(int, input().split()): root = insert(root, v)\nprint(*walk(root), sep=\" < \")\nprint(root.left)\n"
+   }
+  ],
+  "cases": [
+   {
+    "status": "ok",
+    "output": "1 < 3 < 4 < 5 < 8 < 9\nNode(value=3, left=Node(value=1, left=None, right=None), right=Node(value=4, left=None, right=None))\n",
+    "detail": "",
+    "path": null,
+    "line": null
+   }
+  ]
+ }
+]

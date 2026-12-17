@@ -3,7 +3,8 @@ import corpus from "../tests/parity/corpus.json";
 import { analyseClass, type Progress } from "./engine/analyse";
 import type { Submission } from "./engine/types";
 import { MAX_OUTPUT, Seal } from "./tester/seal";
-import type { RawCase } from "./tester/types";
+import { runProgram, runTests } from "./tester/runTests";
+import type { TestSettings } from "./tester/types";
 
 async function runClass(submissions: Submission[], workers: number) {
   const marks: Record<string, number> = {};
@@ -23,36 +24,16 @@ Object.assign(window, {
 /** One program in the sealed area, for e2e/seal.spec.ts. */
 async function sealed(files: Record<string, string>, tests: string[], seconds = 10) {
   const seal = await Seal.start();
-  const cases: RawCase[] = [];
-  const empty = { output: "", detail: "", path: null, line: null };
   const request = JSON.stringify({
     files: Object.entries(files).map(([path, text]) => ({ path, text })),
     main: "main.py", kind: "program", tests, outputLimit: MAX_OUTPUT,
   });
-  let timer = 0;
-  let ended = false;
-  await new Promise<void>((done) => {
-    const limit = () => {
-      cases.push({ status: "timeout", ...empty });
-      done();
-    };
-    seal
-      .run(request, (message) => {
-        clearTimeout(timer);
-        if ("start" in message) timer = window.setTimeout(limit, seconds * 1000);
-        else if ("case" in message) {
-          const { case: _, ...result } = message;
-          cases.push(result);
-          if (result.status === "output_limit") done(); // it may catch everything and go on printing
-        }
-      })
-      .catch(() => ended || cases.push({ status: "error", ...empty, detail: "Python stopped working" }))
-      .finally(done);
-  });
-  clearTimeout(timer);
-  ended = true;
+  const cases = await runProgram(seal, request, tests.length, seconds);
   seal.end();
   return cases;
 }
 
-Object.assign(window, { sealed });
+const testClass = (submissions: Submission[], settings: TestSettings) =>
+  runTests(submissions, settings, { onProgress() {}, signal: new AbortController().signal });
+
+Object.assign(window, { sealed, testClass });
