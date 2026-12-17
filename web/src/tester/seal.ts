@@ -1,0 +1,171 @@
+/**
+ * The sealed area: one new Python for one student's program.
+ *
+ * The program runs in a worker inside a hidden frame that the browser treats as another
+ * website, with every connection turned off (see runner.html and vercel.json). Whatever
+ * comes out is untrusted: it is checked and copied here, and shown only as text.
+ */
+import worker from "./sealedWorker.js?raw";
+import type { CaseStatus, RawCase } from "./types";
+
+export type SealMessage = { start: number } | ({ case: number } & RawCase) | { finished: true };
+
+export const MAX_OUTPUT = 64_000;
+const MAX_MESSAGES = 1000;
+const MAX_STARTING = 60_000; // milliseconds
+const FROM_DRIVER = new Set<unknown>([
+  "ok", "error", "more_input", "output_limit", "memory", "missing_module", "missing_function",
+] satisfies CaseStatus[]);
+const STOPPED = new Set<CaseStatus>(["output_limit", "memory"]); // the driver doesn't go on after these
+
+const FILES = [
+  "pyodide.mjs", "pyodide.sealed.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json", "sandbox.py",
+];
+let files: Promise<Record<string, Uint8Array>> | null = null;
+
+/** Python's files, downloaded once by the page, because the sealed area can't. */
+function pythonFiles() {
+  const loading = (files ??= Promise.all(
+    FILES.map(async (name) => {
+      const response = await fetch(`/vendor/${__VENDOR__}/${name}`);
+      if (!response.ok) throw new Error(`Python could not be downloaded (${response.status})`);
+      return [name, new Uint8Array(await response.arrayBuffer())] as const;
+    }),
+  ).then(Object.fromEntries));
+  loading.catch(() => (files = null)); // so that trying again can work
+  return loading;
+}
+
+/** Text to keep: cut, and without halves of characters, which can't be saved or sent on. */
+const clean = (text: string, most: number) => text.slice(0, most).replace(/\p{Surrogate}/gu, "�");
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** A checked copy of a test's result, or null if it isn't one. */
+function readCase(m: Record<string, unknown>): RawCase | null {
+  const { status, output, detail, path, line } = m;
+  if (!FROM_DRIVER.has(status) || typeof output !== "string" || typeof detail !== "string") return null;
+  if (path !== null && typeof path !== "string") return null;
+  if (line !== null && !(Number.isSafeInteger(line) && (line as number) > 0)) return null;
+  return {
+    status: status as CaseStatus,
+    output: clean(output, MAX_OUTPUT),
+    detail: clean(detail, 500),
+    path: path === null ? null : clean(path, 500),
+    line: line as number | null,
+  };
+}
+
+export class Seal {
+  private readonly frame = document.createElement("iframe");
+  private done: ((error?: Error) => void) | null = null; // ends what is being waited for
+  private hear: (message: unknown) => void = () => {};
+  private ended = false;
+
+  private constructor() {
+    this.frame.setAttribute("sandbox", "allow-scripts");
+    this.frame.title = "Sealed area";
+    this.frame.hidden = true;
+    this.frame.src = `/vendor/${__VENDOR__}/runner.html`;
+    addEventListener("message", this.listen);
+    document.body.append(this.frame);
+  }
+
+  /** A new sealed Python, ready to use. */
+  static async start(): Promise<Seal> {
+    const files = await pythonFiles();
+    const seal = new Seal();
+    const tooLong = setTimeout(() => seal.fail("Python did not start"), MAX_STARTING);
+    try {
+      await seal.wait((message, done) => {
+        if (isObject(message) && message.frame === "loaded") seal.send({ code: worker, files });
+        else if (isObject(message) && message.ready === true) done();
+        else seal.fail(`Python did not start: ${isObject(message) ? message.died : ""}`);
+      });
+      return seal;
+    } catch (error) {
+      seal.end();
+      throw error;
+    } finally {
+      clearTimeout(tooLong);
+    }
+  }
+
+  /**
+   * Run the driver once (see engine/codedna/sandbox.py for the request). Rejects if Python
+   * dies or if anything but a correct series of reports comes back.
+   */
+  run(request: string, heard: (message: SealMessage) => void): Promise<void> {
+    const tests = JSON.parse(request).tests.length as number;
+    let next = 0;
+    let started = false;
+    let last: CaseStatus | null = null;
+    const wrong = () => this.fail("The program sent something unexpected");
+    const answer = this.wait((message, done) => {
+      if (!isObject(message)) return wrong();
+      if (message.finished === true) {
+        if (started || (next < tests && !(last && STOPPED.has(last)))) return wrong();
+        heard({ finished: true });
+        return done();
+      }
+      if (!started && message.start === next && next < tests && !(last && STOPPED.has(last))) {
+        started = true;
+        return heard({ start: next });
+      }
+      const result = started && message.case === next ? readCase(message) : null;
+      if (!result) return wrong();
+      started = false;
+      last = result.status;
+      heard({ case: next++, ...result });
+    });
+    this.send({ request });
+    return answer;
+  }
+
+  /** Stop it at once, whatever it is doing. */
+  end() {
+    if (this.ended) return;
+    this.ended = true;
+    removeEventListener("message", this.listen);
+    this.frame.remove(); // its worker ends with it
+    this.fail("The program was stopped");
+  }
+
+  private fail(reason: string) {
+    this.done?.(new Error(reason));
+  }
+
+  private send(message: object) {
+    this.frame.contentWindow?.postMessage(message, "*"); // the frame has no origin to name
+  }
+
+  private wait(hear: (message: unknown, done: () => void) => void): Promise<void> {
+    if (this.ended) return Promise.reject(new Error("The program was stopped"));
+    return new Promise((resolve, reject) => {
+      const done = (error?: Error) => {
+        this.done = null;
+        this.hear = () => {};
+        if (error) reject(error);
+        else resolve();
+      };
+      this.done = done;
+      this.hear = (message) => hear(message, done);
+    });
+  }
+
+  private messages = 0;
+  private listen = ({ source, data }: MessageEvent) => {
+    if (source !== this.frame.contentWindow) return;
+    if (++this.messages > MAX_MESSAGES) return this.fail("The program sent too many messages");
+    if (typeof data !== "string") return this.hear(data); // from runner.html itself
+    let message: unknown = null;
+    try {
+      message = JSON.parse(data);
+    } catch {
+      // stays null, which nobody expects
+    }
+    if (isObject(message) && "frame" in message) message = null; // only runner.html says that
+    this.hear(message);
+  };
+}

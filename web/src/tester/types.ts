@@ -1,0 +1,33 @@
+export type ClassTest = { input: string; expected: string | null }; // for functions, input is a call
+
+export type TestSettings = {
+  kind: "program" | "function";
+  tests: ClassTest[];
+  tolerance: number | null;
+  numbersOnly: boolean;
+  seconds: number;
+  main: Record<string, string>; // student -> the file the teacher picked
+};
+
+export type CaseStatus =
+  | "ok" | "error" | "more_input" | "timeout" | "output_limit" | "memory"
+  | "missing_module" | "missing_function" | "not_tried";
+
+/** What one test did, straight from the sealed area after checking. `line` is in the student's file. */
+export type RawCase = { status: CaseStatus; output: string; detail: string; path: string | null; line: number | null };
+export type RawRun = { name: string; main: string; cases: RawCase[] };
+export type JudgedCase = RawCase & { passed: boolean | null; message: string };
+export type Reference = { text: string; from: "teacher" | "majority" };
+export type SharedMistake = { a: string; b: string; tests: number[]; text: string }; // tests are 0-based
+
+export type TestResults = {
+  ranAt: string;
+  complete: boolean;
+  settings: TestSettings; // the settings that were used
+  references: (Reference | null)[]; // one per test
+  students: { name: string; cases: JudgedCase[]; passed: number }[];
+  notRun: Record<string, string>;
+  shared: SharedMistake[]; // most surprising first
+};
+
+export type SavedTests = { settings: TestSettings; results: TestResults | null };

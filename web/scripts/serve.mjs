@@ -14,8 +14,15 @@ const TYPES = {
   ".svg": "image/svg+xml", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8",
 };
 
-createServer((request, response) => {
+const seen = []; // every address asked for, so that tests can check what left the browser
+
+const server = createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+  if (path === "/seen") {
+    response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(seen));
+    return;
+  }
+  seen.push(request.url);
   const file = join(root, normalize(path.endsWith("/") ? `${path}index.html` : path));
   for (const rule of rules)
     if (new RegExp(`^${rule.source}$`).test(path))
@@ -35,4 +42,9 @@ createServer((request, response) => {
   });
   if (request.method === "HEAD") response.end();
   else createReadStream(file).pipe(response);
-}).listen(Number(port), "127.0.0.1", () => console.log(`http://127.0.0.1:${port}`));
+});
+server.on("upgrade", (request, socket) => {
+  seen.push(request.url);
+  socket.destroy();
+});
+server.listen(Number(port), "127.0.0.1", () => console.log(`http://127.0.0.1:${port}`));

@@ -20,6 +20,15 @@ files["engine.zip"] = zipSync(
   { mtime: "2026-01-01" }, // so that the same engine always gives the same zip
 );
 
+// The sealed area for students' programs (src/tester): its page, its driver, and Python's
+// loader with a lower memory limit, so that one program can't take all the computer has.
+files["runner.html"] = read("src/tester/runner.html");
+files["sandbox.py"] = read("../engine/codedna/sandbox.py");
+const heap = "getHeapMax=()=>4294901760";
+const loader = String(files["pyodide.asm.mjs"]);
+if (loader.split(heap).length !== 2) throw new Error("Pyodide changed how it limits memory; see prepare-assets.mjs");
+files["pyodide.sealed.mjs"] = Buffer.from(loader.replace(heap, `getHeapMax=()=>${512 * 1024 * 1024}`));
+
 // Browsers keep these files for good, so the folder is named after what is in them.
 const hash = createHash("sha256");
 for (const [name, bytes] of Object.entries(files)) hash.update(name).update(bytes);
