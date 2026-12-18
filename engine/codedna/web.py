@@ -23,7 +23,7 @@ from . import __version__, classtest
 from .batch import Submission, choose_pairs, prepare_submission
 from .batch import finish as rank
 from .direction import estimate_direction
-from .explain import explain
+from .explain import LANGUAGES, explain
 from .graph import groups
 from .parsing import detect_language
 from .similarity import NOTHING_COMMON, compare
@@ -114,6 +114,42 @@ def explain_pair(request):
     (one, a), (two, b) = (prepare_submission(_submission(asked[s]), starter) for s in "ab")
     return _json(_detail(a, b, compare(one, two, NOTHING_COMMON), asked["percentile"],
                          asked["standout"], _files(asked["a"], one), _files(asked["b"], two)))  # fmt: skip
+
+
+def compare_pair(request):
+    """Two programs, for the Similarity and Cross-Language Check: the score, its signals as the
+    page shows them (structure; token order = tiling and fingerprints by their weights), the
+    detail, and per side a problem (nothing to compare) or a warning (a syntax error)."""
+    asked = json.loads(request)
+    starter = _starter(asked.get("starter", []))
+    ready, problems, warnings = {}, {}, {}
+    for side in "ab":
+        item = asked[side]
+        try:
+            if not any(f["text"].strip() for f in item["files"]):
+                raise ValueError("This program is empty")
+            ready[side] = prepare_submission(_submission(item), starter)
+        except ValueError as error:
+            problems[side] = str(error)
+            continue
+        program = ready[side][0].program
+        if program.has_errors:
+            name = LANGUAGES.get(program.language, program.language)
+            warnings[side] = (f"Parts of this program don't read as {name}. Check the language, "
+                              "or look for a syntax error: what can't be read is left out.")  # fmt: skip
+    if problems:
+        return _json({"score": None, "signals": None, "detail": None, "problems": problems,
+                      "warnings": warnings})  # fmt: skip
+    (one, a), (two, b) = ready["a"], ready["b"]
+    comparison = compare(one, two, NOTHING_COMMON)
+    weights, signals = comparison.weights, comparison.signals
+    token_weight = weights["tiling"] + weights["fingerprints"]
+    tokens = (weights["tiling"] * signals["tiling"]
+              + weights["fingerprints"] * signals["fingerprints"]) / token_weight  # fmt: skip
+    structure = signals["structure"] if weights["structure"] else None
+    detail = _detail(a, b, comparison, None, None, _files(asked["a"], one), _files(asked["b"], two))
+    return _json({"score": comparison.score, "signals": {"structure": structure, "tokens": tokens},
+                  "detail": detail, "problems": {}, "warnings": warnings})  # fmt: skip
 
 
 def _json(value):

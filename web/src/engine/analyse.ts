@@ -1,6 +1,6 @@
 /** Analyse a class across several workers. All scoring happens in Python. */
 import { Pool, workerCount } from "./pool";
-import { type ClassResult, type PairDetail, pairKey, type PairSummary, type SourceFile,
+import { type ClassResult, type PairComparison, type PairDetail, pairKey, type PairSummary, type SourceFile,
          type Submission } from "./types";
 
 export type Progress = { stage: "loading" | "reading" | "comparing"; done: number; total: number };
@@ -143,5 +143,21 @@ export async function explainPair(
   } catch (error) {
     pool.stop();
     throw error;
+  }
+}
+
+/** Two programs side by side, for the Similarity and Cross-Language Check. */
+export async function comparePair(
+  a: Submission, b: Submission, starter: SourceFile[], startPool: typeof Pool.start = Pool.start,
+): Promise<PairComparison> {
+  let pool: Pool | null = null;
+  try {
+    pool = await startPool(1);
+    const found = JSON.parse(await pool.call<string>(0, "compare_pair", [JSON.stringify({ a, b, starter })]));
+    pool.release();
+    return found;
+  } catch (error) {
+    pool?.stop();
+    throw new EngineError("The comparison engine could not be loaded or stopped unexpectedly. Try again.", { cause: error });
   }
 }

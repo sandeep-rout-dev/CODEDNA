@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { analyseClass, EngineError, explainPair, type Progress } from "./analyse";
+import { analyseClass, comparePair, EngineError, explainPair, type Progress } from "./analyse";
 import type { Pool } from "./pool";
 import { type ClassResult, pairKey, type PairSummary, type Submission } from "./types";
 
@@ -194,4 +194,25 @@ test("a submission that could not be read keeps its own reason", async () => {
     startPool: async (size) => poolWith([], size),
   });
   expect(result.failed).toEqual({ s0: "w.zip is damaged" });
+});
+
+test("two programs are compared by the engine, with their signals", async () => {
+  let asked: any;
+  const found = { score: 0.8, signals: { structure: 0.9, tokens: 0.7 }, detail, problems: {}, warnings: {} };
+  const start = async () =>
+    ({ call: async (_: number, op: string, [request]: string[]) => {
+        expect(op).toBe("compare_pair");
+        asked = JSON.parse(request);
+        return JSON.stringify(found);
+      }, release() {}, stop() {} }) as unknown as Pool;
+  const [a, b] = people(2);
+  expect(await comparePair(a, b, [], start)).toEqual(found);
+  expect(asked).toEqual({ a, b, starter: [] });
+});
+
+test("an engine that fails while comparing two programs says so in words a person can read", async () => {
+  const start = async () =>
+    ({ call: async () => { throw new Error("RangeError"); }, release() {}, stop: vi.fn() }) as unknown as Pool;
+  const [a, b] = people(2);
+  await expect(comparePair(a, b, [], start)).rejects.toThrow(EngineError);
 });

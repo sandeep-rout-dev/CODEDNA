@@ -54,4 +54,14 @@ export type ClassResult = {
   details: Record<string, PairDetail>;
 };
 
+/** Two programs compared on their own. A problem means that side can't be compared at all. */
+export type PairComparison = {
+  score: number | null;
+  /** Token order is tiling and fingerprints together; structure is null for programs too small for it. */
+  signals: { structure: number | null; tokens: number } | null;
+  detail: PairDetail | null;
+  problems: { a?: string; b?: string };
+  warnings: { a?: string; b?: string };
+};
+
 export const pairKey = (a: string, b: string) => JSON.stringify([a, b]);

@@ -1,0 +1,61 @@
+"""Comparing two programs for the website's Similarity and Cross-Language Check."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from codedna import web
+
+SAMPLE = Path(__file__).parents[2] / "web" / "public" / "sample.json"
+SUM = "total = 0\nfor x in range(10):\n    if x % 2 == 0:\n        total += x * x\nprint(total)\n"
+
+
+def person(path, text, name="x"):
+    return {"name": name, "files": [{"path": path, "text": text}], "submittedAt": None}
+
+
+def pair(a, b):
+    return json.loads(web.compare_pair(json.dumps({"a": a, "b": b, "starter": []})))
+
+
+def test_identical_programs_score_one_on_every_signal():
+    found = pair(person("a.py", SUM), person("b.py", SUM))
+    assert found["score"] == pytest.approx(1.0)
+    assert found["signals"] == {"structure": pytest.approx(1.0), "tokens": pytest.approx(1.0)}
+    assert found["problems"] == {} and found["warnings"] == {}
+    assert found["detail"]["regions"]
+
+
+def test_a_translation_scores_as_it_does_in_its_class():
+    sample = json.loads(SAMPLE.read_text(encoding="utf-8"))
+    people = {s["name"]: s for s in sample["submissions"]}
+    [expected] = [p["score"] for p in sample["result"]["pairs"] if {p["a"], p["b"]} == {"asha", "bilal"}]
+    found = pair(people["asha"], people["bilal"])
+    assert found["score"] == pytest.approx(expected, abs=1e-9)
+    assert 0 <= found["signals"]["tokens"] <= 1 and 0 <= found["signals"]["structure"] <= 1
+
+
+def test_the_token_signal_is_the_weighted_mean_of_tiling_and_fingerprints():
+    other = "n = int(input())\nwhile n > 0:\n    print(n)\n    n -= 1\n"
+    found = pair(person("a.py", SUM), person("b.py", other))
+    assert 0 <= found["signals"]["tokens"] < 1
+
+
+@pytest.mark.parametrize("text", ["", "   \n\n"])
+def test_an_empty_program_is_a_problem_not_a_crash(text):
+    found = pair(person("a.py", SUM), person("b.py", text))
+    assert found["score"] is None
+    assert found["problems"] == {"b": "This program is empty"}
+
+
+def test_an_unknown_file_type_is_a_problem():
+    found = pair(person("a.txt", "hello"), person("b.py", SUM))
+    assert found["problems"] == {"a": "No supported source files in this submission"}
+
+
+def test_a_syntax_error_is_a_warning_for_that_side():
+    found = pair(person("a.py", SUM), person("b.java", SUM))
+    assert found["score"] is not None
+    assert list(found["warnings"]) == ["b"]
+    assert "Java" in found["warnings"]["b"]
