@@ -1,11 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 const version = new URL("public/vendor/version.txt", import.meta.url); // from prepare-assets.mjs
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   define: { __VENDOR__: JSON.stringify(existsSync(version) ? readFileSync(version, "utf8") : "none") },
   worker: { format: "es" },
   build: {

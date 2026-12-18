@@ -1,18 +1,20 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { thirdParty } from "../scripts/third-party.mjs";
+import { licenseFile, thirdParty } from "../scripts/third-party.mjs";
 
 const read = (path: string) => readFileSync(path, "utf8").replaceAll("\r\n", "\n").trim();
 const text = thirdParty();
 
 test("every library the site ships is listed with its version and full licence", () => {
   const ours = Object.keys(JSON.parse(read("package.json")).dependencies);
-  const shipped = [...ours, "scheduler", "d3-dispatch", "d3-quadtree", "d3-timer"];
+  const shipped = [...ours, "scheduler", "d3-dispatch", "d3-quadtree", "d3-timer", "motion-dom", "motion-utils",
+                   "@codemirror/autocomplete", "@codemirror/lint", "@lezer/common", "@lezer/lr", "@lezer/python", "@lezer/java",
+                   "@lezer/cpp", "@lezer/javascript", "style-mod", "w3c-keyname", "crelt", "@marijn/find-cluster-break"];
   for (const name of shipped) {
     const { version } = JSON.parse(read(`node_modules/${name}/package.json`));
     expect(text).toContain(`| ${name} | ${version} |`);
-    expect(text, name).toContain(read(name === "pyodide" ? "licenses/pyodide.txt" : `node_modules/${name}/LICENSE`));
+    expect(text, name).toContain(read(licenseFile(name)));
   }
 });
 

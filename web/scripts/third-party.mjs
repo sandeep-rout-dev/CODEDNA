@@ -10,14 +10,27 @@ const INSIDE_PYODIDE = {
   Emscripten: "emscripten", "musl libc": "musl", bzip2: "bzip2", Zstandard: "zstandard",
 };
 
+/** A package's licence file: LICENSE, or LICENSE.md where that is what it ships. */
+export function licenseFile(name) {
+  if (name === "pyodide") return "licenses/pyodide.txt";
+  for (const file of ["LICENSE", "LICENSE.md", "LICENSE.txt"])
+    try {
+      readFileSync(new URL(`node_modules/${name}/${file}`, here));
+      return `node_modules/${name}/${file}`;
+    } catch {
+      // try the next name
+    }
+  throw new Error(`No licence file for ${name}`);
+}
+
 export function thirdParty() {
   const list = read("THIRD_PARTY.md");
   const part = (title, text) => `${"=".repeat(80)}\n${title}\n${"=".repeat(80)}\n\n${text}\n`;
   const parts = [list, ""];
-  for (const [, name, version] of list.matchAll(/^\| ([a-z0-9-]+) \| ([\d.]+) \|/gm)) {
+  for (const [, name, version] of list.matchAll(/^\| ([@a-z0-9/._-]+) \| ([\d.]+) \|/gm)) {
     const installed = JSON.parse(read(`node_modules/${name}/package.json`)).version;
     if (installed !== version) throw new Error(`THIRD_PARTY.md lists ${name} ${version}, but ${installed} is installed`);
-    parts.push(part(`${name} ${version}`, read(name === "pyodide" ? "licenses/pyodide.txt" : `node_modules/${name}/LICENSE`)));
+    parts.push(part(`${name} ${version}`, read(licenseFile(name))));
   }
   for (const [name, file] of Object.entries(INSIDE_PYODIDE))
     parts.push(part(`Inside pyodide: ${name}`, read(`licenses/${file}.txt`)));

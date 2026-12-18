@@ -20,6 +20,33 @@ The website ships these libraries unmodified.
 | d3-dispatch | 3.0.2 | ISC | https://github.com/d3/d3-dispatch |
 | d3-quadtree | 3.0.2 | ISC | https://github.com/d3/d3-quadtree |
 | d3-timer | 3.0.2 | ISC | https://github.com/d3/d3-timer |
+| framer-motion | 15.0.3 | MIT | https://github.com/motiondivision/motion |
+| motion-dom | 15.0.3 | MIT | https://github.com/motiondivision/motion |
+| motion-utils | 15.0.0 | MIT | https://github.com/motiondivision/motion |
+| @codemirror/view | 6.44.3 | MIT | https://github.com/codemirror/view |
+| @codemirror/state | 6.7.6 | MIT | https://github.com/codemirror/state |
+| @codemirror/language | 6.13.1 | MIT | https://github.com/codemirror/language |
+| @codemirror/lang-python | 6.2.1 | MIT | https://github.com/codemirror/lang-python |
+| @codemirror/lang-java | 6.0.3 | MIT | https://github.com/codemirror/lang-java |
+| @codemirror/lang-cpp | 6.0.3 | MIT | https://github.com/codemirror/lang-cpp |
+| @codemirror/lang-javascript | 6.2.5 | MIT | https://github.com/codemirror/lang-javascript |
+| @codemirror/autocomplete | 6.20.4 | MIT | https://github.com/codemirror/autocomplete |
+| @codemirror/lint | 6.9.8 | MIT | https://github.com/codemirror/lint |
+| @lezer/common | 1.5.7 | MIT | https://github.com/lezer-parser/common |
+| @lezer/lr | 1.4.14 | MIT | https://github.com/lezer-parser/lr |
+| @lezer/highlight | 1.2.5 | MIT | https://github.com/lezer-parser/highlight |
+| @lezer/python | 1.1.22 | MIT | https://github.com/lezer-parser/python |
+| @lezer/java | 1.2.4 | MIT | https://github.com/lezer-parser/java |
+| @lezer/cpp | 1.1.6 | MIT | https://github.com/lezer-parser/cpp |
+| @lezer/javascript | 1.5.8 | MIT | https://github.com/lezer-parser/javascript |
+| style-mod | 4.1.5 | MIT | https://github.com/marijnh/style-mod |
+| w3c-keyname | 2.2.8 | MIT | https://github.com/marijnh/w3c-keyname |
+| crelt | 1.0.7 | MIT | https://github.com/marijnh/crelt |
+| @marijn/find-cluster-break | 1.0.4 | MIT | https://github.com/marijnh/find-cluster-break |
+| cytoscape | 3.35.1 | MIT | https://github.com/cytoscape/cytoscape.js |
+| @fontsource/inter | 5.3.2 | OFL-1.1 | https://github.com/fontsource/font-files |
+| @fontsource/space-grotesk | 5.3.1 | OFL-1.1 | https://github.com/fontsource/font-files |
+| @fontsource/ibm-plex-mono | 5.3.2 | OFL-1.1 | https://github.com/fontsource/font-files |
 
 Pyodide includes the Python interpreter and standard library, built with Emscripten and musl libc.
 Python itself uses bzip2, expat, libffi, libmpdec, mimalloc, SQLite (public domain), XZ Utils (0BSD),

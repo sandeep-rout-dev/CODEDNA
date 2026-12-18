@@ -1,0 +1,22 @@
+/* Tailwind without its page reset: styles.css is the base, and utilities win over it. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./styles.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --color-page: var(--page);
+  --color-panel: var(--sheet);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-structure: var(--s-structure);
+  --color-tokens: var(--s-tokens);
+  --color-behaviour: var(--s-behaviour);
+  --font-heading: var(--heading);
+  --font-text: var(--text);
+  --font-code: var(--code);
+}
