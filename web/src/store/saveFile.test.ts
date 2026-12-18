@@ -81,3 +81,12 @@ test("a file that unpacks to too much is refused", () => {
   const bomb = gzipSync(new Uint8Array(3_000_000));
   expect(() => fromFile(bomb, 1_000_000)).toThrow(/too large/);
 });
+
+test("an output that was cut stays marked as cut, and nothing else can be marked", () => {
+  const opened = fromFile(edited((c) => {
+    c.tests.results.students[0].cases[0].cut = true;
+    c.tests.results.students[0].cases[1].cut = "yes";
+  }));
+  expect(opened.tests!.results!.students[0].cases[0].cut).toBe(true);
+  expect(opened.tests!.results!.students[0].cases[1]).not.toHaveProperty("cut");
+});

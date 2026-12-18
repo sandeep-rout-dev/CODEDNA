@@ -9,7 +9,8 @@
   <body>
     <script>
       // Starts one worker for one student's program and passes messages on. The worker may
-      // only send text, and not endlessly; seal.ts checks what the text says.
+      // only send text, and no more than an honest program needs: 100 tests send about 200 messages,
+      // and 64,000 characters of output take at most 384,000 in JSON. seal.ts checks what the text says.
       let worker;
       let messages = 0;
       const tell = (message) => parent.postMessage(message, "*");
@@ -23,7 +24,7 @@
           worker = new Worker("data:text/javascript," + encodeURIComponent(data.code), { type: "module" });
           worker.onerror = worker.onmessageerror = died;
           worker.onmessage = ({ data: text }) => {
-            if (typeof text === "string" && text.length < 1e6 && ++messages <= 1000) tell(text);
+            if (typeof text === "string" && text.length <= 512000 && ++messages <= 300) tell(text);
             else died();
           };
           worker.postMessage({ files: data.files });

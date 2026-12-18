@@ -1,7 +1,7 @@
 /** Saved classes, in this browser only. */
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { ClassResult, SourceFile, Submission } from "../engine/types";
-import type { SavedTests } from "../tester/types";
+import type { SavedTests, TestResults, TestSettings } from "../tester/types";
 
 export type SavedClass = {
   id: string;
@@ -33,8 +33,10 @@ interface Schema extends DBSchema {
   info: { key: string; value: ClassInfo };
   // One record per pair, so that two open tabs never overwrite each other's notes.
   reviews: { key: [string, string]; value: { classId: string; key: string; review: Review } };
-  // Apart from the class, so that changing a test never writes the students' code again.
-  tests: { key: string; value: { classId: string; tests: SavedTests } };
+  // Apart from the class, so that changing a test never writes the students' code again,
+  // and apart from each other, so that typing a test never writes the results again.
+  tests: { key: string; value: { classId: string; settings: TestSettings } };
+  results: { key: string; value: { classId: string; results: TestResults } };
 }
 
 type Store = IDBPDatabase<Schema>;
@@ -56,14 +58,22 @@ export class OtherTabError extends Error {
 export const openStore = (name = "codedna"): Promise<Store> =>
   new Promise((resolve, reject) => {
     let late = false;
-    openDB<Schema>(name, 2, {
-      upgrade(db, from) {
+    openDB<Schema>(name, 3, {
+      async upgrade(db, from, _, tx) {
         if (from < 1) {
           db.createObjectStore("classes", { keyPath: "id" });
           db.createObjectStore("info", { keyPath: "id" });
           db.createObjectStore("reviews", { keyPath: ["classId", "key"] });
         }
-        db.createObjectStore("tests", { keyPath: "classId" });
+        if (from < 2) db.createObjectStore("tests", { keyPath: "classId" });
+        const results = db.createObjectStore("results", { keyPath: "classId" });
+        if (from === 2) { // version 2 kept the results with the tests
+          const tests = tx.objectStore("tests");
+          for (const old of (await tests.getAll()) as unknown as { classId: string; tests: SavedTests }[]) {
+            await tests.put({ classId: old.classId, settings: old.tests.settings });
+            if (old.tests.results) await results.put({ classId: old.classId, results: old.tests.results });
+          }
+        }
       },
       blocked() {
         late = true;
@@ -228,8 +238,9 @@ async function storeClass(saved: SavedClass): Promise<void> {
 export async function deleteClass(id: string): Promise<void> {
   for (const key of waiting.keys(id)) waiting.remove(id, key);
   unsaved.delete(id);
-  const tx = (await store()).transaction(["classes", "info", "reviews", "tests"], "readwrite");
-  await Promise.all([tx.objectStore("tests").delete(id), tx.objectStore("classes").delete(id), tx.objectStore("info").delete(id),
+  const tx = (await store()).transaction(["classes", "info", "reviews", "tests", "results"], "readwrite");
+  await Promise.all([tx.objectStore("tests").delete(id), tx.objectStore("results").delete(id),
+                     tx.objectStore("classes").delete(id), tx.objectStore("info").delete(id),
                      tx.objectStore("reviews").delete(reviewsOf(id)), tx.done]);
 }
 
@@ -307,46 +318,77 @@ async function save(classId: string, key: string, change: Dated, db?: Store): Pr
 export async function getTests(classId: string): Promise<SavedTests | null> {
   const here = unsaved.get(classId);
   if (here) return here.tests;
-  return (await (await store()).get("tests", classId))?.tests ?? null;
+  const tx = (await store()).transaction(["tests", "results"]);
+  const [tests, results] = await Promise.all([tx.objectStore("tests").get(classId), tx.objectStore("results").get(classId)]);
+  return tests ? { settings: tests.settings, results: results?.results ?? null } : null;
 }
 
-export async function putTests(classId: string, tests: SavedTests): Promise<void> {
+/** What changed: the tests, the results, or both. A missing field is unchanged. */
+export type TestsChange = { classId: string; from: string; settings?: TestSettings; results?: TestResults | null };
+
+/** Store tests and results together, as a backup file brings them. */
+export const putTests = (classId: string, tests: SavedTests) => changeTests({ classId, from: TAB, ...tests });
+/** Store what the teacher typed, without writing the results again. */
+export const putTestSettings = (classId: string, settings: TestSettings) => changeTests({ classId, from: TAB, settings });
+/** Store a finished run, without writing the tests again. */
+export const putTestResults = (classId: string, results: TestResults) => changeTests({ classId, from: TAB, results });
+
+async function changeTests(change: TestsChange): Promise<void> {
+  const { classId, settings, results } = change;
   const here = unsaved.get(classId);
   if (here) {
-    here.tests = tests;
+    const before = here.tests ?? { settings: settings!, results: null };
+    here.tests = { settings: settings ?? before.settings, results: results === undefined ? before.results : results };
     here.saved = { ...here.saved, changedAt: now() };
-    return;
-  }
-  const db = await store();
-  await saving((async () => {
-    const tx = db.transaction(["info", "tests"], "readwrite");
-    tx.done.catch(() => {});
-    try {
-      const info = await tx.objectStore("info").get(classId);
-      if (info) { // otherwise the class was deleted meanwhile
-        await tx.objectStore("tests").put({ classId, tests });
-        await tx.objectStore("info").put({ ...info, changedAt: now() });
+  } else {
+    const db = await store();
+    const stores = [...(settings ? ["tests"] as const : []), ...(results !== undefined ? ["results"] as const : [])];
+    await saving((async () => {
+      const tx = db.transaction(["info", ...stores], "readwrite");
+      tx.done.catch(() => {});
+      try {
+        const info = await tx.objectStore("info").get(classId);
+        if (info) { // otherwise the class was deleted meanwhile
+          if (settings) await tx.objectStore("tests").put({ classId, settings });
+          if (results) await tx.objectStore("results").put({ classId, results });
+          else if (results === null) await tx.objectStore("results").delete(classId);
+          await tx.objectStore("info").put({ ...info, changedAt: now() });
+        }
+      } catch (error) {
+        tx.abort();
+        throw error;
       }
-    } catch (error) {
-      tx.abort();
-      throw error;
-    }
-    await tx.done;
-  })());
-  const channel = new BroadcastChannel(TESTS_CHANNEL);
-  channel.postMessage({ classId, tests, from: TAB });
-  channel.close();
+      await tx.done;
+    })());
+  }
+  tellTests(change);
 }
 
 const TESTS_CHANNEL = "codedna-tests";
-/** Names this tab, which has no use for news about its own changes. */
+/** Names this tab, which has no use for news about its own typing. */
 export const TAB = crypto.randomUUID();
+const inThisTab = new Set<(change: TestsChange) => void>();
 
-/** Hear about every change to a class's tests, in any tab. Returns a way to stop. */
-export function onTests(heard: (saved: { classId: string; tests: SavedTests; from: string }) => void): () => void {
+/** Other tabs hear every change; this tab hears its own finished runs. */
+export function tellTests(change: TestsChange) {
+  const channel = new BroadcastChannel(TESTS_CHANNEL);
+  channel.postMessage(change);
+  channel.close();
+  if (change.results !== undefined) tellThisTab(change);
+}
+
+/** Only this tab hears it: for the sample class, which other tabs keep for themselves. */
+export const tellThisTab = (change: TestsChange) => inThisTab.forEach((heard) => heard(change));
+
+/** Hear about changes to a class's tests or results. Returns a way to stop. */
+export function onTests(heard: (change: TestsChange) => void): () => void {
   const channel = new BroadcastChannel(TESTS_CHANNEL);
   channel.onmessage = ({ data }) => heard(data);
-  return () => channel.close();
+  inThisTab.add(heard);
+  return () => {
+    channel.close();
+    inThisTab.delete(heard);
+  };
 }
 
 export async function markBackedUp(id: string): Promise<void> {

@@ -55,3 +55,5 @@
 | 51 | Tests never change scores, ranking or the review list; a shared mistake appears only as a reason | One misunderstanding can cause the same mistake | Done |
 | 52 | Decimal differences are an absolute amount (0.01 by default) and whole numbers must be equal | A relative rule passed 1005 for 1000 | Done |
 | 53 | The sample class has eight Python students, two of whom share one rare mistake | With five, two can't be "a quarter or fewer" | Done |
+| 54 | A test run belongs to the whole site, not the class page: the teacher can open pairs meanwhile, and only Stop or closing the tab ends it early | Following a pair link used to throw the run away; one run goes at a time | Done |
+| 55 | Typed tests and their results are saved apart (database version 3) | Typing used to rewrite all results on every key | Done |

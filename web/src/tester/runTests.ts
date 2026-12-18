@@ -55,6 +55,7 @@ export function runProgram(seal: Seal, request: string, tests: number, seconds: 
   return new Promise((resolve) => {
     const cases: RawCase[] = [];
     let timer = 0;
+    let started = false; // a test is running now
     const finish = (last?: RawCase) => {
       clearTimeout(timer);
       if (last && cases.length < tests) cases.push(last);
@@ -68,13 +69,18 @@ export function runProgram(seal: Seal, request: string, tests: number, seconds: 
     wait(seconds * 1000 + GRACE);
     seal.run(request, (message) => {
       if ("finished" in message) return finish();
-      if ("start" in message) return wait(seconds * 1000);
+      if ("start" in message) {
+        started = true;
+        return wait(seconds * 1000);
+      }
+      started = false;
       wait(GRACE);
       const { case: _, ...result } = message;
       cases.push(result);
       // It may catch every exception and go on, so don't wait for it to finish.
       if (result.status === "output_limit" || result.status === "memory") finish();
-    }).catch(() => finish(stopped("error", "Python stopped working")));
+      // Only a test that had started, or the first, is blamed; the rest were not tried.
+    }).catch(() => finish(started || !cases.length ? stopped("error", "Python stopped working") : undefined));
   });
 }
 
@@ -181,14 +187,18 @@ export async function runTests(
   });
   const finished = runs.filter((run) => run !== null);
   const judged = await askEngine("judge_tests", { settings, runs: finished }, startPool);
-  return { ranAt: new Date().toISOString(), complete: !signal.aborted, settings, notRun, ...judged, students: shorten(judged.students) };
+  // Stop may be pressed while the results are judged: only a program without a result makes a run incomplete.
+  const complete = programs.every((_, i) => runs[i] !== null || cantStart.has(i));
+  return { ranAt: new Date().toISOString(), complete, settings, notRun, ...judged, students: shorten(judged.students) };
 }
 
 /** Keep the results of a class small enough to save: far more than normal programs print. */
 export function shorten(students: TestResults["students"], most = 20_000_000): TestResults["students"] {
   const size = students.reduce((sum, s) => s.cases.reduce((n, c) => n + c.output.length, sum), 0);
   if (size <= most) return students;
-  return students.map((s) => ({ ...s, cases: s.cases.map((c) => ({ ...c, output: c.output.slice(0, 2000) })) }));
+  return students.map((s) => ({
+    ...s, cases: s.cases.map((c) => (c.output.length > 2000 ? { ...c, output: c.output.slice(0, 2000), cut: true } : c)),
+  }));
 }
 
 // ---- the engine -------------------------------------------------------------------

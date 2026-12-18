@@ -30,13 +30,14 @@ const spoken = (c: JudgedCase) =>
   c.message ? <Said text={c.message} /> : c.passed ? "right" : c.passed === false ? "wrong" : "no answer to compare with";
 
 /** Untrusted text from a student's program, always as text, cut until asked. */
-export function Output({ text }: { text: string }) {
+export function Output({ text, cut = false }: { text: string; cut?: boolean }) {
   const [all, setAll] = useState(false);
   const shown = visible(text);
   const long = shown.length > SHOWN;
   return (
     <>
       <pre className="output"><code>{long && !all ? shown.slice(0, SHOWN) : shown}</code></pre>
+      {cut && <p className="quiet">Only the first 2,000 characters were kept, because this class's results were very large.</p>}
       {long && !all && (
         <p className="quiet">
           Showing {SHOWN.toLocaleString("en")} of {shown.length.toLocaleString("en")} characters.{" "}
@@ -76,14 +77,14 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
               </tr>
             </thead>
             <tbody>
-              {students.map((student) => {
+              {students.map((student, row) => {
                 const shown = open === student.name;
                 return (
                   <Fragment key={student.name}>
                     <tr>
                       <th scope="row">
                         <button type="button" className="link" aria-expanded={shown}
-                                aria-controls={shown ? `${base}-${student.name}` : undefined}
+                                aria-controls={shown ? `${base}-${row}` : undefined}
                                 onClick={() => setOpen(shown ? null : student.name)}>{student.name}</button>
                       </th>
                       {student.cases.map((c, i) => (
@@ -97,7 +98,7 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
                     {shown && (
                       <tr>
                         <td colSpan={tests.length + 2}>
-                          <div role="group" aria-label={`What ${student.name}'s program did`} id={`${base}-${student.name}`}
+                          <div role="group" aria-label={`What ${student.name}'s program did`} id={`${base}-${row}`}
                                className="did">
                             {student.cases.map((c, i) => (
                               <div key={i} className="case">
@@ -108,7 +109,7 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
                                 {references[i] ? <Output text={references[i].text} />
                                   : <p className="quiet">No expected answer, and no answer most programs gave.</p>}
                                 <h4>Answer</h4>
-                                {c.output ? <Output text={c.output} /> : <p className="quiet">Nothing</p>}
+                                {c.output ? <Output text={c.output} cut={c.cut} /> : <p className="quiet">Nothing</p>}
                               </div>
                             ))}
                           </div>

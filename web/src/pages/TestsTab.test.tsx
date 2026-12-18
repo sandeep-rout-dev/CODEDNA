@@ -1,10 +1,11 @@
 import "fake-indexeddb/auto";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
 import { deleteClass, getTests, listClasses, putClass, putTests } from "../store/db";
 import { exampleClass, exampleTests, settings } from "../store/example";
+import { stopRun } from "../tester/currentRun";
 import * as tester from "../tester/runTests";
 import type { TestResults, TestSettings } from "../tester/types";
 
@@ -13,6 +14,9 @@ vi.mock("../tester/runTests", async (original) => ({
   ...(await original<typeof tester>()), runTests: vi.fn(), checkTests: vi.fn(async () => []), makeInputs: vi.fn(),
 }));
 const user = userEvent.setup();
+afterEach(async () => {
+  await act(() => stopRun()); // a run belongs to the site, so one test's run must not reach the next
+});
 
 beforeEach(async () => {
   window.location.hash = "#/";
@@ -119,19 +123,44 @@ test("stopping keeps what is finished", async () => {
   expect(await screen.findByText(/This run was stopped, so some students are missing/)).toBeVisible();
 });
 
-test("leaving the class stops the run and saves nothing", async () => {
+test("leaving the class page keeps the run going, and its results are saved when it finishes", async () => {
+  let finish = (_: TestResults) => {};
   let signal!: AbortSignal;
   vi.mocked(tester.runTests).mockImplementation((_, __, options) => {
     signal = options.signal;
-    return new Promise((resolve) => signal.addEventListener("abort", () => resolve({ ...exampleTests().results!, complete: false })));
+    return new Promise((resolve) => {
+      finish = resolve;
+      signal.addEventListener("abort", () => resolve({ ...exampleTests().results!, complete: false }));
+    });
   });
   await open({ settings, results: null });
   await user.click(runButton());
   await screen.findByRole("button", { name: "Stop" });
+  await act(async () => void (window.location.hash = "#/class/c1/pair/0"));
+  await screen.findByRole("heading", { name: "Why these two?" });
   await act(async () => void (window.location.hash = "#/"));
   await screen.findByText("Saved classes");
-  expect(signal.aborted).toBe(true);
-  expect((await getTests("c1"))!.results).toBeNull();
+  expect(signal.aborted).toBe(false);
+  await act(async () => finish(exampleTests().results!));
+  await waitFor(async () => expect((await getTests("c1"))!.results).toEqual(exampleTests().results));
+  await act(async () => void (window.location.hash = "#/class/c1"));
+  await user.click(await screen.findByRole("tab", { name: "Tests" }));
+  expect(await screen.findByText(/3 run · 1 not run/)).toBeVisible();
+});
+
+test("while one class runs its tests, another class waits, and says why", async () => {
+  vi.mocked(tester.runTests).mockImplementation((_, __, { signal }) =>
+    new Promise((resolve) => signal.addEventListener("abort", () => resolve({ ...exampleTests().results!, complete: false }))));
+  await putClass(exampleClass("c2"));
+  await putTests("c2", { settings, results: null });
+  await open({ settings, results: null });
+  await user.click(runButton());
+  await screen.findByRole("button", { name: "Stop" });
+  await act(async () => void (window.location.hash = "#/class/c2"));
+  await user.click(await screen.findByRole("tab", { name: "Tests" }));
+  expect(runButton()).toBeDisabled();
+  expect(runButton()).toHaveAccessibleDescription("Tests are running for Lab 4: sorting. Wait for them to finish, or stop them there.");
+  expect(screen.getByLabelText("Input of test 1")).toBeEnabled(); // only the class being run is locked
 });
 
 test("a run that fails says why, and can be tried again", async () => {
@@ -196,8 +225,7 @@ test("the teacher picks the file where it isn't clear", async () => {
 test("changes made in another tab appear", async () => {
   await open();
   const channel = new BroadcastChannel("codedna-tests");
-  const changed = { ...exampleTests(), settings: { ...settings, tests: [{ input: "from the other tab", expected: null }] } };
-  channel.postMessage({ classId: "c1", tests: changed, from: "another" });
+  channel.postMessage({ classId: "c1", settings: { ...settings, tests: [{ input: "from the other tab", expected: null }] }, from: "another" });
   channel.close();
   expect(await screen.findByDisplayValue("from the other tab")).toBeVisible();
 });
@@ -235,4 +263,16 @@ test("words and hidden characters from students' programs stay inside code, apar
   page.querySelectorAll("code, [data-claims]").forEach((e) => e.remove());
   expect(page.textContent).not.toContain("copied");
   expect(page.textContent).toContain("which 2 of 9 programs gave");
+});
+
+test("a name with spaces still opens its own details, and a cut output says so", async () => {
+  const tests = exampleTests();
+  tests.results!.students[0].name = "asha k";
+  tests.results!.students[0].cases[0] = { ...tests.results!.students[0].cases[0], output: "x".repeat(2000), cut: true };
+  await open(tests);
+  const name = screen.getByRole("button", { name: "asha k" });
+  await user.click(name);
+  const details = document.getElementById(name.getAttribute("aria-controls")!);
+  expect(details).toHaveAccessibleName("What asha k's program did");
+  expect(within(details!).getByText(/Only the first 2,000 characters were kept/)).toBeVisible();
 });

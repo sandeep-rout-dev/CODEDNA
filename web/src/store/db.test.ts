@@ -3,8 +3,9 @@ import { openDB } from "idb";
 import { beforeEach, expect, test, vi } from "vitest";
 import { pairKey } from "../engine/types";
 import { changeReview, deleteClass, getClass, getReviews, getTests, isUnsaved, listClasses, markBackedUp, needsBackup, onReview, onTests,
-         openStore, OtherTabError, putClass, putReview, putTests, saveAgain, StorageFullError, unsavedWork } from "./db";
-import { exampleClass, exampleTests, result, review } from "./example";
+         openStore, OtherTabError, putClass, putReview, putTestResults, putTests, putTestSettings, saveAgain, StorageFullError,
+         unsavedWork } from "./db";
+import { exampleClass, exampleTests, result, review, settings } from "./example";
 
 beforeEach(async () => {
   for (const c of await listClasses()) await deleteClass(c.id);
@@ -232,7 +233,8 @@ test("a class that doesn't fit keeps its tests in memory until there is room", a
   expect(await getTests("c1")).toEqual(changed);
   put.mockRestore();
   await saveAgain("c1");
-  expect((await (await openStore()).get("tests", "c1"))!.tests).toEqual(changed);
+  expect(await getTests("c1")).toEqual(changed);
+  expect(await (await openStore()).get("results", "c1")).toBeUndefined();
 });
 
 test("tests that don't fit give StorageFullError", async () => {
@@ -246,7 +248,79 @@ test("other tabs are told about changed tests", async () => {
   await putClass(exampleClass());
   const heard = new Promise((resolve) => { const stop = onTests((m) => { stop(); resolve(m); }); });
   await putTests("c1", exampleTests());
-  expect(await heard).toMatchObject({ classId: "c1", tests: exampleTests(), from: expect.any(String) });
+  expect(await heard).toMatchObject({ classId: "c1", ...exampleTests(), from: expect.any(String) });
+});
+
+test("typing a test saves only the tests, and a run saves only its results", async () => {
+  await putClass(exampleClass());
+  await putTests("c1", exampleTests());
+  const typed = { ...settings, seconds: 9 };
+  const spy = vi.spyOn(IDBObjectStore.prototype, "put");
+  await putTestSettings("c1", typed);
+  expect(spy.mock.contexts.map((store) => (store as IDBObjectStore).name)).not.toContain("results");
+  expect(JSON.stringify(spy.mock.calls)).not.toContain("asha");
+  expect(await getTests("c1")).toEqual({ settings: typed, results: exampleTests().results });
+  spy.mockClear();
+  const results = { ...exampleTests().results!, ranAt: "2026-04-01T00:00:00.000Z" };
+  await putTestResults("c1", results);
+  expect(spy.mock.contexts.map((store) => (store as IDBObjectStore).name)).not.toContain("tests");
+  expect(await getTests("c1")).toEqual({ settings: typed, results });
+  spy.mockRestore();
+});
+
+test("tabs hear typed tests without the results, and this tab hears a finished run too", async () => {
+  await putClass(exampleClass());
+  const heard: object[] = [];
+  const stop = onTests((m) => heard.push(m));
+  const channel = new BroadcastChannel("codedna-tests");
+  const elsewhere: object[] = [];
+  channel.onmessage = ({ data }) => elsewhere.push(data);
+  await putTestSettings("c1", settings);
+  await putTestResults("c1", exampleTests().results!);
+  await new Promise((r) => setTimeout(r, 20));
+  stop();
+  channel.close();
+  expect(elsewhere).toEqual([
+    { classId: "c1", settings, from: expect.any(String) },
+    { classId: "c1", results: exampleTests().results, from: expect.any(String) },
+  ]);
+  expect(heard).toContainEqual({ classId: "c1", results: exampleTests().results, from: expect.any(String) });
+});
+
+test("a class that doesn't fit keeps typed tests and results in memory", async () => {
+  await putClass(exampleClass());
+  const put = fullDisk();
+  await expect(putClass({ ...exampleClass(), title: "Changed" })).rejects.toThrow(StorageFullError);
+  await putTestSettings("c1", settings);
+  await putTestResults("c1", exampleTests().results!);
+  expect(await getTests("c1")).toEqual(exampleTests());
+  put.mockRestore();
+  await saveAgain("c1");
+  expect(await getTests("c1")).toEqual(exampleTests());
+});
+
+test("results saved by the second version are moved, and deleting a class deletes them", async () => {
+  const old = await openDB("second", 2, {
+    upgrade(db) {
+      db.createObjectStore("classes", { keyPath: "id" });
+      db.createObjectStore("info", { keyPath: "id" });
+      db.createObjectStore("reviews", { keyPath: ["classId", "key"] });
+      db.createObjectStore("tests", { keyPath: "classId" });
+    },
+  });
+  await old.put("tests", { classId: "c1", tests: exampleTests() });
+  await old.put("tests", { classId: "c2", tests: { settings, results: null } });
+  old.close();
+  const db = await openStore("second");
+  expect(await db.get("tests", "c1")).toEqual({ classId: "c1", settings });
+  expect(await db.get("results", "c1")).toEqual({ classId: "c1", results: exampleTests().results });
+  expect(await db.get("tests", "c2")).toEqual({ classId: "c2", settings });
+  expect(await db.get("results", "c2")).toBeUndefined();
+  db.close();
+  await putClass(exampleClass());
+  await putTests("c1", exampleTests());
+  await deleteClass("c1");
+  expect(await (await openStore()).get("results", "c1")).toBeUndefined();
 });
 
 const version1 = async () => {
@@ -271,5 +345,6 @@ test("classes and notes saved by the first version are still there", async () =>
   expect((await db.get("info", "c1"))!.title).toBe("From last month");
   expect((await db.get("reviews", ["c1", AB]))!.review.note).toBe("kept");
   expect(await db.getAll("tests")).toEqual([]);
+  expect(await db.getAll("results")).toEqual([]);
   db.close();
 });

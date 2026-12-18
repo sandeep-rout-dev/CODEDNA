@@ -223,3 +223,44 @@ test("a Python that won't start for one student, once others have run, costs onl
   expect(results.complete).toBe(true);
   expect(log.alive).toBe(0);
 });
+
+test("stopping while the results are being judged doesn't make a full run look stopped", async () => {
+  const stop = new AbortController();
+  let judging = () => {};
+  const slowPool = (async () => {
+    const pool = await (startPool as unknown as () => Promise<{ call: (...a: unknown[]) => Promise<string> }>)();
+    return { ...pool, call: async (...a: unknown[]) => { await new Promise<void>((r) => (judging = r)); return pool.call(...a); } };
+  }) as never;
+  const running = go(["good", "good"], { signal: stop.signal, startPool: slowPool });
+  await vi.advanceTimersByTimeAsync(1000);
+  stop.abort();
+  judging();
+  const results = await running;
+  expect(statuses(results)).toEqual({ s0: "ok ok", s1: "ok ok" });
+  expect(results.complete).toBe(true);
+  expect(results.notRun).toEqual({});
+});
+
+test("Python stopping between two tests is not blamed on the test that never started", async () => {
+  const between = async (say: Say) => {
+    say({ start: 0 });
+    say({ case: 0, ...ok("1\n") });
+    throw new Error("Python died");
+  };
+  const during = async (say: Say) => {
+    say({ start: 0 });
+    say({ case: 0, ...ok("1\n") });
+    say({ start: 1 });
+    throw new Error("Python died");
+  };
+  const running = go(["between", "during"], { startSeal: sealWith({ ...PROGRAMS, between, during }) });
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(statuses(await running)).toEqual({ s0: "ok not_tried", s1: "ok error" });
+});
+
+test("shortened outputs are marked as cut", () => {
+  const student = (length: number) => ({ name: "a", passed: 1, cases: [{ ...ok("x".repeat(length)), passed: true, message: "" }] });
+  const [long, short] = shorten([student(5000), student(100), student(6000)], 10_000);
+  expect(long.cases[0].cut).toBe(true);
+  expect(short.cases[0].cut).toBeUndefined();
+});

@@ -176,6 +176,7 @@ const readCase = (v: any): JudgedCase => {
   return {
     status: v.status, output: text(v.output), detail: text(v.detail), path: maybe(v.path, text),
     line: maybe(v.line, (n) => whole(n, 1, Number.MAX_SAFE_INTEGER)), passed: maybe(v.passed, yesNo), message: text(v.message),
+    ...(v.cut === true ? { cut: true as const } : {}),
   };
 };
 

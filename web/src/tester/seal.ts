@@ -11,7 +11,8 @@ import type { CaseStatus, RawCase } from "./types";
 export type SealMessage = { start: number } | ({ case: number } & RawCase) | { finished: true };
 
 export const MAX_OUTPUT = 64_000;
-const MAX_MESSAGES = 1000;
+const MAX_MESSAGES = 300; // 100 tests send about 200; runner.html has the same limits
+const MAX_TEXT = 512_000; // 64,000 characters of output take at most 384,000 in JSON
 const MAX_STARTING = 60_000; // milliseconds
 // A frame that doesn't speak was blocked, often by an extension. The page is small, so this is soon.
 const AFTER_LOAD = 5_000;
@@ -171,6 +172,7 @@ export class Seal {
     if (source !== this.frame.contentWindow) return;
     if (++this.messages > MAX_MESSAGES) return this.fail("The program sent too many messages");
     if (typeof data !== "string") return this.hear(data); // from runner.html itself
+    if (data.length > MAX_TEXT) return this.fail("The program sent too much at once");
     let message: unknown = null;
     try {
       message = JSON.parse(data);

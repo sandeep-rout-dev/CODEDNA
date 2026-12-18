@@ -103,12 +103,22 @@ test("a program can lie only about itself, and only within limits", async ({ pag
     `[${good.replace('"ok"', '"timeout"')}]`, `[${good.replace('"ok"', '"<b>"')}]`, `[${good.replace('"lie"', "5")}]`,
     `[${good.replace('"line": None', '"line": 1.5')}]`, `[${good.replace('"case": 0', '"case": 7')}]`, `[{"finished": True}]`,
     `["not json"]`, `[{"start": 0}]`, `["[]"]`, `["null"]`, `["x" * 2_000_000]`, `[""] * 100_000`,
+    `[${good.replace('"lie"', '"x" * 600_000')}]`, // a well-formed answer far larger than any honest one
   ])
     expect(await run(page, forge(messages)), messages).toEqual(broken);
   const [odd] = await run(page, forge(`[${good.replace('"lie"', '"\\ud800" + "a" * 70_000')}, {"finished": True}]`));
   expect(odd.output).toHaveLength(64_000);
   expect(odd.output[0]).toBe("\ufffd");
   await run(page, "import js\njs.postMessage(js.Array.new(5))\njs.close()", [""], 3); // neither hangs nor throws
+});
+
+test("the largest honest answers still get through", async ({ page }) => {
+  await page.goto("/parity.html");
+  // 64,000 control characters become six times as long in JSON, and 100 tests send 202 messages.
+  const [loud] = await run(page, 'print("\\x01" * 70_000, end="")');
+  expect([loud.status, loud.output.length]).toEqual(["output_limit", 64_000]);
+  const many = await run(page, "print(input())", Array.from({ length: 100 }, (_, i) => `${i}\n`));
+  expect(many.map((c) => c.output)).toEqual(Array.from({ length: 100 }, (_, i) => `${i}\n`));
 });
 
 test("endless programs are stopped, and the next one runs", async ({ page }) => {

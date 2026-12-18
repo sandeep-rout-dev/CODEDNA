@@ -54,7 +54,7 @@ Students' Python programs run only after the teacher presses **Run tests**, each
 | Python's files handed over as bytes | The frame never needs to download anything, so it may contact nothing |
 | A worker inside the frame | Can be ended from outside at once: endless loops are stopped after the time limit |
 | Memory capped at 512 MB | A patched copy of Pyodide's loader; running out ends that program only |
-| Everything that comes out is checked | JSON text only, at most 1,000 messages of 1 MB, in the right order; outputs cut to 64,000 characters, shown as text with invisible characters marked |
+| Everything that comes out is checked | JSON text only, at most 300 messages of 512,000 characters (twice what an honest program needs), in the right order; outputs cut to 64,000 characters, shown as text with invisible characters marked |
 | Judging happens outside | The trusted engine worker judges plain data; the sealed area never sees expected answers or other students |
 
 **Tried against it** (`web/e2e/seal.spec.ts`, Chromium and Firefox): `fetch`, `XMLHttpRequest`, WebSocket, EventSource, importing a script, `urllib`, starting another worker, loading a font, opening and deleting the site's database, `localStorage`, `caches`, reaching the parent page, and messaging other tabs. The test server received nothing. A positive control shows the same requests do arrive from a page without the policy. Forged messages can change only that program's own result. Endless loops, huge output, deep recursion and running out of memory each affect only their own program. A frame blocked by an extension is reported within seconds.

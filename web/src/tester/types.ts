@@ -19,7 +19,7 @@ export type CaseStatus =
 /** What one test did, straight from the sealed area after checking. `line` is in the student's file. */
 export type RawCase = { status: CaseStatus; output: string; detail: string; path: string | null; line: number | null };
 export type RawRun = { name: string; main: string; cases: RawCase[] };
-export type JudgedCase = RawCase & { passed: boolean | null; message: string };
+export type JudgedCase = RawCase & { passed: boolean | null; message: string; cut?: true }; // cut: shortened to save room
 export type Reference = { text: string; from: "teacher" | "majority" };
 export type SharedMistake = { a: string; b: string; tests: number[]; text: string }; // tests are 0-based
 

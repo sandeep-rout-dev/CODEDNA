@@ -1,78 +1,15 @@
 /** The Tests tab of a class: write tests, run the class's programs on them, see what they did. */
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { TestEditor } from "../components/TestEditor";
 import { TestResults } from "../components/TestResults";
 import type { ClassResult, Submission } from "../engine/types";
-import { checkTests, chooseFile, runTests, TesterError } from "../tester/runTests";
-import { type SavedTests, sameSettings, type TestSettings } from "../tester/types";
+import { startRun, stopRun, useRun, useRunFailure } from "../tester/currentRun";
+import { checkTests, chooseFile } from "../tester/runTests";
+import { type SavedTests, sameSettings, type TestResults as Results, type TestSettings } from "../tester/types";
 
 export const NEW_SETTINGS: TestSettings = {
   kind: "program", tests: [], tolerance: 0.01, numbersOnly: false, seconds: 5, main: {},
 };
-
-export type TestRun = {
-  progress: { done: number; total: number } | null; // null when nothing runs
-  failed: string | null;
-  start(submissions: Submission[], settings: TestSettings): void;
-  stop(): void;
-};
-
-/**
- * Runs a class's tests. It lives as long as the class page, so looking at another tab
- * doesn't stop it; leaving the page stops it and nothing is saved.
- */
-export function useTestRun(latest: () => SavedTests | null, save: (tests: SavedTests) => void): TestRun {
-  const [progress, setProgress] = useState<TestRun["progress"]>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const controller = useRef<AbortController | null>(null);
-  const left = useRef(false);
-
-  useEffect(() => {
-    left.current = false;
-    return () => {
-      left.current = true;
-      controller.current?.abort();
-    };
-  }, []);
-
-  const running = progress !== null;
-  useEffect(() => {
-    if (!running) return;
-    const ask = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = ""; // older browsers
-    };
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [running]);
-
-  const start = useCallback((submissions: Submission[], settings: TestSettings) => {
-    if (controller.current) return;
-    const stopper = new AbortController();
-    controller.current = stopper;
-    setFailed(null);
-    setProgress({ done: 0, total: 0 });
-    void (async () => {
-      try {
-        const results = await runTests(submissions, settings, {
-          signal: stopper.signal,
-          onProgress: (done, total) => !left.current && setProgress({ done, total }),
-        });
-        if (left.current) return;
-        save({ settings: latest()?.settings ?? settings, results });
-      } catch (error) {
-        if (!left.current)
-          setFailed(error instanceof TesterError ? error.message : "The tests could not be run. Try again.");
-      } finally {
-        controller.current = null;
-        if (!left.current) setProgress(null);
-      }
-    })();
-  }, [latest, save]);
-
-  const stop = useCallback(() => controller.current?.abort(), []);
-  return { progress, failed, start, stop };
-}
 
 /** Problems are only possible in calls, and in expected answers when numbers alone are compared. */
 const worthChecking = (s: TestSettings) =>
@@ -100,15 +37,17 @@ function useProblems(settings: TestSettings) {
   return [problems, setProblems] as const;
 }
 
-export function TestsTab({ id, submissions, result, tests, onChange, run }: {
-  id: string; submissions: Submission[]; result: ClassResult;
-  tests: SavedTests | null; onChange(tests: SavedTests): void; run: TestRun;
+export function TestsTab({ id, title, submissions, result, tests, onChange, onResults }: {
+  id: string; title: string; submissions: Submission[]; result: ClassResult; tests: SavedTests | null;
+  onChange(settings: TestSettings): void; onResults(results: Results): Promise<void>;
 }) {
   const base = useId();
   const settings = tests?.settings ?? NEW_SETTINGS;
   const results = tests?.results ?? null;
   const [problems, setProblems] = useProblems(settings);
-  const change = (next: TestSettings) => onChange({ settings: next, results });
+  const change = onChange;
+  const run = useRun();
+  const failed = useRunFailure(id);
 
   const chosen = submissions.map((s) => ({ name: s.name, chosen: chooseFile(s, settings.main[s.name]) }));
   const unclear = submissions.flatMap((s) => {
@@ -116,9 +55,10 @@ export function TestsTab({ id, submissions, result, tests, onChange, run }: {
     return "choose" in found ? [{ name: s.name, paths: found.choose }] : [];
   });
   const python = chosen.some(({ chosen: c }) => !("notRun" in c));
-  const running = run.progress !== null;
+  const running = run?.classId === id;
 
-  const why = !python ? "Nobody in this class used Python, the only language that can be run here."
+  const why = run && !running ? `Tests are running for ${run.title}. Wait for them to finish, or stop them there.`
+    : !python ? "Nobody in this class used Python, the only language that can be run here."
     : !settings.tests.length ? "Add a test first."
       : problems.size ? "Correct the tests marked above first." : null;
 
@@ -131,7 +71,7 @@ export function TestsTab({ id, submissions, result, tests, onChange, run }: {
         // the run reports an engine that can't load
       }
     }
-    run.start(submissions, settings);
+    startRun(id, title, submissions, settings, onResults);
   };
 
   return (
@@ -165,12 +105,13 @@ export function TestsTab({ id, submissions, result, tests, onChange, run }: {
           files, saved classes or the internet.
         </p>
       )}
-      {run.failed && <p className="notice bad" role="alert">{run.failed}</p>}
+      {failed && <p className="notice bad" role="alert">{failed}</p>}
       {running ? (
         <div className="running">
-          <p role="status">{run.progress!.total ? `${run.progress!.done} of ${run.progress!.total} programs tested` : "Starting Python…"}</p>
-          <progress max={run.progress!.total || 1} value={run.progress!.done} aria-hidden="true" />
-          <button type="button" onClick={run.stop}>Stop</button>
+          <p role="status">{run.total ? `${run.done} of ${run.total} programs tested` : "Starting Python…"}</p>
+          <progress max={run.total || 1} value={run.done} aria-hidden="true" />
+          <p className="quiet">You can look at other pages meanwhile. Closing this tab stops the run.</p>
+          <button type="button" onClick={() => void stopRun()}>Stop</button>
         </div>
       ) : (
         <div className="actions">

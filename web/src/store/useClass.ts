@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClassResult } from "../engine/types";
-import type { SavedTests } from "../tester/types";
-import { applyChange, changeReview, getClass, getReviews, getTests, isUnsaved, onReview, onTests, OtherTabError, putClass, putTests,
-         type Review, type ReviewChange, type SavedClass, saveAgain, TAB } from "./db";
+import type { SavedTests, TestResults, TestSettings } from "../tester/types";
+import { applyChange, changeReview, getClass, getReviews, getTests, isUnsaved, onReview, onTests, OtherTabError, putClass,
+         putTestResults, putTestSettings, type Review, type ReviewChange, type SavedClass, saveAgain, TAB, type TestsChange,
+         tellThisTab } from "./db";
 
 export const SAMPLE = "sample";
 /** Marks and tests on the sample class: kept while the page is open, never saved. */
@@ -18,6 +19,13 @@ async function load(id: string): Promise<[SavedClass | undefined, Record<string,
 }
 
 export type Reviews = Record<string, Review>;
+
+/** Keep a finished run, for a saved class or the sample. */
+export async function saveRun(id: string, results: TestResults): Promise<void> {
+  if (id !== SAMPLE) return putTestResults(id, results);
+  sampleTests = { settings: sampleTests?.settings ?? results.settings, results };
+  tellThisTab({ classId: SAMPLE, from: TAB, results });
+}
 
 /**
  * One class with its review marks. `saved` is undefined while loading and null if it does
@@ -61,29 +69,38 @@ export function useClass(id: string) {
     if (classId === id) setReviews((all) => ({ ...all, [key]: review }));
   }), [id]);
 
-  useEffect(() => onTests(({ classId, tests: changed, from }) => {
-    if (classId === id && from !== TAB) setTests(changed);
+  useEffect(() => onTests((change: TestsChange) => {
+    // This tab's own typing is already shown; its finished runs are news.
+    if (change.classId !== id || (change.from === TAB && change.results === undefined)) return;
+    setTests((now) => {
+      const settings = change.settings ?? now?.settings ?? change.results?.settings;
+      if (!settings) return now;
+      return { settings, results: change.results === undefined ? now?.results ?? null : change.results };
+    });
   }), [id]);
 
   /** Typing saves on every key: one write at a time, and only the newest waits. */
-  const writes = useRef<{ busy: boolean; next: SavedTests | null }>({ busy: false, next: null });
-  const saveTests = useCallback(async (next: SavedTests) => {
-    setTests(next);
-    if (id === SAMPLE) return void (sampleTests = next);
+  const writes = useRef<{ busy: boolean; next: TestSettings | null }>({ busy: false, next: null });
+  const saveSettings = useCallback(async (settings: TestSettings) => {
+    setTests((now) => ({ settings, results: now?.results ?? null }));
+    if (id === SAMPLE) return void (sampleTests = { settings, results: sampleTests?.results ?? null });
     const queue = writes.current;
-    queue.next = next;
+    queue.next = settings;
     if (queue.busy) return;
     queue.busy = true;
     try {
       while (queue.next) {
         const newest = queue.next;
         queue.next = null;
-        await guard(putTests(id, newest));
+        await guard(putTestSettings(id, newest));
       }
     } finally {
       queue.busy = false;
     }
   }, [id, guard]);
+
+  /** Keep a finished run. It may finish after the teacher left this page, so it doesn't use the page. */
+  const saveResults = useCallback((results: TestResults) => saveRun(id, results), [id]);
 
   const saveReview = useCallback((key: string, change: ReviewChange) => {
     if (id !== SAMPLE) return guard(changeReview(id, key, change));
@@ -103,5 +120,5 @@ export function useClass(id: string) {
 
   const tryAgain = useCallback(() => guard(saveAgain(id)), [id, guard]);
 
-  return { saved, reviews, error, unsaved, tryAgain, saveReview, tests, saveTests, saveResult };
+  return { saved, reviews, error, unsaved, tryAgain, saveReview, tests, saveSettings, saveResults, saveResult };
 }

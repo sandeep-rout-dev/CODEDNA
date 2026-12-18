@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ClassActions } from "../components/ClassActions";
 import { Compare } from "../components/Compare";
 import { Groups } from "../components/Groups";
@@ -11,18 +11,15 @@ import { ENGINE_VERSION } from "../engine/version";
 import { go } from "../route";
 import type { SavedClass } from "../store/db";
 import { type Reviews, SAMPLE, useClass } from "../store/useClass";
-import type { SavedTests } from "../tester/types";
-import { type TestRun, TestsTab, useTestRun } from "./TestsTab";
+import type { SavedTests, TestResults, TestSettings } from "../tester/types";
+import { TestsTab } from "./TestsTab";
 
 /** The tab a class showed when one of its pairs was opened, so that coming back returns to it. */
 const lastTab = new Map<string, string>();
 
 export function Results({ id }: { id: string }) {
-  const { saved, reviews, error, unsaved, tryAgain, saveResult, tests, saveTests } = useClass(id);
+  const { saved, reviews, error, unsaved, tryAgain, saveResult, tests, saveSettings, saveResults } = useClass(id);
   const [again, setAgain] = useState(false);
-  const latest = useRef(tests);
-  latest.current = tests;
-  const run = useTestRun(useCallback(() => latest.current, []), saveTests);
   if (!saved) return <NoClass saved={saved} error={error} />;
 
   const { result } = saved;
@@ -46,7 +43,7 @@ export function Results({ id }: { id: string }) {
               <button type="button" onClick={() => setAgain(true)}>Compare again</button>
             </div>
           )}
-          <Found saved={saved} result={result} reviews={reviews} tests={tests} onTests={saveTests} run={run} />
+          <Found saved={saved} result={result} reviews={reviews} tests={tests} onSettings={saveSettings} onResults={saveResults} />
         </>
       ) : (
         <Compare saved={saved} onCancel={() => (result ? setAgain(false) : go("/"))}
@@ -70,9 +67,9 @@ export function NoClass({ saved, error }: { saved: null | undefined; error: stri
   );
 }
 
-function Found({ saved, result, reviews, tests, onTests, run }: {
-  saved: SavedClass; result: ClassResult; reviews: Reviews;
-  tests: SavedTests | null; onTests(tests: SavedTests): void; run: TestRun;
+function Found({ saved, result, reviews, tests, onSettings, onResults }: {
+  saved: SavedClass; result: ClassResult; reviews: Reviews; tests: SavedTests | null;
+  onSettings(settings: TestSettings): void; onResults(results: TestResults): Promise<void>;
 }) {
   const [tab, show] = useState(() => lastTab.get(saved.id) ?? "review");
   const setTab = (next: string) => {
@@ -120,8 +117,8 @@ function Found({ saved, result, reviews, tests, onTests, run }: {
         },
         {
           id: "tests", label: "Tests",
-          content: <TestsTab id={saved.id} submissions={saved.submissions} result={result} tests={tests}
-                             onChange={onTests} run={run} />,
+          content: <TestsTab id={saved.id} title={saved.title} submissions={saved.submissions} result={result}
+                             tests={tests} onChange={onSettings} onResults={onResults} />,
         },
         {
           id: "skipped", label: `Skipped (${skipped.length})`,
