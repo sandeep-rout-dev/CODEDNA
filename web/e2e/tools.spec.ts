@@ -1,0 +1,44 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function watchPolicy(page: Page) {
+  await page.addInitScript(() => {
+    (window as unknown as { broken: string[] }).broken = [];
+    document.addEventListener("securitypolicyviolation", (e) =>
+      (window as unknown as { broken: string[] }).broken.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  return () => page.evaluate(() => (window as unknown as { broken: string[] }).broken);
+}
+
+for (const [path, linked] of [["/tools/similarity", false], ["/tools/cross-language", true]] as const)
+  test(`${path} compares its example with the real engine`, async ({ page }) => {
+    const broken = await watchPolicy(page);
+    await page.goto(`/#${path}`);
+    await page.getByRole("button", { name: "Use an example" }).click();
+    await page.getByRole("button", { name: "Compare" }).click();
+    const rings = page.getByRole("img", { name: /^Similarity \d\.\d\d\. Structure \d\.\d\d, token order \d\.\d\d, behaviour not tested\.$/ });
+    await expect(rings).toBeVisible({ timeout: 60_000 });
+    const score = Number((await rings.getAttribute("aria-label"))!.match(/^Similarity (\d\.\d\d)/)![1]);
+    expect(score).toBeGreaterThan(0.5);
+    if (linked) await expect(page.getByRole("list", { name: "Linked blocks" }).getByRole("listitem").first()).toBeVisible();
+    await page.getByRole("group", { name: "Matches in Program A" }).getByRole("button").first().click();
+    await expect(page.locator(".cm-line.active").first()).toBeVisible();
+    expect(await broken()).toEqual([]);
+  });
+
+test("a program in the wrong language is pointed out", async ({ page }) => {
+  await page.goto("/#/tools/similarity");
+  await page.getByRole("button", { name: "Use an example" }).click();
+  await page.getByLabel("Language of program B").selectOption("Java");
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByText(/Parts of this program don't read as Java/)).toBeVisible({ timeout: 60_000 });
+});
+
+test("typing code finds its language and enables Compare", async ({ page }) => {
+  await page.goto("/#/tools/similarity");
+  await page.getByRole("textbox", { name: "Program A" }).click();
+  await page.keyboard.type("#include <iostream>\nint main() {\nstd::cout << 1;\n}\n");
+  await expect(page.getByLabel("Language of program A")).toHaveValue("cpp");
+  await page.getByRole("textbox", { name: "Program B" }).click();
+  await page.keyboard.type("print(1)\n");
+  await expect(page.getByRole("button", { name: "Compare" })).toBeEnabled();
+});

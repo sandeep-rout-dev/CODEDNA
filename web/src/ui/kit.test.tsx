@@ -6,6 +6,7 @@ import { detectLanguage, LANGUAGES } from "./detect";
 import { LanguageMenu } from "./LanguageMenu";
 import { Legend } from "./Legend";
 import { ScoreRings } from "./ScoreRings";
+import { editor, markedLines } from "./testing";
 import { ToolPage } from "./ToolPage";
 
 const user = userEvent.setup();
@@ -51,23 +52,15 @@ test("the legend lists each signal with its value", () => {
 
 test("the editor shows code, marks matched lines, and each match can be picked by keyboard", async () => {
   const picked = vi.fn();
-  const { container } = render(
+  render(
     <CodeEditor label="Program A" language="python" value={"a = 1\nb = 2\nc = 3\nprint(a)\n"} readOnly
                 marks={[{ id: 1, lines: [[2, 3]], tint: 0 }]} onPick={picked} />);
-  expect(screen.getByRole("textbox", { name: "Program A" })).toHaveTextContent("a = 1");
-  expect(container.querySelectorAll(".cm-line.r0")).toHaveLength(2);
+  expect(editor("Program A")).toHaveTextContent("a = 1");
+  expect(markedLines("Program A", 0)).toHaveLength(2);
   const button = screen.getByRole("button", { name: "Match 1, lines 2 to 3" });
   button.focus();
   await user.keyboard("{Enter}");
   expect(picked).toHaveBeenCalledWith(1);
-});
-
-test("typing in the editor reports the new text", async () => {
-  const changed = vi.fn();
-  render(<CodeEditor label="Program A" language="python" value="" onChange={changed} />);
-  await user.click(screen.getByRole("textbox", { name: "Program A" }));
-  await user.keyboard("x = 1");
-  expect(changed).toHaveBeenLastCalledWith("x = 1");
 });
 
 test("the language menu offers the five languages", async () => {

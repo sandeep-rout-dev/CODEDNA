@@ -7,6 +7,7 @@ import { Pair } from "./pages/Pair";
 import { Report } from "./pages/Report";
 import { Results } from "./pages/Results";
 import { useRoute } from "./route";
+import { Similarity } from "./tools/Similarity";
 import { unsavedWork } from "./store/db";
 import { useTheme } from "./ui/theme";
 import { toolAt, TOOLS } from "./ui/tools";
@@ -20,6 +21,8 @@ function page(route: string) {
   if (route === "/") return <Home />;
   if (route === "/benchmarks") return <Benchmarks />;
   if (route === "/new" || route === "/tools/batch") return <NewClass />;
+  if (route === "/tools/similarity") return <Similarity key="same" mode="same" />;
+  if (route === "/tools/cross-language") return <Similarity key="cross" mode="cross" />;
   const tool = toolAt(route);
   if (tool) return <Planned label={tool.label} blurb={tool.blurb} />;
   const [, kind, id, ...rest] = route.split("/");

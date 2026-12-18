@@ -272,13 +272,6 @@ pre.output { margin: 0; padding: 0.5rem 0.75rem; background: var(--page); border
 .rings-score { position: absolute; inset: 0; display: grid; place-items: center; font: 700 1.65rem/1 var(--heading); }
 .editor { min-width: 0; }
 .editor-box { border: 1px solid var(--line); border-radius: 12px; background: var(--page); overflow: auto; max-height: 28rem; }
-.editor-box .cm-editor { min-height: inherit; }
-.cm-line.r0 { background: color-mix(in srgb, var(--r0) 70%, transparent); }
-.cm-line.r1 { background: color-mix(in srgb, var(--r1) 70%, transparent); }
-.cm-line.r2 { background: color-mix(in srgb, var(--r2) 70%, transparent); }
-.cm-line.r3 { background: color-mix(in srgb, var(--r3) 70%, transparent); }
-.cm-line.r4 { background: color-mix(in srgb, var(--r4) 70%, transparent); }
-.cm-line.r5 { background: color-mix(in srgb, var(--r5) 70%, transparent); }
 .matches { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
 .match { min-width: 44px; min-height: 36px; padding: 0 0.6rem; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); font-weight: 600; }
 .match.r0 { background: var(--r0); } .match.r1 { background: var(--r1); } .match.r2 { background: var(--r2); }
@@ -288,3 +281,15 @@ select.lang { min-height: 36px; border-radius: 999px; padding: 0 0.75rem; }
 .pill { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
 .pill.look { background: var(--warn-bg); color: var(--warn); }
 .button.pill-btn, button.pill-btn { border-radius: 999px; }
+.pair-editors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+@media (max-width: 48rem) { .pair-editors { grid-template-columns: minmax(0, 1fr); } }
+.side-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+.side-editor .warn { margin-top: 0.4rem; }
+.grow { flex: 1; }
+.score-row { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+.score-row .summary { flex: 1 1 12rem; margin: 0; }
+.result h2 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+.linked, .reasons-list { padding-left: 0; list-style: none; display: grid; gap: 0.5rem; margin: 0; }
+.linked li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.94rem; }
+.linked .match { min-height: 28px; min-width: 28px; display: inline-grid; place-items: center; font-size: 0.8rem; }
+.reasons-list li { padding: 0.65rem 0.8rem; background: var(--raised); border-radius: 10px; font-size: 0.94rem; }

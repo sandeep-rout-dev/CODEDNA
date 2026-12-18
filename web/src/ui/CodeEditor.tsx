@@ -2,6 +2,10 @@
  * A code box on CodeMirror 6: plain text in and out, the five languages, and matched lines
  * marked in a tint, with a button per match so that matches can be chosen by keyboard.
  * CodeMirror shows the text as text; nothing typed or pasted is ever run as HTML.
+ *
+ * The editor lives in a shadow root of its own: there CodeMirror styles itself with a
+ * constructed stylesheet, which the site's security policy allows, instead of a <style> element,
+ * which it blocks. So all of its look is in `frame` below, not in styles.css.
  */
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { cpp } from "@codemirror/lang-cpp";
@@ -39,6 +43,12 @@ const frame = EditorView.theme({
   "&.cm-focused .cm-cursor": { borderLeftColor: "var(--brand)" },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": { backgroundColor: "var(--select)" },
   ".cm-line.active": { boxShadow: "inset 3px 0 var(--brand)" },
+  ".cm-line.r0": { backgroundColor: "color-mix(in srgb, var(--r0) 70%, transparent)" },
+  ".cm-line.r1": { backgroundColor: "color-mix(in srgb, var(--r1) 70%, transparent)" },
+  ".cm-line.r2": { backgroundColor: "color-mix(in srgb, var(--r2) 70%, transparent)" },
+  ".cm-line.r3": { backgroundColor: "color-mix(in srgb, var(--r3) 70%, transparent)" },
+  ".cm-line.r4": { backgroundColor: "color-mix(in srgb, var(--r4) 70%, transparent)" },
+  ".cm-line.r5": { backgroundColor: "color-mix(in srgb, var(--r5) 70%, transparent)" },
 });
 
 const setMarks = StateEffect.define<{ marks: Mark[]; active: number | null }>();
@@ -75,8 +85,10 @@ export function CodeEditor({ label, language, value, onChange, readOnly = false,
   latest.current = { onChange, onPick, marks };
 
   useEffect(() => {
+    const shadow = host.current!.shadowRoot ?? host.current!.attachShadow({ mode: "open" });
     const editor = new EditorView({
-      parent: host.current!,
+      root: shadow,
+      parent: shadow,
       state: EditorState.create({
         doc: value,
         extensions: [
