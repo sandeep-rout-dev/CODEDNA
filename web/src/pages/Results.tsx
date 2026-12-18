@@ -35,6 +35,7 @@ export function Results({ id }: { id: string }) {
         <div className="notice">
           <p>These students are invented. They all solved one task: report the average, highest and lowest mark, and how many passed. Marks you set here are not saved.</p>
           <p>Three of the pairs to review really are related: one is a translation, one was split into functions, and one was renamed. The fourth is a coincidence. Can you tell which?</p>
+          <p>The Tests tab has tests ready. Two students made the same unusual mistake, and their programs look nothing alike.</p>
         </div>
       )}
       {result && !again ? (

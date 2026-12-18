@@ -25,7 +25,7 @@ beforeEach(() => {
 test("the sample opens without starting the engine, even for pairs outside the review list", async () => {
   window.location.hash = "#/class/sample";
   render(<App />);
-  expect(await screen.findByText("13 analysed · 1 skipped · 4 pairs to review")).toBeVisible();
+  expect(await screen.findByText("16 analysed · 1 skipped · 4 pairs to review")).toBeVisible();
   expect(screen.getByText(/These students are invented/)).toBeVisible();
   expect(screen.queryByRole("button", { name: "Delete class" })).toBeNull();
   await user.click(screen.getByRole("tab", { name: /All pairs/ }));
@@ -48,4 +48,15 @@ test("a sample that can't be downloaded says so", async () => {
   window.location.hash = "#/class/sample";
   render(<App />);
   expect(await screen.findByText(/sample class could not be downloaded/i)).toBeVisible();
+});
+
+test("the sample has tests and their results ready, and running them again saves nothing", async () => {
+  window.location.hash = "#/class/sample";
+  render(<App />);
+  await user.click(await screen.findByRole("tab", { name: "Tests" }));
+  expect(screen.getByText("8 run · 9 not run")).toBeVisible();
+  const shared = screen.getByRole("region", { name: "Pairs that share a rare wrong answer" });
+  expect(shared).toHaveTextContent("omar and priya");
+  expect(screen.getByRole("button", { name: "Run tests" })).toBeEnabled();
+  expect(await listClasses()).toEqual([]);
 });

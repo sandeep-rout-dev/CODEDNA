@@ -22,4 +22,17 @@ def test_sample_shows_what_it_should():
     # An honest coincidence, kept on purpose: both simply call built-in functions.
     assert review[3:] == [("gita", "ira")]
     assert list(result["failed"]) == ["nina"]
-    assert len(result["details"]) == len(result["pairs"]) == 78
+    assert len(result["details"]) == len(result["pairs"]) == 120
+
+
+def test_sample_tests_find_one_rare_shared_mistake():
+    tests = build_sample.build()["tests"]
+    results = tests["results"]
+    assert results["settings"] == tests["settings"] and results["complete"]
+    ran = [s["name"] for s in results["students"]]
+    assert ran == ["bilal", "esha", "farid", "gita", "hari", "omar", "priya", "ravi"]
+    assert [(s["a"], s["b"]) for s in results["shared"]] == [("omar", "priya")]
+    assert "which 2 of 8 programs gave" in results["shared"][0]["text"]
+    passed = {s["name"]: s["passed"] for s in results["students"]}
+    assert passed["gita"] == passed["hari"] == passed["ravi"] == len(tests["settings"]["tests"])
+    assert set(results["notRun"]) == {"asha", "chitra", "dev", "ira", "jai", "kiran", "leela", "manoj", "nina"}

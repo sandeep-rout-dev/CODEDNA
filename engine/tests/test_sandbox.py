@@ -1,5 +1,6 @@
 """The driver that runs one student's program. Each test starts it the way the plan says."""
 
+import importlib.util
 import json
 import subprocess
 import sys
@@ -265,10 +266,12 @@ def test_a_huge_result_is_cut():
     assert (case["status"], len(case["output"])) == ("output_limit", 10)
 
 
-def test_the_results_the_browser_is_compared_with_are_up_to_date(monkeypatch):
+def test_the_results_the_browser_is_compared_with_are_up_to_date():
     folder = Path(__file__).parents[2] / "web" / "tests" / "tester"
-    monkeypatch.syspath_prepend(str(folder))
-    import programs
+    # tests/programs.py has the same name, so load this one under a name of its own
+    spec = importlib.util.spec_from_file_location("browser_programs", folder / "programs.py")
+    programs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(programs)
 
     saved = json.loads((folder / "programs.json").read_text(encoding="utf-8"))
     assert programs.results() == saved, "run python web/tests/tester/programs.py"
