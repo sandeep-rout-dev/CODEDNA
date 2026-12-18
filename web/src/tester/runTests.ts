@@ -223,3 +223,9 @@ export const checkTests = (settings: TestSettings, startPool = Pool.start): Prom
 export const makeInputs = (
   spec: string, count: number, startPool = Pool.start,
 ): Promise<{ inputs: string[] } | { problem: string }> => askEngine("make_inputs", { spec, count }, startPool);
+
+/** Judge some runs against the settings' expected answers; for each case of the first run, whether it passed. */
+export async function judgeRuns(settings: TestSettings, runs: RawRun[], startPool = Pool.start): Promise<boolean[]> {
+  const judged = await askEngine("judge_tests", { settings, runs }, startPool);
+  return (judged.students[0]?.cases ?? []).map((c: { passed: boolean | null }) => c.passed === true);
+}
