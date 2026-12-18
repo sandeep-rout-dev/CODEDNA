@@ -30,7 +30,9 @@ def test_identical_programs_score_one_on_every_signal():
 def test_a_translation_scores_as_it_does_in_its_class():
     sample = json.loads(SAMPLE.read_text(encoding="utf-8"))
     people = {s["name"]: s for s in sample["submissions"]}
-    [expected] = [p["score"] for p in sample["result"]["pairs"] if {p["a"], p["b"]} == {"asha", "bilal"}]
+    [expected] = [
+        p["score"] for p in sample["result"]["pairs"] if {p["a"], p["b"]} == {"asha", "bilal"}
+    ]
     found = pair(people["asha"], people["bilal"])
     assert found["score"] == pytest.approx(expected, abs=1e-9)
     assert 0 <= found["signals"]["tokens"] <= 1 and 0 <= found["signals"]["structure"] <= 1
