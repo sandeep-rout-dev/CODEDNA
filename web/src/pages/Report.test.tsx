@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
 import { pairKey } from "../engine/types";
-import { deleteClass, listClasses, putClass, putReview } from "../store/db";
-import { exampleClass, review, submissions } from "../store/example";
+import { deleteClass, listClasses, putClass, putReview, putTests } from "../store/db";
+import { exampleClass, exampleTests, review, submissions } from "../store/example";
 
 vi.mock("../engine/pool", () => ({ warmUp: vi.fn(), Pool: {}, workerCount: () => 1 }));
 const user = userEvent.setup();
@@ -72,4 +72,15 @@ test("Print opens the browser's print window", async () => {
   await open();
   await user.click(screen.getByRole("button", { name: /Print/ }));
   expect(print).toHaveBeenCalled();
+});
+
+test("the report gives a shared wrong answer with the date of the run, and no other student's name", async () => {
+  const tests = exampleTests();
+  tests.results!.shared.push({ a: "bilal", b: "chitra", tests: [0], text: "Both gave chitra's answer" });
+  await putClass(exampleClass());
+  await putTests("c1", tests);
+  await open();
+  const text = paper().textContent!;
+  expect(text).toMatch(/From your tests, run on 2 March 2026.*Both gave the same wrong answer on 1 of 2 tests/s);
+  expect(text).not.toContain("chitra");
 });

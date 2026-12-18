@@ -5,8 +5,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
 import { explainPair } from "../engine/analyse";
 import { pairKey, type PairDetail } from "../engine/types";
-import { changeReview, deleteClass, getReviews, listClasses, putClass } from "../store/db";
-import { detail, exampleClass, result, submissions } from "../store/example";
+import { changeReview, deleteClass, getReviews, listClasses, putClass, putTests } from "../store/db";
+import { detail, exampleClass, exampleTests, result, settings, submissions } from "../store/example";
 
 vi.mock("../engine/pool", () => ({ warmUp: vi.fn(), Pool: {}, workerCount: () => 1 }));
 vi.mock("../engine/analyse", async (original) => ({
@@ -160,4 +160,36 @@ test("typing here is not disturbed by another tab, and both notes are kept", asy
   await act(() => changeReview("c1", AB, { note: "theirs", was: [""] }));
   expect(screen.getByLabelText("Notes")).toHaveValue("mine");
   await waitFor(() => expect(screen.getByLabelText("Notes")).toHaveValue("mine\n\nAlso written in another tab:\ntheirs"), { timeout: 2000 });
+});
+
+const SHARED = /Both gave the same wrong answer on 1 of 2 tests/;
+const reasonItems = () => within(screen.getByRole("region", { name: "Why these two?" })).getAllByRole("listitem");
+
+test.each([["asha", "bilal"], ["bilal", "asha"]])("a rare shared wrong answer comes first, from your tests (%s, %s)", async (a, b) => {
+  const tests = exampleTests();
+  tests.results!.shared[0] = { ...tests.results!.shared[0], a, b };
+  await putClass(exampleClass());
+  await putTests("c1", tests);
+  await open();
+  const first = reasonItems()[0];
+  expect(first).toHaveTextContent("From your tests");
+  expect(first).toHaveTextContent(SHARED);
+  expect(first).not.toHaveTextContent("The tests have changed since this run");
+});
+
+test("a shared wrong answer says when the tests have changed since", async () => {
+  await putClass(exampleClass());
+  await putTests("c1", { ...exampleTests(), settings: { ...settings, seconds: 9 } });
+  await open();
+  expect(reasonItems()[0]).toHaveTextContent("The tests have changed since this run");
+});
+
+test("a pair without a shared wrong answer shows nothing about tests", async () => {
+  const tests = exampleTests();
+  tests.results!.shared = [{ ...tests.results!.shared[0], b: "chitra" }];
+  await putClass(exampleClass());
+  await putTests("c1", tests);
+  await open();
+  expect(screen.queryByText(/From your tests/)).toBeNull();
+  expect(screen.queryByText(SHARED)).toBeNull();
 });

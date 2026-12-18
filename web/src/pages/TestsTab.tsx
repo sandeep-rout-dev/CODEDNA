@@ -4,7 +4,7 @@ import { TestEditor } from "../components/TestEditor";
 import { TestResults } from "../components/TestResults";
 import type { ClassResult, Submission } from "../engine/types";
 import { checkTests, chooseFile, runTests, TesterError } from "../tester/runTests";
-import type { SavedTests, TestSettings } from "../tester/types";
+import { type SavedTests, sameSettings, type TestSettings } from "../tester/types";
 
 export const NEW_SETTINGS: TestSettings = {
   kind: "program", tests: [], tolerance: 0.01, numbersOnly: false, seconds: 5, main: {},
@@ -98,14 +98,6 @@ function useProblems(settings: TestSettings) {
     };
   }, [settings]);
   return [problems, setProblems] as const;
-}
-
-/** The same tests, compared field by field: saved files may list them in another order. */
-export function sameSettings(a: TestSettings, b: TestSettings) {
-  const main = (s: TestSettings) => JSON.stringify(Object.entries(s.main).sort());
-  return a.kind === b.kind && a.tolerance === b.tolerance && a.numbersOnly === b.numbersOnly && a.seconds === b.seconds
-    && main(a) === main(b) && a.tests.length === b.tests.length
-    && a.tests.every((t, i) => t.input === b.tests[i].input && t.expected === b.tests[i].expected);
 }
 
 export function TestsTab({ id, submissions, result, tests, onChange, run }: {

@@ -34,3 +34,11 @@ export type TestResults = {
 };
 
 export type SavedTests = { settings: TestSettings; results: TestResults | null };
+
+/** The same tests, compared field by field: saved files may list them in another order. */
+export function sameSettings(a: TestSettings, b: TestSettings) {
+  const main = (s: TestSettings) => JSON.stringify(Object.entries(s.main).sort());
+  return a.kind === b.kind && a.tolerance === b.tolerance && a.numbersOnly === b.numbersOnly && a.seconds === b.seconds
+    && main(a) === main(b) && a.tests.length === b.tests.length
+    && a.tests.every((t, i) => t.input === b.tests[i].input && t.expected === b.tests[i].expected);
+}

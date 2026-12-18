@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CodeView, layOut } from "../components/CodeView";
 import { NotSaved } from "../components/NotSaved";
-import { Reasons } from "../components/Reasons";
+import { type FromTests, fromTests, Reasons } from "../components/Reasons";
 import { ReviewForm } from "../components/ReviewForm";
 import { explainPair } from "../engine/analyse";
 import { type ClassResult, type Lines, type PairDetail, pairKey } from "../engine/types";
@@ -30,7 +30,7 @@ export function useDetail(saved: SavedClass, result: ClassResult, index: number)
 }
 
 export function Pair({ id, index }: { id: string; index: number }) {
-  const { saved, reviews, error, unsaved, tryAgain, saveReview } = useClass(id);
+  const { saved, reviews, error, unsaved, tryAgain, saveReview, tests } = useClass(id);
   if (!saved) return <NoClass saved={saved} error={error} />;
   const pair = saved.result?.pairs[index];
   if (!saved.result || !pair)
@@ -40,15 +40,15 @@ export function Pair({ id, index }: { id: string; index: number }) {
     <>
       {error && <p className="notice bad" role="alert">{error}</p>}
       {unsaved && <NotSaved onRetry={tryAgain} />}
-      <Found key={index} saved={saved} result={saved.result} index={index}>
+      <Found key={index} saved={saved} result={saved.result} index={index} tested={fromTests(tests, pair.a, pair.b)}>
         <ReviewForm review={reviews[key]} onSave={(change) => saveReview(key, change)} />
       </Found>
     </>
   );
 }
 
-function Found({ saved, result, index, children }: {
-  saved: SavedClass; result: ClassResult; index: number; children: React.ReactNode;
+function Found({ saved, result, index, tested, children }: {
+  saved: SavedClass; result: ClassResult; index: number; tested: FromTests | null; children: React.ReactNode;
 }) {
   const pair = result.pairs[index];
   const { detail, failed, retry } = useDetail(saved, result, index);
@@ -90,7 +90,7 @@ function Found({ saved, result, index, children }: {
         {pair.standout !== null && `, ${Math.abs(pair.standout).toFixed(2)} ${pair.standout < 0 ? "below" : "above"} what these two usually score in this class`}
       </p>
       <div className="two beside">
-        {detail ? <Reasons detail={detail} a={pair.a} b={pair.b} onPick={show} />
+        {detail ? <Reasons detail={detail} a={pair.a} b={pair.b} onPick={show} tested={tested} />
           : failed ? (
             <div className="notice bad" role="alert">
               <p>The reasons could not be worked out. You can still read both programs.</p>

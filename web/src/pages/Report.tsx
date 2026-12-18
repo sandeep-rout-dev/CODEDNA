@@ -1,23 +1,24 @@
 import { useState } from "react";
 import { CodeView, layOut } from "../components/CodeView";
-import { Reasons } from "../components/Reasons";
+import { fromTests, Reasons } from "../components/Reasons";
 import { day, moment, STATUS } from "../components/words";
 import { type ClassResult, pairKey } from "../engine/types";
 import type { SavedClass } from "../store/db";
 import { type Reviews, useClass } from "../store/useClass";
+import type { SavedTests } from "../tester/types";
 import { useDetail } from "./Pair";
 import { NoClass } from "./Results";
 
 export function Report({ id, index }: { id: string; index: number }) {
-  const { saved, reviews, error } = useClass(id);
+  const { saved, reviews, error, tests } = useClass(id);
   if (!saved) return <NoClass saved={saved} error={error} />;
   if (!saved.result?.pairs[index])
     return <><h1>No such pair</h1><p><a href={`#/class/${id}`}>All results for {saved.title}</a></p></>;
-  return <Paper saved={saved} result={saved.result} index={index} reviews={reviews} />;
+  return <Paper saved={saved} result={saved.result} index={index} reviews={reviews} tests={tests} />;
 }
 
-function Paper({ saved, result, index, reviews }: {
-  saved: SavedClass; result: ClassResult; index: number; reviews: Reviews;
+function Paper({ saved, result, index, reviews, tests }: {
+  saved: SavedClass; result: ClassResult; index: number; reviews: Reviews; tests: SavedTests | null;
 }) {
   const pair = result.pairs[index];
   const { detail, failed, retry } = useDetail(saved, result, index);
@@ -54,7 +55,7 @@ function Paper({ saved, result, index, reviews }: {
         {one.submittedAt && two.submittedAt && (
           <p>Submitted: {a} on {moment(one.submittedAt)}; {b} on {moment(two.submittedAt)}.</p>
         )}
-        {detail ? <Reasons detail={detail} a={a} b={b} /> : !failed && <p role="status">Working out what matches…</p>}
+        {detail ? <Reasons detail={detail} a={a} b={b} tested={fromTests(tests, pair.a, pair.b)} /> : !failed && <p role="status">Working out what matches…</p>}
         <p className="notice">A score describes similarity in structure. It does not show how the similarity came about, or who wrote the code first. Short solutions to the same task often look alike.</p>
         {withNotes && (
           <section>
