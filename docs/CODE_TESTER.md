@@ -1,6 +1,6 @@
 # Code Tester on the website: design (Phase 7)
 
-**Status:** approved on 2026-12-18, including the items marked *(proposed)*. Not built yet.
+**Status:** approved on 2026-12-18, including the items marked *(proposed)*. Built on the `code-tester` branch; see [CODE_TESTER_PLAN.md](CODE_TESTER_PLAN.md).
 
 ## Why
 

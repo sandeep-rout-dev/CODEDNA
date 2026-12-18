@@ -81,6 +81,7 @@ export function Home() {
           <li><strong>Add the class.</strong> A zip or folder with one folder or file per student, in C, C++, Java, JavaScript or Python.</li>
           <li><strong>Look at what stands out.</strong> Pairs are ranked by how far they rise above what is usual for that class.</li>
           <li><strong>Judge each pair yourself.</strong> Read both programs side by side with the reasons, mark them, and print a report.</li>
+          <li><strong>Test Python programs, if you like.</strong> Run them on your own inputs in a sealed part of the browser, see who passed what, and see which pairs share a rare wrong answer.</li>
         </ol>
         <p>It can miss copies, especially on short tasks. The <a href="#/benchmarks">benchmarks</a> show how often.</p>
       </section>

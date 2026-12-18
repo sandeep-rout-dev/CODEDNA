@@ -11,7 +11,7 @@
 Tools like MOSS, JPlag and Dolos already do fingerprint- and token-based matching well. CodeDNA focuses on three things they do only partly:
 
 - **Cross-language copying** — the same algorithm compares Python against Java against C, because everything is lowered to one neutral representation first.
-- **Shared mistakes** — two programs giving the same rare *wrong* answer, found by running them on the same inputs (in the Python package; not on the website yet).
+- **Shared mistakes** — two programs giving the same rare *wrong* answer, found by running them on the same inputs (in the Python package, and on the website for Python).
 - **Evidence, not accusations** — explanations are rule-based and checked against a list of banned verdict words. CodeDNA shows *what* matches and *how rare* it is; the human decides.
 
 ## How it works
@@ -44,7 +44,7 @@ JPlag and Dolos are built for one language at a time. Method, confidence interva
 
 ## Website
 
-A teacher drops in a zip and gets a ranked review list, both programs side by side with the reasons, groups of linked submissions, notes, and a printable report. The engine runs inside the browser, so **student code never leaves the teacher's computer**: 200 Java submissions take about 4 to 20 seconds. It opens with a sample class.
+A teacher drops in a zip and gets a ranked review list, both programs side by side with the reasons, groups of linked submissions, notes, and a printable report. The engine runs inside the browser, so **student code never leaves the teacher's computer**: 200 Java submissions take about 4 to 20 seconds. Its **Tests** tab runs a class's Python programs on the teacher's inputs, each in a sealed part of the browser with no connections, and lists pairs that share a rare wrong answer. It opens with a sample class.
 
 ```bash
 cd web

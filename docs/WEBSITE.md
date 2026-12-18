@@ -162,7 +162,7 @@ The main tables from `BENCHMARKS.md` with their limits, including that about hal
 - Everything is served from the site's own address: no analytics, outside fonts or third-party scripts.
 - A Content-Security-Policy limits connections to the site itself, so a mistake can't send code elsewhere.
 - An automated test runs a full class and fails if any request carries submission data or goes to another address.
-- Submitted code is parsed, never run. It is displayed as plain text, never as HTML.
+- Submitted code is parsed. Python programs are run only by the Code Tester, when the teacher asks, in a sealed area with no connections (see [SECURITY.md](SECURITY.md)). Code and output are displayed as plain text, never as HTML.
 - File and student names are treated as hostile input as well.
 
 ## How it fits together

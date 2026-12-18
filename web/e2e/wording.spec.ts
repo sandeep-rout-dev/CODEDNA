@@ -27,14 +27,27 @@ test("no page uses a word that states a verdict", async ({ page }) => {
   await page.getByText("Found 12 submissions").waitFor();
   await check("new class");
   await page.goto("/#/class/sample");
-  for (const tab of [/To review/, /All pairs/, "Groups", /Skipped/]) {
+  for (const tab of [/To review/, /All pairs/, "Groups", "Tests", /Skipped/]) {
     await page.getByRole("tab", { name: tab }).click();
     await check(String(tab));
   }
-  for (let i = 0; i < 78; i += 7) {
+  await page.getByRole("tab", { name: "Tests" }).click();
+  await page.getByRole("button", { name: "omar" }).click();
+  await check("a student's tests");
+  for (let i = 0; i < 120; i += 7) {
     await page.goto(`/#/class/sample/pair/${i}`);
     await page.getByRole("heading", { name: "Why these two?" }).waitFor();
     await check(`pair ${i}`);
+  }
+  const shared = await page.evaluate(async () => {
+    const sample = await (await fetch("/sample.json")).json();
+    const { a, b } = sample.tests.results.shared[0];
+    return sample.result.pairs.findIndex((p: { a: string; b: string }) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
+  });
+  for (const at of [`pair/${shared}`, `pair/${shared}/report`]) {
+    await page.goto(`/#/class/sample/${at}`);
+    await page.getByText("From your tests").waitFor();
+    await check(at);
   }
   await page.goto("/#/class/sample/pair/0/report");
   await page.getByRole("heading", { name: "Why these two?" }).waitFor();

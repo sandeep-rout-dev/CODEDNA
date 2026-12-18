@@ -21,15 +21,15 @@ The Code Tester runs code that strangers upload. This page explains how that is 
 
 | Runner | Used for | Isolation |
 |---|---|---|
-| In the visitor's browser (Pyodide) | Planned for the website's second release, Python only | The browser's WebAssembly sandbox; the code never reaches our server |
+| In the visitor's browser (Pyodide) | The website's Code Tester, Python only | A new Python for each student, in a sealed frame with no connections (below); the code never reaches our server |
 | `DockerRunner` | C, C++, Java and JavaScript (and Python) on a machine the teacher controls | Throw-away locked-down container |
 | `SubprocessRunner` | Our own test programs only | **None beyond limits.** It refuses to run unless the caller passes `trusted=True` |
 
-The public server never runs uploaded code (decision 5).
+The public server never runs uploaded code (decision 5). The website runs Python programs only in the teacher's own browser, and only when the teacher presses **Run tests**.
 
 ## The website
 
-The website never runs submitted code. It reads it, inside the visitor's browser.
+The website reads submitted code inside the visitor's browser. It runs it only in the Code Tester, in the sealed area described below.
 
 | Threat | Control |
 |---|---|
@@ -42,6 +42,27 @@ The website never runs submitted code. It reads it, inside the visitor's browser
 The engine's steps pass pickles between workers of the same run. `codedna.web` must never be given bytes from a file or a saved class.
 
 The policy needs `'wasm-unsafe-eval'` for Python and the parsers. Ordinary `eval` stays blocked.
+
+## The Code Tester's sealed area
+
+Students' Python programs run only after the teacher presses **Run tests**, each in a new Python of its own (decision 47).
+
+| Layer | What it does |
+|---|---|
+| Hidden frame with `sandbox="allow-scripts"` | The browser treats it as another website with no origin: it can't read the site's database, settings, caches or other tabs |
+| Its own security policy (`/vendor/<version>/runner.html`) | `connect-src 'none'`, no frames, scripts only from itself; set both as a header and in the page, so the development server is sealed too |
+| Python's files handed over as bytes | The frame never needs to download anything, so it may contact nothing |
+| A worker inside the frame | Can be ended from outside at once: endless loops are stopped after the time limit |
+| Memory capped at 512 MB | A patched copy of Pyodide's loader; running out ends that program only |
+| Everything that comes out is checked | JSON text only, at most 1,000 messages of 1 MB, in the right order; outputs cut to 64,000 characters, shown as text with invisible characters marked |
+| Judging happens outside | The trusted engine worker judges plain data; the sealed area never sees expected answers or other students |
+
+**Tried against it** (`web/e2e/seal.spec.ts`, Chromium and Firefox): `fetch`, `XMLHttpRequest`, WebSocket, EventSource, importing a script, `urllib`, starting another worker, loading a font, opening and deleting the site's database, `localStorage`, `caches`, reaching the parent page, and messaging other tabs. The test server received nothing. A positive control shows the same requests do arrive from a page without the policy. Forged messages can change only that program's own result. Endless loops, huge output, deep recursion and running out of memory each affect only their own program. A frame blocked by an extension is reported within seconds.
+
+**Not covered:**
+- A program can notice it is being tested and print the expected answers it guesses. Results show what programs did on these inputs, nothing more.
+- A program can use the computer's processor for its time limit, and up to 4 run at once.
+- Browser bugs that break out of the sandbox are the browser maker's to fix; keep the browser up to date.
 
 ## Controls in `DockerRunner`
 

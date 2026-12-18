@@ -1,5 +1,5 @@
 /** Writing a class's tests: what is run, what is expected, and how answers are compared. */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { makeInputs } from "../tester/runTests";
 import { type ClassTest, MAX_SECONDS, MAX_TESTS, type TestSettings } from "../tester/types";
 
@@ -17,6 +17,12 @@ export function TestEditor({ settings, onChange, problems }: {
   const { tests, kind } = settings;
   const program = kind === "program";
   const setTests = (next: ClassTest[]) => onChange({ ...settings, tests: next });
+  const added = useRef(false); // a test added by the button gets the focus
+  useEffect(() => {
+    if (!added.current) return;
+    added.current = false;
+    document.getElementById(`${base}-${tests.length - 1}-input`)?.focus();
+  }, [tests.length, base]);
   const setTest = (at: number, change: Partial<ClassTest>) =>
     setTests(tests.map((t, i) => (i === at ? { ...t, ...change } : t)));
 
@@ -43,11 +49,11 @@ export function TestEditor({ settings, onChange, problems }: {
                 <label className="field">
                   <span>{what}</span>
                   {program ? (
-                    <textarea rows={rows(test.input)} aria-label={`Input of test ${i + 1}`} value={test.input} spellCheck={false}
+                    <textarea id={`${id}-input`} rows={rows(test.input)} aria-label={`Input of test ${i + 1}`} value={test.input} spellCheck={false}
                               aria-invalid={!!problem} aria-describedby={problem ? `${id}-problem` : undefined}
                               onChange={(e) => setTest(i, { input: e.target.value })} />
                   ) : (
-                    <input aria-label={`Call of test ${i + 1}`} value={test.input} spellCheck={false}
+                    <input id={`${id}-input`} aria-label={`Call of test ${i + 1}`} value={test.input} spellCheck={false}
                            aria-invalid={!!problem} aria-describedby={problem ? `${id}-problem` : undefined}
                            onChange={(e) => setTest(i, { input: e.target.value })} />
                   )}
@@ -74,7 +80,10 @@ export function TestEditor({ settings, onChange, problems }: {
       )}
       <div className="actions">
         <button type="button" disabled={tests.length >= MAX_TESTS}
-                onClick={() => setTests([...tests, { input: "", expected: null }])}>Add a test</button>
+                onClick={() => {
+                  added.current = true;
+                  setTests([...tests, { input: "", expected: null }]);
+                }}>Add a test</button>
         {program && <MakeInputs onMade={(inputs) => setTests([...tests, ...inputs.map((input) => ({ input, expected: null }))]
           .slice(0, MAX_TESTS))} room={MAX_TESTS - tests.length} />}
         {tests.length >= MAX_TESTS && <p className="quiet">{MAX_TESTS} tests is the most a class can have.</p>}

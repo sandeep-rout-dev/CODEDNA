@@ -465,3 +465,61 @@ Ten students write the same five obvious lines, so each scores 1.0 against nine 
 **4. Why split IR-Plag by assignment and not at random?** Files from one assignment resemble each other. Random splitting would leak the task into both halves.
 
 **5. What does the standout rule cost?** Recall. On held-out tiny tasks false flags fell from 42% to 9%, but flagged copies fell from 87% to 48%.
+
+## Phase 7: The Code Tester
+
+### What we built and why
+A teacher writes a few inputs, or calls for a function, and presses **Run tests**. Every Python program in the class runs on them inside the teacher's browser. The page shows who passed what, and which pairs gave the same *rare wrong* answer. Two programs that look different can still share a misunderstanding, and that is something a structure comparison can't see.
+
+| Part | Job |
+|---|---|
+| `engine/codedna/sandbox.py` | The driver: runs one student's program on every test, fresh each time, and returns plain data |
+| `web/src/tester/runner.html`, `sealedWorker.js`, `seal.ts` | The sealed area: a hidden frame with no origin and no connections, a worker in it, Python handed over as bytes |
+| `web/src/tester/runTests.ts` | A class: which file starts each program, time limits, up to 4 at once, stopping |
+| `engine/codedna/classtest.py` | Checks tests, judges answers, finds shared mistakes and words the reasons |
+| `web/src/pages/TestsTab.tsx` and two components | The Tests tab |
+
+### Key ideas, simply
+- **Sandboxed frame:** a page inside a page that the browser treats as a stranger. With `allow-scripts` only, it has no origin, so it can't read the site's saved classes.
+- **Opaque origin:** the address of a sandboxed frame, written `null`. Nothing belongs to it, so there is nothing for it to read.
+- **Majority answer:** when the teacher leaves the expected answer empty, the answer more than half of the class gave is used, but only with 5 or more programs.
+- **Rarity:** a shared wrong answer counts only if no more than a quarter of the programs gave it. A common mistake says little about two students.
+
+### Worked example: why a mistake shared by two needs eight programs
+Omar and Priya both treat a mark of exactly 40 as a fail. On the input `40 80 0` they print 1 pass where the answer is 2. If 5 programs ran, 2 of 5 is 40%, more than a quarter, so the page can't call it rare. With 8 programs it is 2 of 8 = 25%, which counts. That is why the sample class gained three Python students.
+
+### Complexity
+*s* = students, *t* = tests, *k* = programs at once (at most 4).
+
+| Step | Time | Why |
+|---|---|---|
+| Start a sealed Python | about 1 to 3 s, *s* times | A new Python per student, so one can't change another |
+| Run a class | O(*s* · *t* / *k*) test runs | Up to *k* sealed areas work at once |
+| Judge | O(*s* · *t*) | One normal form per answer, counted in a dictionary |
+| Shared mistakes | O(*s*² · *t*) at worst | Only students in the same small wrong group are paired |
+
+60 short programs with 5 tests finished in 37 to 64 seconds in Chromium on the development laptop, depending on what else was running.
+
+### Five interview questions
+
+**1. Why a new Python for every student, when sharing one is ten times faster?** A program can change Python itself: replace `print`, patch a module, fill memory. With a shared Python, the next student's result could be wrong, and the teacher would blame that student.
+
+**2. The page runs strangers' code. What stops it reading saved classes?** The browser does. The frame has no origin, so the database, settings and caches it could open are empty and its own. Its policy allows no connections, and it is handed Python's files as bytes so it never needs to download. A test tries 14 ways out and checks the server received nothing.
+
+**3. How do you stop an endless loop in WebAssembly?** You can't interrupt it from inside. Time is measured on the page, and when it runs out the whole frame is removed, which ends its worker. The next test, or student, gets a new one.
+
+**4. Why does judging happen outside the sealed area?** Anything inside can be faked by the program. Outside, the engine compares plain text it has checked, so a hostile program can only spoil its own result.
+
+**5. A correct program prints `30.0` where the teacher typed `30`. Wrong?** No. Numbers are compared as numbers, wherever they stand, within an absolute difference (0.01 by default), and whole numbers must be equal. A relative rule was rejected because it passed 1005 for 1000.
+
+### Trade-offs rejected
+- **One shared Python for speed:** students could affect each other's results.
+- **Running programs on the page itself:** they could read and delete saved classes.
+- **A server that runs code:** student code would leave the computer, and we would run strangers' programs.
+- **Letting tests change the score or the review list:** a shared mistake is a reason to look, not a finding.
+
+### Known limits
+- Python only; other languages are listed as "not run".
+- A program can notice it is being tested and guess the answers; results show only what it did on these inputs.
+- An extension that blocks parts of pages can stop the sealed area; the page then says so.
+- Safari was not tested.

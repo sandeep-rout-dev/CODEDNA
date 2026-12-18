@@ -18,10 +18,13 @@ for (const colorScheme of ["light", "dark"] as const)
     await check("/", () => page.getByRole("heading", { name: "Saved classes" }).waitFor());
     await check("/benchmarks", () => page.getByRole("table").first().waitFor());
     await check("/class/sample", () => page.getByRole("tabpanel").waitFor());
-    for (const tab of [/All pairs/, "Groups", /Skipped/]) {
+    for (const tab of [/All pairs/, "Groups", /Skipped/, "Tests"]) {
       await page.getByRole("tab", { name: tab }).click();
       expect(await problems(page), String(tab)).toEqual([]);
     }
+    await page.getByRole("button", { name: "omar" }).click();
+    await page.getByRole("button", { name: "Make inputs for me" }).click();
+    expect(await problems(page), "a student's tests, and making inputs").toEqual([]);
     await check("/class/sample/pair/1", () => page.getByRole("heading", { name: "Why these two?" }).waitFor());
     await page.getByRole("button", { name: "Match 1" }).first().click();
     expect(await problems(page), "a selected match").toEqual([]);
@@ -66,4 +69,24 @@ test("the journey works by keyboard alone", async ({ page }) => {
   await tabTo(page, /^Match 1$/);
   await page.keyboard.press("Enter");
   await expect(page.locator(".line.active").first()).toBeVisible();
+});
+
+test("tests can be written, run and read by keyboard alone", async ({ page }) => {
+  await page.goto("/#/class/sample");
+  await page.getByRole("tabpanel").waitFor();
+  await tabTo(page, /^To review/);
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Tests" })).toHaveAttribute("aria-selected", "true");
+  await tabTo(page, /^Add a test$/);
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Input of test 5")).toBeFocused();
+  await page.keyboard.type("10 20");
+  await tabTo(page, /^Run tests$/);
+  await page.keyboard.press("Enter");
+  // the sample's ready results stay until the new ones arrive
+  await expect(page.getByText("The tests have changed since this run")).toHaveCount(0, { timeout: 120_000 });
+  await expect(page.getByText("8 run · 9 not run")).toBeVisible();
+  await tabTo(page, /^priya$/);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("group", { name: "What priya's program did" })).toContainText("Test 5");
 });

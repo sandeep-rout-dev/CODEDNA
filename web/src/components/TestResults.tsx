@@ -46,6 +46,7 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
       {!results.complete && (
         <p className="notice">This run was stopped, so some students are missing. Run the tests again to test everyone.</p>
       )}
+      {students.length > 0 && <h2>Results</h2>}
       {students.length > 0 && (
         <div className="scroll">
           <table className="results">

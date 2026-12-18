@@ -211,3 +211,9 @@ test("coming back from a pair returns to the tests, but a new visit starts at th
   await act(async () => void (window.location.hash = "#/class/c1"));
   expect(await screen.findByRole("tab", { name: /To review/ })).toHaveAttribute("aria-selected", "true");
 });
+
+test("a new test is ready to type in", async () => {
+  await open({ settings, results: null });
+  await user.click(screen.getByRole("button", { name: "Add a test" }));
+  expect(screen.getByLabelText("Input of test 3")).toHaveFocus();
+});

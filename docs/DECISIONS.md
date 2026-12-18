@@ -41,10 +41,17 @@
 | 37 | Function assignments cover all five languages; types come from the student's signature. Replaces decision 31 | The teacher only supplies arguments and expected results | Done |
 | 38 | IR-Plag cases 2, 4 and 6 are held out from all engine choices | A fair check for tiny tasks | Done |
 | 39 | The website does everything in the browser: no accounts, no server | Student code never leaves the teacher's computer, and there is no student data to protect | Done |
-| 40 | The Code Tester waits for the website's second release | It covers only Python in a browser and needs its own pages; teachers get a complete tool sooner | Approved |
+| 40 | The Code Tester waits for the website's second release | It covers only Python in a browser and needs its own pages; teachers get a complete tool sooner | Done |
 | 41 | Scoring, ranking, groups and reasons stay in Python; the browser gets syntax trees from web-tree-sitter | One source of truth. A test compares the browser's whole result with the normal engine's | Done |
 | 42 | Saved classes and backup files hold plain data, never Python objects | Opening someone else's file must not be able to run code | Done |
 | 43 | The website shows submission times but no estimated source of a group, nor the hint about no-effect code | Follows decision 22; no benchmark supports either | Done |
 | 44 | The sample class keeps one honest pair that is listed for review | It shows why a person has to judge | Done |
 | 45 | Only lines that really match are coloured, not the lines between them or starter code | On 162 real pairs, 39% of the coloured lines did not match anything | Done |
 | 46 | In a browser, code nested deeper than 410 levels is refused (500 elsewhere) | Chromium's stack overflowed between 400 and 440 levels | Done |
+| 47 | Each student's program runs in a new Python, in a hidden sealed frame with no connections | One program must not change another's result or reach saved classes; costs about a minute per 60 students | Done |
+| 48 | Judging, shared mistakes and all wording happen in the trusted engine; only plain data leaves the sealed area | Hostile output can't change what the teacher is told about anyone else | Done |
+| 49 | A shared wrong answer is listed when no more than a quarter of the programs that ran gave it | Common mistakes say little; the count is always shown | Done |
+| 50 | Without an expected answer, the answer more than half of at least 5 programs gave is used; otherwise nothing is called wrong | A class can't be judged against a guess | Done |
+| 51 | Tests never change scores, ranking or the review list; a shared mistake appears only as a reason | One misunderstanding can cause the same mistake | Done |
+| 52 | Decimal differences are an absolute amount (0.01 by default) and whole numbers must be equal | A relative rule passed 1005 for 1000 | Done |
+| 53 | The sample class has eight Python students, two of whom share one rare mistake | With five, two can't be "a quarter or fewer" | Done |
