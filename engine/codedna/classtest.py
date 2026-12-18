@@ -8,6 +8,7 @@ look when few others in the class gave it, and one misunderstanding can still ex
 import ast
 import math
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from decimal import Decimal
 from itertools import combinations
@@ -20,7 +21,7 @@ RARE = 1 / 4  # a shared wrong answer counts when at most this share of the clas
 QUOTED = 40  # characters of an answer shown in a reason
 MAX_INPUT = 64_000
 NUMBER = re.compile(r"(?<![\w.])[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?")
-WHOLE = re.compile(r"([-+]?\d+)\.0+")
+WHOLE = re.compile(r"([-+]?\d+)\.(\d*?)0+")  # trailing zeros after the point
 
 
 # ---- before running ----------------------------------------------------------------
@@ -117,10 +118,12 @@ def _normal(text, settings):
 
 
 def _whole(match):
-    """30.00 is 30."""
+    """30.00 is 30, and 2.50 is 2.5."""
     whole = WHOLE.fullmatch(match[0])
     if not whole:
         return match[0]
+    if whole[2]:
+        return f"{whole[1]}.{whole[2]}"
     return "0" if whole[1] in ("-0", "+0") else whole[1]
 
 
@@ -195,7 +198,9 @@ def _shared_mistakes(students, forms, references):
         for i, case in enumerate(student["cases"]):
             form = forms[student["name"]][i]
             if case["passed"] is False and case["status"] in ("ok", "error") and form:
-                key = (i, case["status"], form)
+                # A crash counts only with the same error: a shared first line is not a shared mistake.
+                error = case["detail"] if case["status"] == "error" else ""
+                key = (i, case["status"], form, error)
                 gave[key].append(student["name"])
                 answers[student["name"], i] = key
     pairs = dict.fromkeys(
@@ -220,8 +225,10 @@ def _shared_mistakes(students, forms, references):
 
 
 def _reason(count, rarest, givers, programs, references):
-    i, _, answer = rarest
+    i, _, answer, _ = rarest
+    # Invisible and direction-changing characters could hide or reorder the wording around it.
     answer = " ".join(answer.split())
+    answer = "".join(c for c in answer if unicodedata.category(c) not in ("Cc", "Cf"))
     if len(answer) > QUOTED:
         answer = answer[:QUOTED].rstrip() + "…"
     teacher = references[i]["from"] == "teacher"

@@ -210,3 +210,16 @@ test("only enormous results are shortened", () => {
   expect(shorten([student(5000)], 10_000)[0].cases[0].output).toHaveLength(5000);
   expect(shorten([student(5000), student(100), student(6000)], 10_000).map((s) => s.cases[0].output.length)).toEqual([2000, 100, 2000]);
 });
+
+test("a Python that won't start for one student, once others have run, costs only that student", async () => {
+  let calls = 0;
+  const real = sealWith(PROGRAMS);
+  const startSeal = () => (++calls === 3 || calls === 4 ? Promise.reject(new Error("no")) : real());
+  const running = go(["good", "good", "good", "good"], { startSeal, atOnce: 1 });
+  await vi.advanceTimersByTimeAsync(5000);
+  const results = await running;
+  expect(statuses(results)).toEqual({ s0: "ok ok", s1: "ok ok", s3: "ok ok" });
+  expect(results.notRun).toEqual({ s2: "Python could not be started for this program. Run the tests again to try it." });
+  expect(results.complete).toBe(true);
+  expect(log.alive).toBe(0);
+});

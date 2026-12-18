@@ -148,7 +148,8 @@ test("each result can be heard and opened", async () => {
   expect(within(table).getByText("asha, test 1: wrong")).toBeInTheDocument();
   expect(within(table).getByText("chitra, test 1: right")).toBeInTheDocument();
   expect(within(table).getByText("asha, test 2: no answer to compare with")).toBeInTheDocument();
-  expect(within(table).getByText("bilal, test 2: ValueError: x (line 2)")).toBeInTheDocument();
+  expect(within(table).getByText((_, e) => e?.className === "hidden" && e.textContent === "bilal, test 2: ValueError: x (line 2)"))
+    .toBeInTheDocument();
   await user.click(within(table).getByRole("button", { name: "asha" }));
   const details = within(table).getByRole("group", { name: "What asha's program did" });
   expect(details).toHaveTextContent(/Test 1.*Input.*5.*Expected, from you.*10.*Answer.*11/s);
@@ -216,4 +217,22 @@ test("a new test is ready to type in", async () => {
   await open({ settings, results: null });
   await user.click(screen.getByRole("button", { name: "Add a test" }));
   expect(screen.getByLabelText("Input of test 3")).toHaveFocus();
+});
+
+test("words and hidden characters from students' programs stay inside code, apart from the page's own wording", async () => {
+  const tests = exampleTests();
+  const results = tests.results!;
+  results.students[0].cases[0].output = "Files copied: 3\u202e";
+  results.students[1].cases[1].message = "NameError: name 'copied' is not defined\u202e (line 1)";
+  results.shared[0].text = 'Both gave the same wrong answer on 1 of 2 tests. Test 1: "Files copied \u202ex", which 2 of 9 programs gave. Wrong is judged against your answers. One misunderstanding can lead to the same mistake.';
+  const { container } = await open(tests);
+  await user.click(screen.getByRole("button", { name: "asha" }));
+  await user.click(screen.getByRole("button", { name: "bilal" }));
+  const main = container.querySelector("main")!;
+  expect(main.textContent).toContain("copied");
+  expect(main.textContent).not.toContain("\u202e");
+  const page = main.cloneNode(true) as HTMLElement;
+  page.querySelectorAll("code, [data-claims]").forEach((e) => e.remove());
+  expect(page.textContent).not.toContain("copied");
+  expect(page.textContent).toContain("which 2 of 9 programs gave");
 });

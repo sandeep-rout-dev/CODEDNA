@@ -253,3 +253,23 @@ def test_making_inputs():
     assert json.loads(web.make_inputs(json.dumps(asked))) == {"problem": "Line 1: 5..1 is empty"}
     asked["spec"] = "n: int 1..100000\nmarks: int[n] 0..100"
     assert "too long" in json.loads(web.make_inputs(json.dumps(asked)))["problem"]
+
+
+def test_different_crashes_after_the_same_output_are_not_the_same_mistake():
+    first = case("Results:\n", "error", "IndexError: list index out of range")
+    second = case("Results:\n", "error", "ValueError: bad value")
+    answers = {f"s{i}": ["42"] for i in range(8)} | {"a": [first], "b": [second]}
+    assert judge(answers, ["42"])["shared"] == []
+
+
+def test_numbers_only_ignores_trailing_zeros_even_without_decimal_differences():
+    out = judge({"a": ["Average: 2.50"], "b": ["2.5000"], "c": ["2.05"]}, ["2.5"], numbersOnly=True)
+    assert passed(out) == {"a": 1, "b": 1, "c": 0}
+
+
+def test_a_quoted_answer_holds_no_invisible_characters():
+    odd = "\u202e1-\u200b"
+    answers = {f"s{i}": ["6"] for i in range(8)} | {"x": [odd], "y": [odd]}
+    [found] = judge(answers, ["6"])["shared"]
+    assert '"1-"' in found["text"]
+    assert not re.search(r"[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]", found["text"])

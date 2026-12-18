@@ -1,6 +1,7 @@
 import { fillNames } from "../engine/names";
 import type { PairDetail, Reason } from "../engine/types";
 import { type SavedTests, sameSettings } from "../tester/types";
+import { SharedText } from "./TestResults";
 import { day } from "./words";
 
 /** A rare wrong answer these two share, from the teacher's tests. The text names no one. */
@@ -24,7 +25,7 @@ export function Reasons({ detail, a, b, onPick, tested = null }: {
       <ul>
         {tested && (
           <li className="from-tests">
-            <strong>From your tests, run on {day(tested.ranAt)}:</strong> {tested.text}
+            <strong>From your tests, run on {day(tested.ranAt)}:</strong> <SharedText text={tested.text} />
             {tested.changed && <> <em>The tests have changed since this run.</em></>}
           </li>
         )}

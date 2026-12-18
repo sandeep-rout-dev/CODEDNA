@@ -116,6 +116,7 @@ export async function runTests(
   };
   let next = 0;
   let done = 0;
+  const cantStart = new Set<number>();
 
   /** A new sealed Python, or nothing when the run was stopped meanwhile. */
   const open = async () => {
@@ -133,7 +134,14 @@ export async function runTests(
     while (next < programs.length && !stopping.signal.aborted) {
       const at = next++;
       const { submission, main } = programs[at];
-      const seal = await open();
+      let seal: Seal | null;
+      try {
+        seal = await open();
+      } catch (error) {
+        if (done === 0) throw error; // Python can't start here at all
+        cantStart.add(at); // others have run, so this is likely a passing problem: keep their results
+        continue;
+      }
       if (!seal) return;
       try {
         const request = JSON.stringify({
@@ -168,7 +176,8 @@ export async function runTests(
   }
 
   programs.forEach(({ submission }, i) => {
-    if (!runs[i]) notRun[submission.name] = "Stopped before it finished";
+    if (cantStart.has(i)) notRun[submission.name] = "Python could not be started for this program. Run the tests again to try it.";
+    else if (!runs[i]) notRun[submission.name] = "Stopped before it finished";
   });
   const finished = runs.filter((run) => run !== null);
   const judged = await askEngine("judge_tests", { settings, runs: finished }, startPool);

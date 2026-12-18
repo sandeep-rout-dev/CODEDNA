@@ -8,9 +8,26 @@ const SHOWN = 2000;
 /** Control and format characters (but not new lines and tabs) can hide or reorder text: show them as dots. */
 export const visible = (text: string) => text.replace(/(?![\n\t])[\p{Cc}\p{Cf}]/gu, "·");
 
+/**
+ * Text that may hold what a student's program printed, shown as plain words but kept in
+ * <code>: it is theirs, not the page's wording, and its invisible characters are marked.
+ */
+export function Said({ text }: { text: string }) {
+  return <code className="said">{visible(text)}</code>;
+}
+
+const SHARED = /^(.*?Test \d+: ")(.*)(", which \d+ of \d+ programs gave\..*)$/s;
+
+/** The engine's reason for a shared mistake, with the quoted answer kept apart. */
+export function SharedText({ text }: { text: string }) {
+  const parts = SHARED.exec(text);
+  if (!parts) return <Said text={text} />; // not the engine's usual wording, e.g. from an old file
+  return <>{parts[1]}<Said text={parts[2]} />{parts[3]}</>;
+}
+
 const symbol = (c: JudgedCase) => (c.passed ? "✓" : c.passed === false ? "✗" : c.status === "ok" ? "–" : "!");
 const spoken = (c: JudgedCase) =>
-  c.message || (c.passed ? "right" : c.passed === false ? "wrong" : "no answer to compare with");
+  c.message ? <Said text={c.message} /> : c.passed ? "right" : c.passed === false ? "wrong" : "no answer to compare with";
 
 /** Untrusted text from a student's program, always as text, cut until asked. */
 export function Output({ text }: { text: string }) {
@@ -19,7 +36,7 @@ export function Output({ text }: { text: string }) {
   const long = shown.length > SHOWN;
   return (
     <>
-      <pre className="output">{long && !all ? shown.slice(0, SHOWN) : shown}</pre>
+      <pre className="output"><code>{long && !all ? shown.slice(0, SHOWN) : shown}</code></pre>
       {long && !all && (
         <p className="quiet">
           Showing {SHOWN.toLocaleString("en")} of {shown.length.toLocaleString("en")} characters.{" "}
@@ -72,7 +89,7 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
                       {student.cases.map((c, i) => (
                         <td key={i} className={`cell ${c.passed ? "right" : c.passed === false ? "wrong" : "none"}`}>
                           <span aria-hidden="true">{symbol(c)}</span>
-                          <span className="hidden">{`${student.name}, test ${i + 1}: ${spoken(c)}`}</span>
+                          <span className="hidden">{student.name}, test {i + 1}: {spoken(c)}</span>
                         </td>
                       ))}
                       <td className="passed">{references.some((r) => r) ? `${student.passed} of ${tests.length}` : "–"}</td>
@@ -138,7 +155,7 @@ function Shared({ id, results, result }: { id: string; results: Results; result:
             return (
               <li key={`${s.a}\n${s.b}`}>
                 {at === undefined ? <strong>{s.a} and {s.b}</strong> : <a href={`#/class/${id}/pair/${at}`}>{s.a} and {s.b}</a>}
-                <p>{s.text}</p>
+                <p><SharedText text={s.text} /></p>
               </li>
             );
           })}

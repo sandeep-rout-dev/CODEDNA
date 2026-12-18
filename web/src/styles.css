@@ -223,3 +223,4 @@ pre.output { margin: 0; padding: 0.5rem 0.75rem; background: var(--page); border
   .test .field, .test .remove { grid-column: 2; }
   .test .remove { justify-self: start; }
 }
+.said { font: inherit; background: none; padding: 0; }
