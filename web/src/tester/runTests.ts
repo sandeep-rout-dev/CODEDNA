@@ -160,8 +160,8 @@ export async function runTests(
     stopAll();
     if (!signal.aborted)
       throw new TesterError(
-        "Python could not be started in the sealed area. Check your connection and that your " +
-          "browser is up to date, then try again.", { cause: error },
+        "Python could not be started in the sealed area. Check your connection, that your browser is " +
+          "up to date, and that no extension blocks parts of this site, then try again.", { cause: error },
       );
   } finally {
     signal.removeEventListener("abort", stopAll);

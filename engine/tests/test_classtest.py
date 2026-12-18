@@ -110,6 +110,11 @@ def test_the_teachers_answer_wins_over_the_majority():
     assert out["references"] == [{"text": "7", "from": "teacher"}]
 
 
+def test_an_expected_answer_of_only_spaces_is_no_answer():
+    assert judge({n: ["6"] for n in "abcde"}, [" \n"])["references"][0]["from"] == "majority"
+    assert check([("1", " ")], numbersOnly=True) == check([("f(1)", " ")], kind="function") == []
+
+
 def test_printing_nothing_or_instead_of_returning_is_never_the_majority():
     assert judge({n: ["\n"] for n in "abcde"}, [None])["references"] == [None]
     given = case("None", detail="printed instead of returned: 5")

@@ -149,3 +149,15 @@ test("the sealed page is a site of its own, even when opened directly", async ({
   const site = await page.request.get("/");
   expect(site.headers()["content-security-policy"]).toContain("connect-src 'self'");
 });
+
+test("a sealed area blocked by the browser says so soon, instead of waiting", async ({ page }) => {
+  await page.goto("/parity.html");
+  await page.route("**/runner.html", (route) => route.abort("blockedbyclient"));
+  const started = Date.now();
+  const message = await page.evaluate(() => window.testClass(
+    [{ name: "a", files: [{ path: "main.py", text: "print(1)" }], submittedAt: null }],
+    { kind: "program", tests: [{ input: "", expected: null }], tolerance: null, numbersOnly: false, seconds: 5, main: {} },
+  ).then(() => "ran", (error: Error) => error.message));
+  expect(message).toMatch(/extension/);
+  expect(Date.now() - started).toBeLessThan(30_000); // tried twice
+});

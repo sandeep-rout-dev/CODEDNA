@@ -30,7 +30,7 @@ def check_tests(settings):
     """Problems the teacher should fix first, at most one per test."""
     problems = []
     for i, test in enumerate(settings["tests"]):
-        message, expected = None, test["expected"]
+        message, expected = None, _expected(test)
         if settings["kind"] == "function":
             if not _is_call(test["input"]):
                 message = "Write a call with plain values, such as average([10, 20, 30])"
@@ -42,6 +42,11 @@ def check_tests(settings):
         if message:
             problems.append({"test": i, "message": message})
     return problems
+
+
+def _expected(test):
+    """The teacher's answer. Only spaces can't be seen, so they count as no answer."""
+    return test["expected"] if (test["expected"] or "").strip() else None
 
 
 def _is_call(text):
@@ -127,7 +132,7 @@ def _form(case, settings):
 
 
 def _reference(i, settings, runs, forms):
-    expected = settings["tests"][i]["expected"]
+    expected = _expected(settings["tests"][i])
     if expected is not None:
         if settings["kind"] == "function":
             expected = _value(expected) or expected

@@ -181,3 +181,45 @@ button.small { padding: 0.05rem 0.5rem; font-size: 0.85rem; }
 }
 caption { text-align: left; color: var(--soft); font-size: 0.92rem; padding: 0 0.75rem 0.5rem 0; }
 tbody th { color: inherit; font-size: 1rem; font-weight: 400; }
+
+/* Tests tab */
+fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.choice { border: 0; padding: 0; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+fieldset.choice legend { font-weight: 600; padding: 0; margin-bottom: 0.3rem; float: left; width: 100%; }
+.tests { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 0.75rem; }
+.test { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.5rem 0.75rem; align-items: end; }
+.test .number { align-self: center; color: var(--soft); font-weight: 600; text-align: right; }
+.test .field { margin: 0; min-width: 0; }
+.test .field span { font-size: 0.88rem; color: var(--soft); }
+.test textarea, .test input, .make textarea { display: block; width: 100%; font: 0.9rem/1.4 var(--code); margin-top: 0.25rem; resize: vertical; }
+.test .warn { grid-column: 2 / -1; margin: 0; }
+textarea[aria-invalid="true"] { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+.make { margin: 0.5rem 0; flex-basis: 100%; max-width: 46rem; }
+.make .field { margin-top: 0; }
+.make .actions { margin: 0.5rem 0 0; }
+input.short { width: 5.5rem; }
+.comparing { display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; align-items: center; margin: 1rem 0; }
+.check { display: inline-flex; gap: 0.4rem; align-items: center; }
+.picks { display: grid; gap: 0.5rem; justify-items: start; margin: 1rem 0; }
+.picks p { margin: 0; }
+.running { display: grid; gap: 0.5rem; justify-items: start; margin: 1.25rem 0; max-width: 30rem; }
+.running p { margin: 0; }
+.results .cell { text-align: center; width: 2.5rem; }
+.results .right { color: var(--ink); }
+.results .wrong { color: var(--bad); font-weight: 700; }
+.results .none { color: var(--soft); }
+.results .passed { white-space: nowrap; }
+button.link { border: 0; background: none; padding: 0; color: var(--link); text-decoration: underline; font-weight: 600; }
+.did { display: grid; gap: 1rem; }
+.did h3 { font-size: 1rem; margin: 0 0 0.25rem; }
+.did h4 { font-size: 0.85rem; color: var(--soft); margin: 0.5rem 0 0.2rem; }
+pre.output { margin: 0; padding: 0.5rem 0.75rem; background: var(--page); border: 1px solid var(--line); border-radius: 6px;
+             font: 0.85rem/1.45 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; }
+.not-run .name, .shared a, .shared strong { font-weight: 600; }
+.shared { padding-left: 1.2rem; }
+.shared p { margin: 0.25rem 0 0.75rem; max-width: 76ch; }
+@media (max-width: 40rem) {
+  .test { grid-template-columns: 1.4rem minmax(0, 1fr); }
+  .test .field, .test .remove { grid-column: 2; }
+  .test .remove { justify-self: start; }
+}

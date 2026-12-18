@@ -13,6 +13,9 @@ export type SealMessage = { start: number } | ({ case: number } & RawCase) | { f
 export const MAX_OUTPUT = 64_000;
 const MAX_MESSAGES = 1000;
 const MAX_STARTING = 60_000; // milliseconds
+// A frame that doesn't speak was blocked, often by an extension. The page is small, so this is soon.
+const AFTER_LOAD = 5_000;
+const MAX_SILENT = 10_000;
 const FROM_DRIVER = new Set<unknown>([
   "ok", "error", "more_input", "output_limit", "memory", "missing_module", "missing_function",
 ] satisfies CaseStatus[]);
@@ -77,8 +80,16 @@ export class Seal {
     const files = await pythonFiles();
     const seal = new Seal();
     const tooLong = setTimeout(() => seal.fail("Python did not start"), MAX_STARTING);
+    let spoke = false;
+    const blocked = () => !spoke && seal.fail("The sealed area was blocked");
+    let silent = setTimeout(blocked, MAX_SILENT) as unknown as number;
+    seal.frame.addEventListener("load", () => { // Chromium says when a blocked frame has loaded; Firefox doesn't
+      clearTimeout(silent);
+      silent = setTimeout(blocked, AFTER_LOAD) as unknown as number;
+    }, { once: true });
     try {
       await seal.wait((message, done) => {
+        spoke = true;
         if (isObject(message) && message.frame === "loaded") seal.send({ code: worker, files });
         else if (isObject(message) && message.ready === true) done();
         else seal.fail(`Python did not start: ${isObject(message) ? message.died : ""}`);
@@ -89,6 +100,7 @@ export class Seal {
       throw error;
     } finally {
       clearTimeout(tooLong);
+      clearTimeout(silent);
     }
   }
 

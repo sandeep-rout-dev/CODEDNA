@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClassResult } from "../engine/types";
 import type { SavedTests } from "../tester/types";
 import { applyChange, changeReview, getClass, getReviews, getTests, isUnsaved, onReview, onTests, OtherTabError, putClass, putTests,
@@ -65,11 +65,24 @@ export function useClass(id: string) {
     if (classId === id && from !== TAB) setTests(changed);
   }), [id]);
 
-  const saveTests = useCallback((next: SavedTests) => {
+  /** Typing saves on every key: one write at a time, and only the newest waits. */
+  const writes = useRef<{ busy: boolean; next: SavedTests | null }>({ busy: false, next: null });
+  const saveTests = useCallback(async (next: SavedTests) => {
     setTests(next);
-    if (id !== SAMPLE) return guard(putTests(id, next));
-    sampleTests = next;
-    return Promise.resolve();
+    if (id === SAMPLE) return void (sampleTests = next);
+    const queue = writes.current;
+    queue.next = next;
+    if (queue.busy) return;
+    queue.busy = true;
+    try {
+      while (queue.next) {
+        const newest = queue.next;
+        queue.next = null;
+        await guard(putTests(id, newest));
+      }
+    } finally {
+      queue.busy = false;
+    }
   }, [id, guard]);
 
   const saveReview = useCallback((key: string, change: ReviewChange) => {

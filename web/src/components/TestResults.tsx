@@ -1,0 +1,148 @@
+/** What a test run found: who passed what, who wasn't run, and pairs that share a rare wrong answer. */
+import { Fragment, useId, useState } from "react";
+import type { ClassResult } from "../engine/types";
+import type { JudgedCase, TestResults as Results } from "../tester/types";
+import { moment } from "./words";
+
+const SHOWN = 2000;
+/** Control and format characters (but not new lines and tabs) can hide or reorder text: show them as dots. */
+export const visible = (text: string) => text.replace(/(?![\n\t])[\p{Cc}\p{Cf}]/gu, "·");
+
+const symbol = (c: JudgedCase) => (c.passed ? "✓" : c.passed === false ? "✗" : c.status === "ok" ? "–" : "!");
+const spoken = (c: JudgedCase) =>
+  c.message || (c.passed ? "right" : c.passed === false ? "wrong" : "no answer to compare with");
+
+/** Untrusted text from a student's program, always as text, cut until asked. */
+export function Output({ text }: { text: string }) {
+  const [all, setAll] = useState(false);
+  const shown = visible(text);
+  const long = shown.length > SHOWN;
+  return (
+    <>
+      <pre className="output">{long && !all ? shown.slice(0, SHOWN) : shown}</pre>
+      {long && !all && (
+        <p className="quiet">
+          Showing {SHOWN.toLocaleString("en")} of {shown.length.toLocaleString("en")} characters.{" "}
+          <button type="button" onClick={() => setAll(true)}>Show all</button>
+        </p>
+      )}
+    </>
+  );
+}
+
+export function TestResults({ id, results, result }: { id: string; results: Results; result: ClassResult }) {
+  const { students, notRun, references, settings } = results;
+  const [open, setOpen] = useState<string | null>(null);
+  const base = useId();
+  const tests = settings.tests;
+  const stopped = students.filter((s) => s.cases.some((c) => c.status === "timeout")).length;
+  const notRunList = Object.entries(notRun);
+
+  return (
+    <>
+      <p className="lead">
+        {`${students.length} run · ${notRunList.length} not run`}{stopped > 0 && ` · ${stopped} stopped`}
+      </p>
+      {!results.complete && (
+        <p className="notice">This run was stopped, so some students are missing. Run the tests again to test everyone.</p>
+      )}
+      {students.length > 0 && (
+        <div className="scroll">
+          <table className="results">
+            <caption>Results of the tests, run {moment(results.ranAt)}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                {tests.map((_, i) => <th scope="col" key={i} className="cell">{i + 1}</th>)}
+                <th scope="col">Passed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {students.map((student) => {
+                const shown = open === student.name;
+                return (
+                  <Fragment key={student.name}>
+                    <tr>
+                      <th scope="row">
+                        <button type="button" className="link" aria-expanded={shown}
+                                aria-controls={shown ? `${base}-${student.name}` : undefined}
+                                onClick={() => setOpen(shown ? null : student.name)}>{student.name}</button>
+                      </th>
+                      {student.cases.map((c, i) => (
+                        <td key={i} className={`cell ${c.passed ? "right" : c.passed === false ? "wrong" : "none"}`}>
+                          <span aria-hidden="true">{symbol(c)}</span>
+                          <span className="hidden">{`${student.name}, test ${i + 1}: ${spoken(c)}`}</span>
+                        </td>
+                      ))}
+                      <td className="passed">{references.some((r) => r) ? `${student.passed} of ${tests.length}` : "–"}</td>
+                    </tr>
+                    {shown && (
+                      <tr>
+                        <td colSpan={tests.length + 2}>
+                          <div role="group" aria-label={`What ${student.name}'s program did`} id={`${base}-${student.name}`}
+                               className="did">
+                            {student.cases.map((c, i) => (
+                              <div key={i} className="case">
+                                <h3>Test {i + 1}: {spoken(c)}</h3>
+                                <h4>{settings.kind === "program" ? "Input" : "Call"}</h4>
+                                <Output text={tests[i]?.input ?? ""} />
+                                <h4>{references[i] ? `Expected, ${references[i].from === "teacher" ? "from you" : "the answer most programs gave"}` : "Expected"}</h4>
+                                {references[i] ? <Output text={references[i].text} />
+                                  : <p className="quiet">No expected answer, and no answer most programs gave.</p>}
+                                <h4>Answer</h4>
+                                {c.output ? <Output text={c.output} /> : <p className="quiet">Nothing</p>}
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {references.some((r) => r?.from === "majority") && (
+        <p className="quiet">Where you left the expected answer empty, the answer most programs gave is used.</p>
+      )}
+      {notRunList.length > 0 && (
+        <>
+          <h2>Not run</h2>
+          <ul className="not-run">
+            {notRunList.map(([name, why]) => <li key={name}><span className="name">{name}</span>: <span>{why}</span></li>)}
+          </ul>
+        </>
+      )}
+      <Shared id={id} results={results} result={result} />
+    </>
+  );
+}
+
+function Shared({ id, results, result }: { id: string; results: Results; result: ClassResult }) {
+  const heading = useId();
+  const pairs = new Map(result.pairs.map((p, i) => [`${p.a}\n${p.b}`, i]));
+  const index = (a: string, b: string) => pairs.get(`${a}\n${b}`) ?? pairs.get(`${b}\n${a}`);
+  return (
+    <section aria-labelledby={heading}>
+      <h2 id={heading}>Pairs that share a rare wrong answer</h2>
+      {results.students.length < 8 && (
+        <p className="quiet">With fewer than 8 programs run, an answer that two of them gave can't count as rare.</p>
+      )}
+      {results.shared.length ? (
+        <ul className="shared">
+          {results.shared.map((s) => {
+            const at = index(s.a, s.b);
+            return (
+              <li key={`${s.a}\n${s.b}`}>
+                {at === undefined ? <strong>{s.a} and {s.b}</strong> : <a href={`#/class/${id}/pair/${at}`}>{s.a} and {s.b}</a>}
+                <p>{s.text}</p>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p>No pair shares a rare wrong answer.</p>}
+    </section>
+  );
+}
