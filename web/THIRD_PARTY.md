@@ -32,6 +32,7 @@ The website ships these libraries unmodified.
 | @codemirror/lang-javascript | 6.2.5 | MIT | https://github.com/codemirror/lang-javascript |
 | @codemirror/autocomplete | 6.20.4 | MIT | https://github.com/codemirror/autocomplete |
 | @codemirror/lint | 6.9.8 | MIT | https://github.com/codemirror/lint |
+| @codemirror/commands | 6.11.2 | MIT | https://github.com/codemirror/commands |
 | @lezer/common | 1.5.7 | MIT | https://github.com/lezer-parser/common |
 | @lezer/lr | 1.4.14 | MIT | https://github.com/lezer-parser/lr |
 | @lezer/highlight | 1.2.5 | MIT | https://github.com/lezer-parser/highlight |

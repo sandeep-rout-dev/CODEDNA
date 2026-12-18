@@ -1,0 +1,143 @@
+/**
+ * A code box on CodeMirror 6: plain text in and out, the five languages, and matched lines
+ * marked in a tint, with a button per match so that matches can be chosen by keyboard.
+ * CodeMirror shows the text as text; nothing typed or pasted is ever run as HTML.
+ */
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { cpp } from "@codemirror/lang-cpp";
+import { java } from "@codemirror/lang-java";
+import { javascript } from "@codemirror/lang-javascript";
+import { python } from "@codemirror/lang-python";
+import { HighlightStyle, indentUnit, syntaxHighlighting } from "@codemirror/language";
+import { Compartment, EditorState, type Extension, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
+import { Decoration, type DecorationSet, EditorView, keymap, lineNumbers } from "@codemirror/view";
+import { tags } from "@lezer/highlight";
+import { useEffect, useRef } from "react";
+import type { Language } from "./detect";
+import type { Lines } from "../engine/types";
+
+export type Mark = { id: number; lines: Lines[]; tint: number };
+
+const GRAMMARS: Record<Language, () => Extension> = {
+  python: () => python(), java: () => java(), c: () => cpp(), cpp: () => cpp(), javascript: () => javascript(),
+};
+
+const look = HighlightStyle.define([
+  { tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword, tags.moduleKeyword], color: "var(--hl-keyword)" },
+  { tag: [tags.string, tags.special(tags.string)], color: "var(--hl-string)" },
+  { tag: [tags.number, tags.bool, tags.null], color: "var(--hl-number)" },
+  { tag: [tags.comment, tags.lineComment, tags.blockComment], color: "var(--soft)", fontStyle: "italic" },
+  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "var(--hl-call)" },
+  { tag: [tags.typeName, tags.className], color: "var(--hl-type)" },
+]);
+
+const frame = EditorView.theme({
+  "&": { color: "var(--ink)", backgroundColor: "transparent", fontSize: "13px" },
+  ".cm-content": { fontFamily: "var(--code)", lineHeight: "22px", caretColor: "var(--brand)", padding: "8px 0" },
+  ".cm-gutters": { backgroundColor: "transparent", color: "var(--soft)", border: "none" },
+  "&.cm-focused": { outline: "none" },
+  "&.cm-focused .cm-cursor": { borderLeftColor: "var(--brand)" },
+  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": { backgroundColor: "var(--select)" },
+  ".cm-line.active": { boxShadow: "inset 3px 0 var(--brand)" },
+});
+
+const setMarks = StateEffect.define<{ marks: Mark[]; active: number | null }>();
+const markField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(set, tr) {
+    for (const effect of tr.effects) if (effect.is(setMarks)) return decorate(tr.state, effect.value.marks, effect.value.active);
+    return set.map(tr.changes);
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+function decorate(state: EditorState, marks: Mark[], active: number | null): DecorationSet {
+  const classes = new Map<number, string>();
+  for (const mark of marks)
+    for (const [first, last] of mark.lines)
+      for (let n = Math.max(1, first); n <= Math.min(last, state.doc.lines); n++)
+        if (!classes.has(n)) classes.set(n, `r${mark.tint % 6}${mark.id === active ? " active" : ""}`);
+  const builder = new RangeSetBuilder<Decoration>();
+  for (const n of [...classes.keys()].sort((x, y) => x - y))
+    builder.add(state.doc.line(n).from, state.doc.line(n).from, Decoration.line({ class: classes.get(n)! }));
+  return builder.finish();
+}
+
+export function CodeEditor({ label, language, value, onChange, readOnly = false, marks = [], active = null, onPick, minLines = 12 }: {
+  label: string; language: Language; value: string; onChange?(text: string): void; readOnly?: boolean;
+  marks?: Mark[]; active?: number | null; onPick?(id: number): void; minLines?: number;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const grammar = useRef(new Compartment());
+  const editable = useRef(new Compartment());
+  const latest = useRef({ onChange, onPick, marks });
+  latest.current = { onChange, onPick, marks };
+
+  useEffect(() => {
+    const editor = new EditorView({
+      parent: host.current!,
+      state: EditorState.create({
+        doc: value,
+        extensions: [
+          lineNumbers(), history(), indentUnit.of("    "), keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+          syntaxHighlighting(look), frame, markField, grammar.current.of(GRAMMARS[language]()),
+          editable.current.of(EditorState.readOnly.of(readOnly)),
+          EditorView.contentAttributes.of({ "aria-label": label, "aria-multiline": "true", spellcheck: "false" }),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) latest.current.onChange?.(update.state.doc.toString());
+          }),
+          EditorView.domEventHandlers({
+            mousedown(event, editorView) {
+              const at = editorView.posAtCoords({ x: event.clientX, y: event.clientY });
+              if (at === null) return false;
+              const line = editorView.state.doc.lineAt(at).number;
+              const hit = latest.current.marks.find((m) => m.lines.some(([a, b]) => line >= a && line <= b));
+              if (hit) latest.current.onPick?.(hit.id);
+              return false;
+            },
+          }),
+        ],
+      }),
+    });
+    view.current = editor;
+    return () => editor.destroy();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const editor = view.current!;
+    if (editor.state.doc.toString() !== value)
+      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: value } });
+  }, [value]);
+
+  useEffect(() => {
+    view.current!.dispatch({ effects: [grammar.current.reconfigure(GRAMMARS[language]()),
+                                       editable.current.reconfigure(EditorState.readOnly.of(readOnly))] });
+  }, [language, readOnly]);
+
+  useEffect(() => {
+    const editor = view.current!;
+    const effects: StateEffect<unknown>[] = [setMarks.of({ marks, active })];
+    const chosen = marks.find((m) => m.id === active);
+    if (chosen && chosen.lines.length && chosen.lines[0][0] <= editor.state.doc.lines)
+      effects.push(EditorView.scrollIntoView(editor.state.doc.line(chosen.lines[0][0]).from, { y: "center" }));
+    editor.dispatch({ effects });
+  }, [marks, active, value]);
+
+  return (
+    <div className="editor">
+      <div ref={host} className="editor-box" style={{ minHeight: `${minLines * 22 + 16}px` }} />
+      {marks.length > 0 && onPick && (
+        <div className="matches" role="group" aria-label={`Matches in ${label}`}>
+          {marks.map((m) => (
+            <button key={m.id} type="button" className={`match r${m.tint % 6}${m.id === active ? " on" : ""}`}
+                    aria-pressed={m.id === active} onClick={() => onPick(m.id)}
+                    aria-label={`Match ${m.id}, ${m.lines.map(([a, b]) => (a === b ? `line ${a}` : `lines ${a} to ${b}`)).join(", ")}`}>
+              {m.id}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
