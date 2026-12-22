@@ -13,6 +13,6 @@ test("a zip becomes results that are still there after a reload", async ({ page 
   await page.reload();
   await expect(page.getByRole("tabpanel")).toBeVisible();
   expect(await page.getByRole("tabpanel").innerText()).toBe(before);
-  await page.goto("/");
+  await page.goto("/#/tools/batch");
   await expect(page.getByRole("link", { name: "Lab 4" })).toBeVisible();
 });

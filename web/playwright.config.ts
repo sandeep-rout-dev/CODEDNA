@@ -7,9 +7,9 @@ const site = `http://127.0.0.1:${port}`;
 export default defineConfig({
   outputDir: `test-results/${port}`,
   testDir: "e2e",
-  timeout: 240_000,
+  timeout: 90_000, // the heavy files ask for more
   expect: { timeout: 15_000 },
-  workers: 1, // each test starts several engine workers of its own
+  workers: Number(process.env.E2E_WORKERS ?? 1), // most tests start several engine workers of their own
   reporter: [["list"]],
   use: { baseURL: site, trace: "retain-on-failure" },
   projects: [

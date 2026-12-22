@@ -17,8 +17,20 @@ test("no page uses a word that states a verdict", async ({ page }) => {
     expect(text, where).not.toContain("more typical of edited versions");
   };
   await page.goto("/#/");
-  await page.getByRole("heading", { name: "How it works" }).waitFor();
-  await check("home");
+  await page.getByRole("heading", { name: "See it work" }).waitFor();
+  await check("landing");
+  for (const path of ["docs", "about", "privacy", "tools/similarity", "tools/cross-language", "tools/batch", "tools/graph", "tools/tester",
+                      "tools/explain", "tools/templates"]) {
+    await page.goto(`/#/${path}`);
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    await page.waitForTimeout(400);
+    await check(path);
+  }
+  await page.goto("/#/tools/similarity");
+  await page.getByRole("button", { name: "Use an example" }).click();
+  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("img", { name: /^Similarity/ }).waitFor({ timeout: 60_000 });
+  await check("a comparison");
   await page.goto("/#/benchmarks");
   await page.getByRole("table").first().waitFor();
   await check("benchmarks");

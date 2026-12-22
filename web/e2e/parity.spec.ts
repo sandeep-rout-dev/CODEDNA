@@ -22,6 +22,8 @@ function differences(a: unknown, b: unknown, at = "", found: string[] = []): str
   return found;
 }
 
+test.setTimeout(240_000);
+
 test("browser scores match the normal engine", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));

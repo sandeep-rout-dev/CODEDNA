@@ -47,7 +47,7 @@ test("hiding a name replaces it everywhere outside the code and file names", asy
   expect(paper().textContent).not.toContain("asha");
   expect(paper().textContent).toContain("Student A");
   expect(paper().textContent).toContain("bilal");
-  expect(paper().innerHTML).not.toContain("asha"); // labels for screen readers too
+  expect(paper().innerHTML.replaceAll("stroke-dasharray", "")).not.toContain("asha"); // labels for screen readers too
   expect(screen.getByText("Names inside the code or file names are not hidden.")).toBeVisible();
 });
 
@@ -83,4 +83,12 @@ test("the report gives a shared wrong answer with the date of the run, and no ot
   const text = paper().textContent!;
   expect(text).toMatch(/From your tests, run on 2 March 2026.*Both gave the same wrong answer on 1 of 2 tests/s);
   expect(text).not.toContain("chitra");
+});
+
+test("what the tests found can be left out of a report", async () => {
+  await putClass(exampleClass());
+  await putTests("c1", exampleTests());
+  await open();
+  await user.click(screen.getByRole("checkbox", { name: "Include what your tests found" }));
+  expect(paper().textContent).not.toMatch(/From your tests/);
 });

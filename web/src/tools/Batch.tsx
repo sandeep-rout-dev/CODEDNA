@@ -168,7 +168,7 @@ export function Batch() {
               <thead>
                 <tr>
                   <th scope="col">Name</th><th scope="col">Files</th><th scope="col">Languages</th>
-                  <th scope="col"><span className="hidden">Remove</span></th>
+                  <th scope="col"><span className="sr-text">Remove</span></th>
                 </tr>
               </thead>
               <tbody>

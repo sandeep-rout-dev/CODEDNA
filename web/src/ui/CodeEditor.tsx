@@ -101,7 +101,7 @@ export function CodeEditor({ label, language, value, onChange, readOnly = false,
           lineNumbers(), history(), indentUnit.of("    "), keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           syntaxHighlighting(look), frame, markField, grammar.current.of(GRAMMARS[language]()),
           editable.current.of(EditorState.readOnly.of(readOnly)),
-          EditorView.contentAttributes.of({ "aria-label": label, "aria-multiline": "true", spellcheck: "false" }),
+          EditorView.contentAttributes.of({ "aria-label": label, "aria-multiline": "true", tabindex: "0", spellcheck: "false" }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) latest.current.onChange?.(update.state.doc.toString());
           }),

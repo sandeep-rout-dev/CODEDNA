@@ -7,6 +7,8 @@ async function problems(page: Page) {
   return violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target).join(" | ")}`);
 }
 
+test.setTimeout(240_000);
+
 for (const colorScheme of ["light", "dark"] as const)
   test(`no accessibility problem on any page, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
@@ -15,7 +17,17 @@ for (const colorScheme of ["light", "dark"] as const)
       await ready();
       expect(await problems(page), hash).toEqual([]);
     };
-    await check("/", () => page.getByRole("heading", { name: "Saved classes" }).waitFor());
+    await check("/", () => page.getByRole("heading", { name: "See it work" }).waitFor());
+    for (const path of ["/docs", "/about", "/privacy", "/tools/batch", "/tools/templates"])
+      await check(path, () => page.getByRole("heading", { level: 1 }).waitFor());
+    await check("/tools/graph", () => page.getByRole("img", { name: /A graph of/ }).waitFor());
+    await check("/tools/tester", () => page.getByRole("table").waitFor());
+    await check("/tools/explain", () => page.getByRole("heading", { name: "Why these two?" }).waitFor());
+    await check("/tools/cross-language", () => page.getByRole("textbox", { name: "Program A" }).waitFor());
+    await page.getByRole("button", { name: "Use an example" }).click();
+    await page.getByRole("button", { name: "Compare" }).click();
+    await page.getByRole("img", { name: /^Similarity/ }).waitFor({ timeout: 60_000 });
+    expect(await problems(page), "a comparison").toEqual([]);
     await check("/benchmarks", () => page.getByRole("table").first().waitFor());
     await check("/class/sample", () => page.getByRole("tabpanel").waitFor());
     for (const tab of [/All pairs/, "Groups", /Skipped/, "Tests"]) {
@@ -52,6 +64,9 @@ async function tabTo(page: Page, name: RegExp) {
 test("the journey works by keyboard alone", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("heading", { level: 1 }).waitFor();
+  await tabTo(page, /^Check a class$/);
+  await page.keyboard.press("Enter");
+  await page.getByRole("heading", { name: "Batch Check" }).waitFor();
   await tabTo(page, /^Try a sample class$/);
   await page.keyboard.press("Enter");
   await page.getByRole("tabpanel").waitFor();
@@ -89,4 +104,12 @@ test("tests can be written, run and read by keyboard alone", async ({ page }) =>
   await tabTo(page, /^priya$/);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("group", { name: "What priya's program did" })).toContainText("Test 5");
+});
+
+test("text kept for screen readers is really there, not removed", async ({ page }) => {
+  await page.goto("/#/tools/tester");
+  await page.getByRole("table").waitFor();
+  const hidden = await page.locator(".sr-text").evaluateAll((all) => all.map((e) => getComputedStyle(e).display));
+  expect(hidden.length).toBeGreaterThan(20);
+  expect(hidden).not.toContain("none");
 });

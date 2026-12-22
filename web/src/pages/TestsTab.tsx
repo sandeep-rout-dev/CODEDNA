@@ -79,7 +79,7 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
     <div className="workspace">
       <div className="panel side tests-panel">
       <fieldset className="plain" disabled={running}>
-        <legend className="hidden">Tests</legend>
+        <legend className="sr-text">Tests</legend>
         <TestEditor settings={settings} onChange={change} problems={problems} />
         {unclear.length > 0 && (
           <div className="picks">

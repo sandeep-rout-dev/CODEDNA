@@ -40,12 +40,11 @@ test("the engine version matches the engine", () => {
   expect(python).toContain(`__version__ = "${ENGINE_VERSION}"`);
 });
 
-// --- Home ---
+// --- Batch Check ---
 
-test("home promises privacy and lists saved classes", async () => {
+test("Batch Check lists saved classes, and who can open them", async () => {
   await putClass(exampleClass());
-  await open("#/");
-  expect(screen.getByText(/Your students' code never leaves this computer\./)).toBeVisible();
+  await open("#/tools/batch");
   expect(screen.getByRole("link", { name: /Try a sample class/ })).toHaveAttribute("href", "#/class/sample");
   expect(await screen.findByRole("link", { name: "Lab 4: sorting" })).toHaveAttribute("href", "#/class/c1");
   expect(screen.getByText("Anyone who uses this browser can open saved classes.")).toBeVisible();

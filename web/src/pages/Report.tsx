@@ -6,6 +6,8 @@ import { type ClassResult, pairKey } from "../engine/types";
 import type { SavedClass } from "../store/db";
 import { type Reviews, useClass } from "../store/useClass";
 import type { SavedTests } from "../tester/types";
+import { Legend } from "../ui/Legend";
+import { ScoreRings } from "../ui/ScoreRings";
 import { useDetail } from "./Pair";
 import { NoClass } from "./Results";
 
@@ -25,6 +27,8 @@ function Paper({ saved, result, index, reviews, tests }: {
   const [hideA, setHideA] = useState(false);
   const [hideB, setHideB] = useState(false);
   const [withNotes, setWithNotes] = useState(false);
+  const [withTests, setWithTests] = useState(true);
+  const tested = fromTests(tests, pair.a, pair.b);
   const a = hideA ? "Student A" : pair.a;
   const b = hideB ? "Student B" : pair.b;
   const [one, two] = [pair.a, pair.b].map((name) => saved.submissions.find((s) => s.name === name)!);
@@ -40,6 +44,7 @@ function Paper({ saved, result, index, reviews, tests }: {
         <label><input type="checkbox" checked={hideA} onChange={(e) => setHideA(e.target.checked)} /> Hide {pair.a}'s name</label>
         <label><input type="checkbox" checked={hideB} onChange={(e) => setHideB(e.target.checked)} /> Hide {pair.b}'s name</label>
         <label><input type="checkbox" checked={withNotes} onChange={(e) => setWithNotes(e.target.checked)} /> Include my notes</label>
+        {tested && <label><input type="checkbox" checked={withTests} onChange={(e) => setWithTests(e.target.checked)} /> Include what your tests found</label>}
         {(hideA || hideB) && <p className="notice">Names inside the code or file names are not hidden.</p>}
         <button type="button" className="main" disabled={!detail} onClick={() => window.print()}>Print or save as PDF</button>
         {failed && (
@@ -55,7 +60,16 @@ function Paper({ saved, result, index, reviews, tests }: {
         {one.submittedAt && two.submittedAt && (
           <p>Submitted: {a} on {moment(one.submittedAt)}; {b} on {moment(two.submittedAt)}.</p>
         )}
-        {detail ? <Reasons detail={detail} a={a} b={b} tested={fromTests(tests, pair.a, pair.b)} /> : !failed && <p role="status">Working out what matches…</p>}
+        <div className="score-row">
+          <ScoreRings key={detail ? "parts" : "score"} score={pair.score} structure={detail?.signals?.structure ?? null}
+                      tokens={detail?.signals?.tokens ?? null} behaviour={null} />
+          {detail?.signals && (
+            <Legend items={[
+              { signal: "structure", label: "Structure", value: detail.signals.structure?.toFixed(2) ?? "too small" },
+              { signal: "tokens", label: "Token order", value: detail.signals.tokens.toFixed(2) }]} />
+          )}
+        </div>
+        {detail ? <Reasons detail={detail} a={a} b={b} tested={withTests ? tested : null} /> : !failed && <p role="status">Working out what matches…</p>}
         <p className="notice">A score describes similarity in structure. It does not show how the similarity came about, or who wrote the code first. Short solutions to the same task often look alike.</p>
         {withNotes && (
           <section>

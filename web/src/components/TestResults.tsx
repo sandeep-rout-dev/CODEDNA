@@ -90,7 +90,7 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
                       {student.cases.map((c, i) => (
                         <td key={i} className={`cell ${c.passed ? "right" : c.passed === false ? "wrong" : "none"}`}>
                           <span aria-hidden="true">{symbol(c)}</span>
-                          <span className="hidden">{student.name}, test {i + 1}: {spoken(c)}</span>
+                          <span className="sr-text">{student.name}, test {i + 1}: {spoken(c)}</span>
                         </td>
                       ))}
                       <td className="passed">{references.some((r) => r) ? `${student.passed} of ${tests.length}` : "–"}</td>

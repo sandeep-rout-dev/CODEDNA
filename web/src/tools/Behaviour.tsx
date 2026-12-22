@@ -86,7 +86,7 @@ export function BehaviourControls({ of: b, ready }: { of: Behaving; ready: boole
       <h2>Behaviour</h2>
       <p className="quiet">Run both programs on the same inputs, in a sealed part of this browser, and compare what they print.</p>
       <fieldset className="plain" disabled={b.busy}>
-        <legend className="hidden">Inputs</legend>
+        <legend className="sr-text">Inputs</legend>
         <div className="choices">
           <label><input type="radio" name={id} checked={!b.typedInputs} onChange={() => b.setTyped(false)} /> Make 10 inputs</label>
           <label><input type="radio" name={id} checked={b.typedInputs} onChange={() => b.setTyped(true)} /> Type them myself</label>

@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { Broken } from "./components/Broken";
-import { Home } from "./pages/Home";
-import { Results } from "./pages/Results";
+import { Landing } from "./pages/Landing";
 import { useRoute } from "./route";
 import { unsavedWork } from "./store/db";
 import { useTheme } from "./ui/theme";
@@ -14,12 +13,19 @@ const GraphTool = lazy(() => import("./tools/ClassTools").then((m) => ({ default
 const TesterTool = lazy(() => import("./tools/ClassTools").then((m) => ({ default: m.TesterTool })));
 const ExplainTool = lazy(() => import("./tools/Explain").then((m) => ({ default: m.ExplainTool })));
 const Templates = lazy(() => import("./tools/Templates").then((m) => ({ default: m.Templates })));
+const Docs = lazy(() => import("./pages/Plain").then((m) => ({ default: m.Docs })));
+const About = lazy(() => import("./pages/Plain").then((m) => ({ default: m.About })));
+const Privacy = lazy(() => import("./pages/Plain").then((m) => ({ default: m.Privacy })));
+const Results = lazy(() => import("./pages/Results").then((m) => ({ default: m.Results })));
 const Pair = lazy(() => import("./pages/Pair").then((m) => ({ default: m.Pair })));
 const Report = lazy(() => import("./pages/Report").then((m) => ({ default: m.Report })));
 const Benchmarks = lazy(() => import("./pages/Benchmarks").then((m) => ({ default: m.Benchmarks })));
 
 function page(route: string) {
-  if (route === "/") return <Home />;
+  if (route === "/") return <Landing />;
+  if (route === "/docs") return <Docs />;
+  if (route === "/about") return <About />;
+  if (route === "/privacy") return <Privacy />;
   if (route === "/benchmarks") return <Benchmarks />;
   if (route === "/new") return <Batch />;
   const [, kind, id, ...rest] = route.split("/");
@@ -82,10 +88,10 @@ export function App() {
         <a className="brand" href="#/"><img src="/icon.svg" alt="" width="28" height="28" /> CodeDNA</a>
         <nav aria-label="Main">
           <a href={`#${TOOLS[0].path}`} aria-current={tool ? "true" : undefined}>Tools</a>
-          <a href="#/benchmarks">Benchmarks</a>
-          <a href="#/docs">Docs</a>
-          <a href="#/about">About</a>
-          <a href="#/privacy">Privacy</a>
+          {["Benchmarks", "Docs", "About", "Privacy"].map((name) => {
+            const path = `/${name.toLowerCase()}`;
+            return <a key={name} href={`#${path}`} aria-current={route === path ? "page" : undefined}>{name}</a>;
+          })}
         </nav>
         <button type="button" className="theme" onClick={toggle}
                 aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
@@ -95,8 +101,8 @@ export function App() {
       {tool && (
         <nav className="tools" aria-label="Tools">
           {TOOLS.map((t) => (
-            <a key={t.id} href={`#${t.path}`} aria-current={t.id === tool.id ? "page" : undefined}>
-              {t.icon}<span className="short" aria-hidden="true">{t.short}</span><span className="hidden">{t.label}</span>
+            <a key={t.id} href={`#${t.path}`} aria-label={t.label} aria-current={t.id === tool.id ? "page" : undefined}>
+              {t.icon}<span>{t.short}</span>
             </a>
           ))}
         </nav>

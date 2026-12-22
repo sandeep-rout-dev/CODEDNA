@@ -15,6 +15,8 @@ declare global {
 
 const data = process.env.CODEDNA_BENCH_DATA;
 
+test.setTimeout(240_000);
+
 test("a class of 200 real Java programs finishes in time", async ({ page, browserName }) => {
   test.skip(!data, "CODEDNA_BENCH_DATA is not set");
   const folder = join(data!, "progpedia", "00000034", "ACCEPTED");

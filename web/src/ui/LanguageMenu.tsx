@@ -7,7 +7,7 @@ export function LanguageMenu({ label, value, onChange, hint }: {
   const id = useId();
   return (
     <span className="inline-flex items-center gap-2 text-sm">
-      <label htmlFor={id} className="hidden">{label}</label>
+      <label htmlFor={id} className="sr-text">{label}</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value as Language)}
               aria-describedby={hint ? `${id}-hint` : undefined} className="lang">
         {LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}

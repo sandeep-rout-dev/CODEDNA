@@ -50,8 +50,32 @@ test("running tests sends nothing anywhere", async ({ page, baseURL }) => {
   expect(page.url()).not.toContain("MARKER");
 });
 
-test("the security policy blocks other addresses, from the page and from a worker", async ({ page, baseURL }) => {
+test("the two-program tools and the live demo send nothing anywhere", async ({ page, baseURL }) => {
+  const sent: string[] = [];
+  page.context().on("request", (r) => sent.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`));
   await page.goto("/");
+  await page.getByRole("button", { name: "Try the live demo" }).click();
+  await page.getByRole("textbox", { name: "Program B" }).click();
+  await page.keyboard.insertText("# MARKERDEMO\n");
+  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByText(/High|Moderate|Low|similarity \(/).first().waitFor({ timeout: 60_000 });
+  await page.goto("/#/tools/similarity");
+  for (const [side, value] of [["A", "1"], ["B", "1"]]) {
+    await page.getByRole("textbox", { name: `Program ${side}` }).click();
+    await page.keyboard.insertText(`# MARKERCODE\nprint(input())\n#${value}\n`);
+  }
+  await page.getByLabel("Language of program A").selectOption("Python");
+  await page.getByLabel("Language of program B").selectOption("Python");
+  await page.getByRole("radio", { name: "Type them myself" }).check();
+  await page.getByLabel(/^Inputs, with/).fill("MARKERINPUT");
+  await page.getByRole("button", { name: "Run both" }).click();
+  await expect(page.getByText("The same on 1 of 1 inputs")).toBeVisible({ timeout: 60_000 });
+  expect(sent.filter((s) => s.includes("MARKER"))).toEqual([]);
+  expect(sent.filter((s) => !s.startsWith(`GET ${baseURL}/`) && !/^GET (blob|data):/.test(s))).toEqual([]);
+});
+
+test("the security policy blocks other addresses, from the page and from a worker", async ({ page, baseURL }) => {
+  await page.goto("/#/tools/batch");
   // The same server under another name counts as another address, and nothing leaves the computer.
   const other = `http://localhost:${new URL(baseURL!).port}/icon.svg`;
   const attempt = (url: string) => fetch(url, { mode: "no-cors" }).then(() => "sent", () => "blocked");

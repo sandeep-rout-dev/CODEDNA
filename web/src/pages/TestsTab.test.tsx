@@ -139,7 +139,7 @@ test("leaving the class page keeps the run going, and its results are saved when
   await screen.findByRole("button", { name: "Stop" });
   await act(async () => void (window.location.hash = "#/class/c1/pair/0"));
   await screen.findByRole("heading", { name: "Why these two?" });
-  await act(async () => void (window.location.hash = "#/"));
+  await act(async () => void (window.location.hash = "#/tools/batch"));
   await screen.findByText("Saved classes");
   expect(signal.aborted).toBe(false);
   await act(async () => finish(exampleTests().results!));
@@ -178,7 +178,7 @@ test("each result can be heard and opened", async () => {
   expect(within(table).getByText("asha, test 1: wrong")).toBeInTheDocument();
   expect(within(table).getByText("chitra, test 1: right")).toBeInTheDocument();
   expect(within(table).getByText("asha, test 2: no answer to compare with")).toBeInTheDocument();
-  expect(within(table).getByText((_, e) => e?.className === "hidden" && e.textContent === "bilal, test 2: ValueError: x (line 2)"))
+  expect(within(table).getByText((_, e) => e?.className === "sr-text" && e.textContent === "bilal, test 2: ValueError: x (line 2)"))
     .toBeInTheDocument();
   await user.click(within(table).getByRole("button", { name: "asha" }));
   const details = within(table).getByRole("group", { name: "What asha's program did" });
@@ -236,7 +236,7 @@ test("coming back from a pair returns to the tests, but a new visit starts at th
   await user.click(screen.getByRole("link", { name: "asha and bilal" }));
   await act(async () => void (window.location.hash = "#/class/c1"));
   expect(await screen.findByRole("tab", { name: "Tests" })).toHaveAttribute("aria-selected", "true");
-  await act(async () => void (window.location.hash = "#/"));
+  await act(async () => void (window.location.hash = "#/tools/batch"));
   await screen.findByText("Saved classes");
   await act(async () => void (window.location.hash = "#/class/c1"));
   expect(await screen.findByRole("tab", { name: /To review/ })).toHaveAttribute("aria-selected", "true");

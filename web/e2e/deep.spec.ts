@@ -8,6 +8,8 @@ declare global {
 }
 
 /** Deep nesting strains a browser's small stack. Every file is compared or refused by name. */
+test.setTimeout(240_000);
+
 test("deeply nested files never stop a class", async ({ page, browserName }) => {
   const nest = (open: string, middle: string, close: string, n: number) => open.repeat(n) + middle + close.repeat(n);
   const kinds: Record<string, [string, (n: number) => string]> = {

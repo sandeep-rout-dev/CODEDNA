@@ -16,6 +16,8 @@ const settings = (kind: TestSettings["kind"], tests: string[]): TestSettings => 
   kind, tests: tests.map((input) => ({ input, expected: null })), tolerance: 0.01, numbersOnly: false, seconds: 5, main: {},
 });
 
+test.setTimeout(240_000);
+
 test("programs do the same in the sealed area as in normal Python", async ({ page }) => {
   await page.goto("/parity.html");
   for (const { name, kind, tests, files, cases } of PROGRAMS) {

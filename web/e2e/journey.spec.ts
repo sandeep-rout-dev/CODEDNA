@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { classZip } from "./example";
 
+test.setTimeout(240_000);
+
 test("zip, results, pair, mark, reload, report, save to file, delete, restore", async ({ page }) => {
   await page.goto("/#/new");
   await page.getByLabel("Choose files").setInputFiles({ name: "Lab 4.zip", mimeType: "application/zip", buffer: classZip() });

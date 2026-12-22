@@ -33,6 +33,8 @@ const seen = (page: Page) => page.request.get("/seen").then((r) => r.json() as P
 const run = (page: Page, code: string, tests = [""], seconds = 10) =>
   page.evaluate(([c, t, s]) => window.sealed({ "main.py": c }, t, s), [code, tests, seconds] as const);
 
+test.setTimeout(240_000);
+
 test("the check itself can fail: a page without the policy does reach the server", async ({ browser, baseURL }) => {
   const page = await (await browser.newContext({ bypassCSP: true, baseURL })).newPage();
   await page.goto("/");
