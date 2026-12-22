@@ -296,9 +296,9 @@ select.lang { min-height: 36px; border-radius: 999px; padding: 0 0.75rem; }
 .linked li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.94rem; }
 .linked .match { min-height: 28px; min-width: 28px; display: inline-grid; place-items: center; font-size: 0.8rem; }
 .reasons-list li { padding: 0.65rem 0.8rem; background: var(--raised); border-radius: 10px; font-size: 0.94rem; }
-.behaviour { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1.1rem; }
-.behaviour h2 { margin: 0; }
-.behaviour h3 { font-size: 0.98rem; margin: 1rem 0 0.4rem; }
+.behaviour-panel { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 1.1rem; }
+.behaviour-panel h2 { margin: 0; }
+.behaviour-panel h3 { font-size: 0.98rem; margin: 1rem 0 0.4rem; }
 .choices { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 0.75rem 0; }
 .wide { display: block; font-size: 0.94rem; }
 .wide textarea { display: block; width: 100%; margin-top: 0.3rem; font: 0.9rem/1.5 var(--code); }

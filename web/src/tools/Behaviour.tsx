@@ -74,7 +74,7 @@ export function BehaviourPanel({ a, b, onResult }: { a: Side; b: Side; onResult(
   const { result } = behaviour;
   useEffect(() => onResult(result), [result]);
   return (
-    <div className="behaviour">
+    <div className="behaviour-panel">
       <BehaviourControls of={behaviour} ready={a.text.trim() !== "" && b.text.trim() !== ""} />
       {!behaviour.cant && <BehaviourFindings of={behaviour} />}
     </div>

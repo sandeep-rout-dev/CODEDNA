@@ -64,3 +64,12 @@ test("two Python programs are run on the same inputs, and the behaviour ring fil
   await expect(page.getByText("On 10 inputs, the numbers are the same and only the words differ.")).toBeVisible();
   expect(await broken()).toEqual([]);
 });
+
+test("the legend's dots are round", async ({ page }) => {
+  await page.goto("/#/tools/similarity");
+  await page.getByRole("button", { name: "Use an example" }).click();
+  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("img", { name: /^Similarity/ }).waitFor({ timeout: 60_000 });
+  const sizes = await page.locator(".legend .dot").evaluateAll((dots) => dots.map((d) => [d.clientWidth, d.clientHeight]));
+  expect(sizes).toEqual([[10, 10], [10, 10], [10, 10]]);
+});
