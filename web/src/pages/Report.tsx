@@ -6,7 +6,7 @@ import { type ClassResult, pairKey } from "../engine/types";
 import type { SavedClass } from "../store/db";
 import { type Reviews, useClass } from "../store/useClass";
 import type { SavedTests } from "../tester/types";
-import { Legend } from "../ui/Legend";
+import { Parts } from "../ui/Legend";
 import { ScoreRings } from "../ui/ScoreRings";
 import { useDetail } from "./Pair";
 import { NoClass } from "./Results";
@@ -62,11 +62,9 @@ function Paper({ saved, result, index, reviews, tests }: {
         )}
         <div className="score-row">
           <ScoreRings key={detail ? "parts" : "score"} score={pair.score} structure={detail?.signals?.structure ?? null}
-                      tokens={detail?.signals?.tokens ?? null} behaviour={null} />
+                      tokens={detail?.signals?.tokens ?? null} behaviour={null} still />
           {detail?.signals && (
-            <Legend items={[
-              { signal: "structure", label: "Structure", value: detail.signals.structure?.toFixed(2) ?? "too small" },
-              { signal: "tokens", label: "Token order", value: detail.signals.tokens.toFixed(2) }]} />
+            <Parts signals={detail.signals} />
           )}
         </div>
         {detail ? <Reasons detail={detail} a={a} b={b} tested={withTests ? tested : null} /> : !failed && <p role="status">Working out what matches…</p>}

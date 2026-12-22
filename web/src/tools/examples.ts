@@ -3,7 +3,7 @@ import type { Language } from "../ui/detect";
 
 export type Example = { language: Language; text: string };
 
-/** The same program, with every name and message changed. */
+/** The same program, with every name changed. */
 export const SAME: [Example, Example] = [
   { language: "python", text: `count = int(input())
 marks = []
@@ -34,7 +34,7 @@ for s in scores:
     if s >= 40:
         ok = ok + 1
 
-print("Top mark:", best)
+print("Highest:", best)
 print("Passed:", ok)
 ` },
 ];

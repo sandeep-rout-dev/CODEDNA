@@ -24,8 +24,8 @@ beforeEach(() => {
 });
 
 test("both programs run on made inputs, and a difference is shown", async () => {
-  compare.mockResolvedValue({ same: 1, total: 2, cases: [
-    { input: "1\n5\n", a: ok("5"), b: ok("5"), same: true }, { input: "2\n5 6\n", a: ok("6"), b: ok("7"), same: false }] });
+  compare.mockResolvedValue([
+    { input: "1\n5\n", a: ok("5"), b: ok("5"), outcome: "same" }, { input: "2\n5 6\n", a: ok("6"), b: ok("7"), outcome: "different" }]);
   const heard = vi.fn();
   render(<BehaviourPanel a={py("a")} b={py("b")} onResult={heard} />);
   await user.click(screen.getByRole("button", { name: "Run both" }));
@@ -35,11 +35,10 @@ test("both programs run on made inputs, and a difference is shown", async () => 
   expect(different).toHaveTextContent(/Input.*2 5 6.*A.*6.*B.*7/s);
   expect(heard).toHaveBeenLastCalledWith({ same: 1, total: 2 });
   expect(compare.mock.calls[0][2]).toEqual(["1\n5\n", "2\n5 6\n"]);
-  expect(compare.mock.calls[0][3]).toMatchObject({ numbersOnly: true });
 });
 
 test("inputs can be typed, separated by an empty line", async () => {
-  compare.mockResolvedValue({ same: 2, total: 2, cases: [] });
+  compare.mockResolvedValue([{ input: "1", a: ok("1"), b: ok("1"), outcome: "same" }, { input: "3", a: ok("1"), b: ok("1"), outcome: "same" }]);
   render(<BehaviourPanel a={py("a")} b={py("b")} onResult={() => {}} />);
   await user.click(screen.getByRole("radio", { name: "Type them myself" }));
   await user.type(screen.getByLabelText(/^Inputs, with an empty line between/), "1{Enter}2{Enter}{Enter}3");
@@ -56,12 +55,12 @@ test("only Python can run, and the panel says which program can't", () => {
 });
 
 test("when both stop with an error on every input, the inputs are doubted, not the programs", async () => {
-  compare.mockResolvedValue({ same: 1, total: 1, cases: [{ input: "x", a: crash, b: crash, same: true }] });
+  compare.mockResolvedValue([{ input: "x", a: crash, b: crash, outcome: "failed" }]);
   const heard = vi.fn();
   render(<BehaviourPanel a={py("a")} b={py("b")} onResult={heard} />);
   await user.click(screen.getByRole("button", { name: "Run both" }));
   expect(await screen.findByText(/Both programs stopped with an error on every input/)).toBeVisible();
-  expect(heard).not.toHaveBeenCalledWith({ same: 1, total: 1 });
+  expect(heard.mock.calls.every(([result]) => result === null)).toBe(true);
 });
 
 test("a problem with the description, or a failed run, is shown", async () => {
@@ -73,4 +72,20 @@ test("a problem with the description, or a failed run, is shown", async () => {
   compare.mockRejectedValue(new Error("Program B could not be run: x"));
   await user.click(screen.getByRole("button", { name: "Run both" }));
   expect(await screen.findByText("Program B could not be run: x")).toBeVisible();
+});
+
+test("answers that differ only in words are not the same until the person says so", async () => {
+  compare.mockResolvedValue([
+    { input: "1", a: ok("1"), b: ok("1"), outcome: "same" }, { input: "3", a: ok("3 is odd"), b: ok("3 is even"), outcome: "words" },
+    { input: "x", a: crash, b: crash, outcome: "failed" }]);
+  const heard = vi.fn();
+  render(<BehaviourPanel a={py("a")} b={py("b")} onResult={heard} />);
+  await user.click(screen.getByRole("button", { name: "Run both" }));
+  expect(await screen.findByText("The same on 1 of 3 inputs")).toBeVisible();
+  expect(screen.getByText("On 1 input, the numbers are the same and only the words differ.")).toBeVisible();
+  expect(screen.getByText("On 1 input, both programs stopped with an error, which is not counted as the same.")).toBeVisible();
+  expect(screen.getByRole("list", { name: "Inputs where they differ" })).toHaveTextContent("3 is odd");
+  await user.click(screen.getByLabelText("Count these as the same"));
+  expect(screen.getByText("The same on 2 of 3 inputs")).toBeVisible();
+  expect(heard).toHaveBeenLastCalledWith({ same: 2, total: 3 });
 });

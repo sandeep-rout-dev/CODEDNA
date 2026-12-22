@@ -16,7 +16,7 @@ const compare = vi.mocked(comparePair);
 const user = userEvent.setup();
 
 const found = (more: Partial<PairComparison> = {}): PairComparison => ({
-  score: 0.81, signals: { structure: 0.86, tokens: 0.79 }, problems: {}, warnings: {},
+  score: 0.81, signals: { structure: 0.86, tokens: 0.79, added: 0 }, problems: {}, warnings: {},
   detail: { ...detail(), regions: [{ a: [[1, 2]], b: [[2, 3]], size: 12 }, { a: [[4, 4]], b: [[5, 5]], size: 6 }] },
   ...more,
 });
@@ -104,7 +104,7 @@ test("a program that doesn't read as its language is pointed out under it", asyn
 });
 
 test("identical programs score 1.00", async () => {
-  compare.mockResolvedValue(found({ score: 1, signals: { structure: 1, tokens: 1 } }));
+  compare.mockResolvedValue(found({ score: 1, signals: { structure: 1, tokens: 1, added: 0 } }));
   await open("/tools/similarity");
   await type("A", "x = 1\n");
   await type("B", "x = 1\n");

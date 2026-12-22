@@ -1,7 +1,7 @@
 /** The first page: what CodeDNA does, seen working. Everything it shows of the engine is real. */
 import { lazy, Suspense, useRef, useState } from "react";
 import { CROSS } from "../tools/examples";
-import { Legend } from "../ui/Legend";
+import { Parts } from "../ui/Legend";
 import { Pipeline } from "../ui/Pipeline";
 import { ScoreRings } from "../ui/ScoreRings";
 import { Strand } from "../ui/Strand";
@@ -33,8 +33,10 @@ const QUESTIONS: [string, string][] = [
 export function Landing() {
   const [live, setLive] = useState(false);
   const section = useRef<HTMLElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const start = () => {
-    setLive(true);
+    setLive(true); // the button that was pressed may be gone, so the focus goes to the demo
+    title.current?.focus({ preventScroll: true });
     section.current?.scrollIntoView?.({ block: "start" });
   };
   return (
@@ -55,13 +57,12 @@ export function Landing() {
           <div className="score-row">
             <ScoreRings score={demo.score} structure={demo.signals.structure} tokens={demo.signals.tokens} behaviour={null} size={176} />
           </div>
-          <Legend items={[{ signal: "structure", label: "Structure", value: demo.signals.structure.toFixed(2) },
-                          { signal: "tokens", label: "Token order", value: demo.signals.tokens.toFixed(2) }]} />
+          <Parts signals={demo.signals} />
         </div>
       </section>
 
       <section aria-labelledby="demo" ref={section} className="demo">
-        <h2 id="demo">See it work</h2>
+        <h2 id="demo" ref={title} tabIndex={-1}>See it work</h2>
         {live ? (
           <Suspense fallback={<State kind="loading">Opening the demo…</State>}><LiveDemo /></Suspense>
         ) : (

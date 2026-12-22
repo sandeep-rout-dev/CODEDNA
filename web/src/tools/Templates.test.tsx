@@ -36,7 +36,7 @@ test("starter files are saved with a name, renamed and deleted", async () => {
   await user.clear(within(row).getByLabelText("Name of template 1"));
   await user.type(within(row).getByLabelText("Name of template 1"), "Lab 5");
   await waitFor(async () => expect((await listTemplates())[0].name).toBe("Lab 5"));
-  await user.click(within(row).getByRole("button", { name: "Delete Lab 5" }));
+  await user.click(await within(row).findByRole("button", { name: "Delete Lab 5" }));
   await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
   await waitFor(async () => expect(await listTemplates()).toEqual([]));
 });
@@ -68,4 +68,18 @@ test("Batch Check uses a saved template as starter code", async () => {
   await user.click(screen.getByRole("button", { name: "Compare 2 submissions" }));
   await waitFor(() => expect(vi.mocked(analyseClass)).toHaveBeenCalled());
   expect(vi.mocked(analyseClass).mock.calls[0][1]).toEqual(starter.files);
+});
+
+test("a template chosen by mistake is named and can be taken away", async () => {
+  vi.mocked(analyseClass).mockReset().mockResolvedValue(result);
+  await putTemplate(starter);
+  await open("#/tools/batch");
+  await user.upload(screen.getByLabelText(/choose files/i),
+                    new File([zipSync({ "asha/a.py": strToU8("x"), "bilal/b.py": strToU8("y") }) as BlobPart], "Lab 4.zip"));
+  await user.selectOptions(await screen.findByLabelText("Use a saved template"), "Lab 4 starter");
+  expect(screen.getByText(/^Lab 4 starter: 1 file will be left out/)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Remove the starter code" }));
+  await user.click(screen.getByRole("button", { name: "Compare 2 submissions" }));
+  await waitFor(() => expect(vi.mocked(analyseClass)).toHaveBeenCalled());
+  expect(vi.mocked(analyseClass).mock.calls[0][1]).toEqual([]);
 });

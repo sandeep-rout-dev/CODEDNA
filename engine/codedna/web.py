@@ -132,6 +132,10 @@ def compare_pair(request):
         except ValueError as error:
             problems[side] = str(error)
             continue
+        if not ready[side][0].ids:  # identical or not, there is nothing to say about it
+            problems[side] = ("Nothing to compare: it holds only comments, or code that has no "
+                              "effect")  # fmt: skip
+            continue
         program = ready[side][0].program
         if program.has_errors:
             name = LANGUAGES.get(program.language, program.language)
@@ -201,12 +205,14 @@ def _detail(a, b, comparison, percentile, standout, files_a, files_b):
 
 def _signals(comparison):
     """The parts of the score as the page shows them: token order is tiling and fingerprints
-    together, by their weights; structure is None for programs too small for it."""
+    together, by their weights; structure is None for programs too small for it; `added` is
+    what shared comments and messages put on top of the two."""
     weights, signals = comparison.weights, comparison.signals
     token_weight = weights["tiling"] + weights["fingerprints"]
     tokens = (weights["tiling"] * signals["tiling"]
               + weights["fingerprints"] * signals["fingerprints"]) / token_weight  # fmt: skip
-    return {"structure": signals["structure"] if weights["structure"] else None, "tokens": tokens}
+    return {"structure": signals["structure"] if weights["structure"] else None, "tokens": tokens,
+            "added": comparison.score - comparison.structural}  # fmt: skip
 
 
 def starter_lines(request):

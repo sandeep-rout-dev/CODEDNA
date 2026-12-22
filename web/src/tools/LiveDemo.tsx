@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { fillNames } from "../engine/names";
 import { warmUp } from "../engine/pool";
-import { Legend } from "../ui/Legend";
+import { Parts } from "../ui/Legend";
 import { ScoreRings } from "../ui/ScoreRings";
 import { State } from "../ui/ToolPage";
 import { CROSS } from "./examples";
@@ -36,9 +36,7 @@ export function LiveDemo() {
                   <ScoreRings score={result.score} structure={result.signals.structure} tokens={result.signals.tokens} behaviour={null} />
                   <p className="summary">{fillNames(result.detail.summary, "A", "B")}</p>
                 </div>
-                <Legend items={[
-                  { signal: "structure", label: "Structure", value: result.signals.structure?.toFixed(2) ?? "too small" },
-                  { signal: "tokens", label: "Token order", value: result.signals.tokens.toFixed(2) }]} />
+                <Parts signals={result.signals} />
               </>
             ) : <State kind="empty">Press Compare. Then rename things, reorder lines, or paste your own.</State>}
       </div>

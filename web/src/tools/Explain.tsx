@@ -4,6 +4,7 @@ import { fromTests, Reasons } from "../components/Reasons";
 import { ReviewForm } from "../components/ReviewForm";
 import { type Lines, pairKey } from "../engine/types";
 import { PairFound } from "../pages/Pair";
+import { Parts } from "../ui/Legend";
 import { ScoreRings } from "../ui/ScoreRings";
 import { State } from "../ui/ToolPage";
 import { WithClass } from "./ClassTools";
@@ -68,6 +69,7 @@ function TwoFiles() {
                   <div className="score-row">
                     <ScoreRings score={result.score} structure={result.signals!.structure} tokens={result.signals!.tokens} behaviour={null} />
                   </div>
+                  <Parts signals={result.signals!} />
                   <Reasons detail={result.detail} a="A" b="B" onPick={({ a, b }) => setFocus({ a, b })} />
                 </>
               )}

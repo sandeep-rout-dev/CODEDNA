@@ -41,8 +41,11 @@ export type PairDetail = {
   signals?: Signals;
 };
 
-/** Token order is tiling and fingerprints together; structure is null for programs too small for it. */
-export type Signals = { structure: number | null; tokens: number };
+/**
+ * The parts of a score. Token order is tiling and fingerprints together; structure is null for
+ * programs too small for it; `added` is what shared comments and messages put on top.
+ */
+export type Signals = { structure: number | null; tokens: number; added: number };
 
 export type ClassResult = {
   engineVersion: string;

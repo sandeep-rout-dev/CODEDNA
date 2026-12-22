@@ -8,7 +8,7 @@ import { type ClassResult, type Lines, type PairDetail, pairKey } from "../engin
 import type { SavedClass } from "../store/db";
 import { go } from "../route";
 import { useClass } from "../store/useClass";
-import { Legend } from "../ui/Legend";
+import { Parts } from "../ui/Legend";
 import { ScoreRings } from "../ui/ScoreRings";
 import { NoClass } from "./Results";
 
@@ -79,6 +79,7 @@ export function PairFound({ saved, result, index, tested, children, title = fals
 
   const path = pair.review ? result.pairs.flatMap((p, i) => (p.review ? [i] : [])) : result.pairs.map((_, i) => i);
   const at = path.indexOf(index);
+  const [chosen, setChosen] = useState(index); // moving through the menu must not open every pair on the way
   // The pairs to review, then the most similar others; and always this one.
   const offered = useMemo(() => [...new Set([
     ...result.pairs.flatMap((p, i) => (p.review ? [i] : [])),
@@ -103,22 +104,20 @@ export function PairFound({ saved, result, index, tested, children, title = fals
       <div className="workspace">
         <div className="panel side">
           <label className="pair-picker">Pair{" "}
-            <select value={index} onChange={(e) => go(`/class/${saved.id}/pair/${e.target.value}`)}>
+            <select value={chosen} onChange={(e) => setChosen(Number(e.target.value))}>
               {offered.map((i) => {
                 const p = result.pairs[i];
                 return <option key={i} value={i}>{`${p.a} and ${p.b}, ${p.score.toFixed(2)}`}</option>;
               })}
             </select>
           </label>
+          {chosen !== index && <p><button type="button" onClick={() => go(`/class/${saved.id}/pair/${chosen}`)}>Open this pair</button></p>}
           <div className="score-row">
             <ScoreRings key={detail ? "parts" : "score"} score={pair.score} structure={detail?.signals?.structure ?? null}
                         tokens={detail?.signals?.tokens ?? null} behaviour={null} />
           </div>
           {detail?.signals && (
-            <Legend items={[
-              { signal: "structure", label: "Structure", value: detail.signals.structure === null ? "too small" : detail.signals.structure.toFixed(2) },
-              { signal: "tokens", label: "Token order", value: detail.signals.tokens.toFixed(2) },
-            ]} />
+            <Parts signals={detail.signals} />
           )}
           {children}
         </div>

@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { fillNames } from "../engine/names";
 import type { Lines } from "../engine/types";
 import { languageLabel } from "../ui/detect";
-import { Legend } from "../ui/Legend";
+import { Parts } from "../ui/Legend";
 import { type Behaviour, ScoreRings } from "../ui/ScoreRings";
 import { State, ToolPage } from "../ui/ToolPage";
 import { BehaviourPanel } from "./Behaviour";
@@ -51,7 +51,7 @@ export function Similarity({ mode }: { mode: "same" | "cross" }) {
     : failed ? <State kind="error">{failed}</State>
       : !result ? (
         <State kind="empty">
-          The score, its three parts and the reasons appear here. Nothing is uploaded: the comparison runs in this browser.
+          The score, its parts and the reasons appear here. Nothing is uploaded: the comparison runs in this browser.
         </State>
       ) : problems.length || result.score === null || !result.signals || !result.detail ? (
         <State kind="error">
@@ -64,11 +64,7 @@ export function Similarity({ mode }: { mode: "same" | "cross" }) {
             <ScoreRings score={result.score} structure={result.signals.structure} tokens={result.signals.tokens} behaviour={behaviour} />
             <p className="summary">{fillNames(result.detail.summary, "A", "B")}</p>
           </div>
-          <Legend items={[
-            { signal: "structure", label: "Structure", value: result.signals.structure === null ? "too small" : result.signals.structure.toFixed(2) },
-            { signal: "tokens", label: "Token order", value: result.signals.tokens.toFixed(2) },
-            { signal: "behaviour", label: "Behaviour", value: behaviour ? `${behaviour.same} of ${behaviour.total} same` : "not tested" },
-          ]} />
+          <Parts signals={result.signals} behaviour={behaviour} />
           {mode === "cross" && regions.length > 0 && (
             <>
               <h2 id={`${why}-linked`}>Linked blocks</h2>

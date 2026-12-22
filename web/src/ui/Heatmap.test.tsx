@@ -36,3 +36,10 @@ test("linked students sit next to each other", () => {
   const names = ["a", "b", "c", "d"];
   expect(heatmapOrder({ ...result, analysed: names, groups: { ...result.groups, "0.50": [["b", "d"]] } })).toEqual(["b", "d", "a", "c"]);
 });
+
+test("the key names pairs that were not compared, only when there are some", () => {
+  const { rerender } = render(<Heatmap id="c1" result={result} />);
+  expect(screen.queryByText("not compared in full")).toBeNull();
+  rerender(<Heatmap id="c1" result={{ ...result, pairs: result.pairs.slice(0, 1) }} />);
+  expect(screen.getByText("not compared in full")).toBeInTheDocument();
+});

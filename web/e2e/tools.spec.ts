@@ -52,8 +52,15 @@ test("two Python programs are run on the same inputs, and the behaviour ring fil
   await page.getByRole("button", { name: "Run both" }).click();
   await expect(page.getByText("The same on 10 of 10 inputs")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole("img", { name: /behaviour the same on 10 of 10 inputs/ })).toBeVisible();
-  await page.getByLabel("Ignore words around numbers").uncheck();
+  // Opposite answers around the same number are never the same by themselves.
+  for (const [side, word] of [["A", "odd"], ["B", "even"]]) {
+    await page.getByRole("textbox", { name: `Program ${side}` }).click();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.insertText(`n = int(input())\nprint(n, "is ${word}")\n`);
+  }
+  await page.getByLabel("What the programs read, one line for each value").fill("n: int 1..9");
   await page.getByRole("button", { name: "Run both" }).click();
-  await expect(page.getByText("The same on 0 of 10 inputs")).toBeVisible({ timeout: 60_000 }); // "Highest" and "Top mark"
+  await expect(page.getByText("The same on 0 of 10 inputs")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("On 10 inputs, the numbers are the same and only the words differ.")).toBeVisible();
   expect(await broken()).toEqual([]);
 });

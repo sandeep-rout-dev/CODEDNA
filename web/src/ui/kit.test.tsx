@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { CodeEditor } from "./CodeEditor";
 import { detectLanguage, LANGUAGES } from "./detect";
 import { LanguageMenu } from "./LanguageMenu";
-import { Legend } from "./Legend";
+import { Legend, Parts } from "./Legend";
 import { ScoreRings } from "./ScoreRings";
 import { editor, markedLines } from "./testing";
 import { ToolPage } from "./ToolPage";
@@ -84,4 +84,17 @@ test.each([
 test("a snippet that could be several languages is not guessed", () => {
   expect(detectLanguage("x = 1\ny = x + 2")).toBeNull();
   expect(detectLanguage("")).toBeNull();
+});
+
+test("a file of blank lines is looked at in no time", () => {
+  const started = performance.now();
+  expect(detectLanguage("\n".repeat(200_000))).toBeNull();
+  expect(performance.now() - started).toBeLessThan(500);
+});
+
+test("the legend says what shared comments and messages added", () => {
+  const { rerender } = render(<Parts signals={{ structure: 0, tokens: 0.07, added: 0.23 }} />);
+  expect(screen.getByText("Shared comments or messages added 0.23 to the score.")).toBeVisible();
+  rerender(<Parts signals={{ structure: 0, tokens: 0.07, added: 0 }} />);
+  expect(screen.queryByText(/Shared comments/)).toBeNull();
 });

@@ -22,7 +22,7 @@ def pair(a, b):
 def test_identical_programs_score_one_on_every_signal():
     found = pair(person("a.py", SUM), person("b.py", SUM))
     assert found["score"] == pytest.approx(1.0)
-    assert found["signals"] == {"structure": pytest.approx(1.0), "tokens": pytest.approx(1.0)}
+    assert found["signals"] == pytest.approx({"structure": 1.0, "tokens": 1.0, "added": 0.0})
     assert found["problems"] == {} and found["warnings"] == {}
     assert found["detail"]["regions"]
 
@@ -89,3 +89,21 @@ def test_starter_code_that_is_not_there_removes_nothing():
 
 def test_a_program_that_cannot_be_read_is_a_problem():
     assert "problem" in starter_lines("a.txt", "hello", [])
+
+
+@pytest.mark.parametrize("text", ["x = 1\n", "# only a comment\n# and another\n"])
+def test_identical_programs_with_nothing_left_to_compare_say_so(text):
+    found = pair(person("a.py", text), person("b.py", text))
+    assert found["score"] is None
+    assert set(found["problems"]) == {"a", "b"}
+    assert "Nothing to compare" in found["problems"]["a"]
+
+
+def test_what_shared_comments_add_to_a_score_is_shown():
+    notes = "# read the marks first\n# then find the highest one\n# and count who passed\n"
+    other = "n = int(input())\nwhile n > 0:\n    print(n)\n    n -= 1\n"
+    plain = pair(person("a.py", SUM), person("b.py", other))
+    noted = pair(person("a.py", notes + SUM), person("b.py", notes + other))
+    assert plain["signals"]["added"] == 0
+    assert noted["signals"]["added"] == pytest.approx(noted["score"] - plain["score"])
+    assert noted["signals"]["added"] > 0.1

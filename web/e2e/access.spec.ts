@@ -113,3 +113,10 @@ test("text kept for screen readers is really there, not removed", async ({ page 
   expect(hidden.length).toBeGreaterThan(20);
   expect(hidden).not.toContain("none");
 });
+
+test("Tab goes through the code editors to Compare, and never gets stuck", async ({ page }) => {
+  await page.goto("/#/tools/similarity");
+  await page.getByRole("button", { name: "Use an example" }).click();
+  await page.getByRole("textbox", { name: "Program A" }).focus();
+  await tabTo(page, /^Compare$/);
+});

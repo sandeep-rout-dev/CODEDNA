@@ -36,12 +36,12 @@ export function Heatmap({ id, result }: { id: string; result: ClassResult }) {
       const context = canvas.current?.getContext?.("2d");
       if (!context) return;
       const style = getComputedStyle(document.documentElement);
-      const [low, high, line] = ["--raised", "--brand", "--line"].map((v) => rgb(style.getPropertyValue(v)));
+      const [low, high, line, none] = ["--raised", "--brand", "--line", "--page"].map((v) => rgb(style.getPropertyValue(v)));
       const picture = context.createImageData(n, n); // one point per pair; the page enlarges it
       for (let i = 0; i < n * n; i++) {
         const same = i % (n + 1) === 0;
-        const score = at[i] < 0 ? 0 : result.pairs[at[i]].score;
-        for (let k = 0; k < 3; k++) picture.data[i * 4 + k] = same ? line[k] : low[k] + (high[k] - low[k]) * score;
+        const score = at[i] < 0 ? null : result.pairs[at[i]].score;
+        for (let k = 0; k < 3; k++) picture.data[i * 4 + k] = same ? line[k] : score === null ? none[k] : low[k] + (high[k] - low[k]) * score;
         picture.data[i * 4 + 3] = 255;
       }
       context.putImageData(picture, 0, 0);
@@ -84,6 +84,7 @@ export function Heatmap({ id, result }: { id: string; result: ClassResult }) {
         <span className="here" style={{ top: `${(row / n) * 100}%`, left: `${(column / n) * 100}%`, width: `${100 / n}%`, height: `${100 / n}%` }} />
       </div>
       <p role="status" className="heat-name">{said}</p>
+      {result.pairs.length < (n * (n - 1)) / 2 && <p className="scale" aria-hidden="true"><b className="none" /><span>not compared in full</span></p>}
       <p className="scale" aria-hidden="true"><span>0</span><i /><span>1</span></p>
     </div>
   );

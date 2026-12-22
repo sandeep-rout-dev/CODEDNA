@@ -67,8 +67,12 @@ export function App() {
   const first = useRef(true);
   useEffect(() => {
     if (!first.current) {
-      window.scrollTo?.(0, 0);
-      main.current?.focus({ preventScroll: true });
+      // A menu that is still there keeps the focus: it changed what the page shows, not the page.
+      const menu = document.activeElement;
+      if (!(menu instanceof HTMLSelectElement && main.current?.contains(menu))) {
+        window.scrollTo?.(0, 0);
+        main.current?.focus({ preventScroll: true });
+      }
     }
     first.current = false;
   }, [route]);

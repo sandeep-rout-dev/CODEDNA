@@ -1,13 +1,14 @@
 /**
  * A code box on CodeMirror 6: plain text in and out, the five languages, and matched lines
  * marked in a tint, with a button per match so that matches can be chosen by keyboard.
+ * Tab moves on, as everywhere else on the page: it never types a tab, so nobody gets stuck.
  * CodeMirror shows the text as text; nothing typed or pasted is ever run as HTML.
  *
  * The editor lives in a shadow root of its own: there CodeMirror styles itself with a
  * constructed stylesheet, which the site's security policy allows, instead of a <style> element,
  * which it blocks. So all of its look is in `frame` below, not in styles.css.
  */
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { cpp } from "@codemirror/lang-cpp";
 import { java } from "@codemirror/lang-java";
 import { javascript } from "@codemirror/lang-javascript";
@@ -98,7 +99,7 @@ export function CodeEditor({ label, language, value, onChange, readOnly = false,
       state: EditorState.create({
         doc: value,
         extensions: [
-          lineNumbers(), history(), indentUnit.of("    "), keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+          lineNumbers(), history(), indentUnit.of("    "), keymap.of([...defaultKeymap, ...historyKeymap]),
           syntaxHighlighting(look), frame, markField, grammar.current.of(GRAMMARS[language]()),
           editable.current.of(EditorState.readOnly.of(readOnly)),
           EditorView.contentAttributes.of({ "aria-label": label, "aria-multiline": "true", tabindex: "0", spellcheck: "false" }),

@@ -198,7 +198,7 @@ test("a submission that could not be read keeps its own reason", async () => {
 
 test("two programs are compared by the engine, with their signals", async () => {
   let asked: any;
-  const found = { score: 0.8, signals: { structure: 0.9, tokens: 0.7 }, detail, problems: {}, warnings: {} };
+  const found = { score: 0.8, signals: { structure: 0.9, tokens: 0.7, added: 0 }, detail, problems: {}, warnings: {} };
   const start = async () =>
     ({ call: async (_: number, op: string, [request]: string[]) => {
         expect(op).toBe("compare_pair");

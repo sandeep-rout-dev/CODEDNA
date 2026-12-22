@@ -13,28 +13,26 @@ function runner(a: JudgedCase[], b: JudgedCase[]) {
     students: [{ name: "A", cases: a, passed: 0 }, { name: "B", cases: b, passed: 0 }],
   }));
 }
-/** Judges like the engine: B passes where its output equals A's as numbers. */
-const judge = vi.fn(async (settings: TestSettings, runs: { cases: RawCase[] }[]) =>
-  runs[0].cases.map((c, i) => Number(c.output) === Number(settings.tests[i].expected)));
+/** Judges like the engine: everything, or the numbers alone. */
+const judge = vi.fn(async (settings: TestSettings, runs: { cases: RawCase[] }[]) => {
+  const form = (s: string) => (settings.numbersOnly ? (s.match(/[\d.]+/g) ?? []).map(Number).join(" ") : s.trim().replace(/\.0\b/g, ""));
+  return runs[0].cases.map((c, i) => form(c.output) === form(settings.tests[i].expected!));
+});
+const signal = new AbortController().signal;
+const outcomes = async (a: JudgedCase[], b: JudgedCase[]) =>
+  (await compareBehaviour(A, B, a.map((_, i) => `${i}`), { run: runner(a, b), judge, signal })).map((c) => c.outcome);
 
-test("outputs that the judge counts as equal are the same, and differences are listed", async () => {
-  const run = runner([ok("30\n"), ok("7\n"), ok("1\n")], [ok("30.0\n"), ok("8\n"), ok("1\n")]);
-  const found = await compareBehaviour(A, B, ["1 2", "3", "4"], { run, judge, signal: new AbortController().signal });
-  expect(found).toMatchObject({ same: 2, total: 3 });
-  expect(found.cases.map((c) => c.same)).toEqual([true, false, true]);
-  expect(judge.mock.calls[0][0].tests.map((t) => t.expected)).toEqual(["30\n", "7\n", "1\n"]);
-  expect((run.mock.calls[0][0] as { name: string }[]).map((s) => s.name)).toEqual(["A", "B"]);
+test("equal answers are the same, with numbers compared as numbers", async () => {
+  expect(await outcomes([ok("30\n"), ok("7\n"), ok("")], [ok("30.0\n"), ok("8\n"), ok("\n")])).toEqual(["same", "different", "same"]);
 });
 
-test("a program that crashes behaves differently, even with the same partial output", async () => {
-  const run = runner([ok("1\n"), crash()], [crash(), crash()]);
-  const found = await compareBehaviour(A, B, ["x", "y"], { run, judge, signal: new AbortController().signal });
-  expect(found.cases.map((c) => c.same)).toEqual([false, true]);
+test("equal numbers with other words are told apart from the same answer", async () => {
+  expect(await outcomes([ok("3 is odd\n"), ok("Highest: 7\n"), ok("yes\n")], [ok("3 is even\n"), ok("Top mark: 7\n"), ok("no\n")]))
+    .toEqual(["words", "words", "different"]);
 });
 
-test("two programs that both print nothing behave the same", async () => {
-  const run = runner([ok("")], [ok("\n")]);
-  expect((await compareBehaviour(A, B, [""], { run, judge, signal: new AbortController().signal })).same).toBe(1);
+test("two failures are not agreement, and one failure is a difference", async () => {
+  expect(await outcomes([ok("1\n"), crash()], [crash(), crash()])).toEqual(["different", "failed"]);
 });
 
 test("a program that could not be run is reported, not counted", async () => {
@@ -42,19 +40,6 @@ test("a program that could not be run is reported, not counted", async () => {
     ranAt: "", complete: true, settings, references: [], shared: [],
     students: [{ name: "A", cases: [ok("1\n")], passed: 0 }], notRun: { B: "Python could not be started for this program." },
   }));
-  await expect(compareBehaviour(A, B, ["1"], { run, judge, signal: new AbortController().signal }))
+  await expect(compareBehaviour(A, B, ["1"], { run, judge, signal }))
     .rejects.toThrow("Program B could not be run: Python could not be started for this program.");
-});
-
-test("with numbers only, different words around the same numbers are the same, but words alone still count", async () => {
-  const run = runner([ok("Highest: 7\n"), ok("yes\n")], [ok("Top mark: 7\n"), ok("no\n")]);
-  const engine = vi.fn(async (settings: TestSettings, runs: { cases: RawCase[] }[]) => {
-    const form = (s: string) => (settings.numbersOnly ? (s.match(/\d+/g) ?? []).join(" ") : s.trim());
-    return runs[0].cases.map((c, i) => form(c.output) === form(settings.tests[i].expected!));
-  });
-  const signal = new AbortController().signal;
-  const loose = await compareBehaviour(A, B, ["1", "2"], { run, judge: engine, signal, numbersOnly: true });
-  expect(loose.cases.map((c) => c.same)).toEqual([true, false]);
-  const strict = await compareBehaviour(A, B, ["1", "2"], { run, judge: engine, signal });
-  expect(strict.cases.map((c) => c.same)).toEqual([false, false]);
 });

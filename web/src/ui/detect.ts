@@ -18,8 +18,8 @@ export const languageOfPath = (path: string): Language | null =>
 
 /** Signs that point to one language; each found adds its weight. */
 const SIGNS: Record<Language, [RegExp, number][]> = {
-  python: [[/^\s*def \w+\(.*\)\s*(->.*)?:\s*$/m, 3], [/^\s*(import \w+|from [\w.]+ import )/m, 2], [/\bprint\(/, 1],
-           [/^\s*(if|for|while|elif|else|with|class)\b.*:\s*$/m, 2], [/\b(None|True|False|elif|self)\b/, 1], [/\binput\(\)/, 1]],
+  python: [[/^[ \t]*def \w+\(.*\)\s*(->.*)?:\s*$/m, 3], [/^[ \t]*(import \w+|from [\w.]+ import )/m, 2], [/\bprint\(/, 1],
+           [/^[ \t]*(if|for|while|elif|else|with|class)\b.*:\s*$/m, 2], [/\b(None|True|False|elif|self)\b/, 1], [/\binput\(\)/, 1]],
   java: [[/\bpublic\s+(static\s+)?(class|void)\b/, 3], [/System\.out\.print/, 3], [/\bString\[\]\s*\w+/, 2],
          [/\bimport java\./, 3], [/\bnew Scanner\(/, 2]],
   c: [[/#include\s*<(stdio|stdlib|string|math)\.h>/, 3], [/\b(printf|scanf)\s*\(/, 2], [/\bmalloc\(/, 1]],
@@ -29,8 +29,11 @@ const SIGNS: Record<Language, [RegExp, number][]> = {
                [/\brequire\(|\bmodule\.exports\b/, 2]],
 };
 
+const LOOKED_AT = 50_000; // characters: plenty to tell, and quick however large the paste
+
 /** The language, or null when the signs are too weak or point two ways. */
-export function detectLanguage(text: string): Language | null {
+export function detectLanguage(whole: string): Language | null {
+  const text = whole.slice(0, LOOKED_AT);
   const scores = (Object.keys(SIGNS) as Language[])
     .map((id) => ({ id, score: SIGNS[id].reduce((sum, [sign, weight]) => sum + (sign.test(text) ? weight : 0), 0) }))
     .sort((x, y) => y.score - x.score);

@@ -1,5 +1,6 @@
 /** Copy Graph and Code Tester as pages of their own, for a class chosen from the saved ones. */
 import { type ReactNode, useState } from "react";
+import { NotSaved } from "../components/NotSaved";
 import { TestsTab } from "../pages/TestsTab";
 import { go } from "../route";
 import type { ClassResult } from "../engine/types";
@@ -40,6 +41,7 @@ function Chosen({ id, children }: { id: string; children(loaded: Loaded): ReactN
   return (
     <>
       {error && <p className="notice bad" role="alert">{error}</p>}
+      {loaded.unsaved && <NotSaved onRetry={loaded.tryAgain} />}
       {children({ ...loaded, saved, result: saved.result })}
     </>
   );

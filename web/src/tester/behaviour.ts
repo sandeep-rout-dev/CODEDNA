@@ -7,13 +7,16 @@ import type { SourceFile } from "../engine/types";
 import { judgeRuns, runTests } from "./runTests";
 import type { JudgedCase, RawCase, TestSettings } from "./types";
 
-export type BehaviourCase = { input: string; a: JudgedCase; b: JudgedCase; same: boolean };
-export type BehaviourResult = { same: number; total: number; cases: BehaviourCase[] };
+/**
+ * "words": the numbers are the same and only the words around them differ, which can be another
+ * message or the opposite answer ("3 is odd", "3 is even"), so a person has to say.
+ * "failed": both stopped with an error, which is not agreement.
+ */
+export type Outcome = "same" | "words" | "different" | "failed";
+export type BehaviourCase = { input: string; a: JudgedCase; b: JudgedCase; outcome: Outcome };
 
 type Options = {
   signal: AbortSignal;
-  /** Ignore the words around numbers. Answers without any number are still compared in full. */
-  numbersOnly?: boolean;
   onProgress?(done: number, total: number): void;
   run?: typeof runTests;
   judge?: (settings: TestSettings, runs: { name: string; main: string; cases: RawCase[] }[]) => Promise<boolean[]>;
@@ -26,8 +29,8 @@ const settingsFor = (inputs: string[], expected: (string | null)[], numbersOnly 
 const raw = ({ status, output, detail, path, line }: JudgedCase): RawCase => ({ status, output, detail, path, line });
 
 export async function compareBehaviour(
-  a: SourceFile[], b: SourceFile[], inputs: string[], { signal, numbersOnly = false, onProgress = () => {}, run = runTests, judge = judgeRuns }: Options,
-): Promise<BehaviourResult> {
+  a: SourceFile[], b: SourceFile[], inputs: string[], { signal, onProgress = () => {}, run = runTests, judge = judgeRuns }: Options,
+): Promise<BehaviourCase[]> {
   const results = await run(
     [{ name: "A", files: a, submittedAt: null }, { name: "B", files: b, submittedAt: null }],
     settingsFor(inputs, inputs.map(() => null)), { signal, onProgress },
@@ -37,19 +40,16 @@ export async function compareBehaviour(
   const [one, two] = ["A", "B"].map((name) => results.students.find((s) => s.name === name)!.cases);
   const answers = one.map((c) => c.output);
   const runs = [{ name: "B", main: b[0].path, cases: two.map(raw) }];
-  const judged = await judge(settingsFor(inputs, answers), runs);
-  if (numbersOnly) {
-    const loose = await judge(settingsFor(inputs, answers, true), runs);
-    loose.forEach((same, i) => {
-      if (same && /\d/.test(answers[i]) && /\d/.test(two[i].output)) judged[i] = true;
-    });
-  }
-  const cases = inputs.map((input, i): BehaviourCase => {
+  const exact = await judge(settingsFor(inputs, answers), runs);
+  const numbers = await judge(settingsFor(inputs, answers, true), runs);
+  return inputs.map((input, i): BehaviourCase => {
     const [x, y] = [one[i], two[i]];
-    const blank = !x.output.trim() && !y.output.trim();
-    const bothFailed = x.status !== "ok" && x.status === y.status && x.detail === y.detail;
-    const same = bothFailed || (x.status === "ok" && y.status === "ok" && (blank || judged[i] === true));
-    return { input, a: x, b: y, same };
+    const outcome = (): Outcome => {
+      if (x.status !== "ok" && y.status !== "ok") return "failed";
+      if (x.status !== "ok" || y.status !== "ok") return "different";
+      if (exact[i] || (!x.output.trim() && !y.output.trim())) return "same";
+      return numbers[i] && /\d/.test(x.output) && /\d/.test(y.output) ? "words" : "different";
+    };
+    return { input, a: x, b: y, outcome: outcome() };
   });
-  return { same: cases.filter((c) => c.same).length, total: cases.length, cases };
 }

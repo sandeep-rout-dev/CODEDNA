@@ -23,14 +23,16 @@ export function describe(score: number, structure: number | null, tokens: number
   return `Similarity ${show(score)}. ${parts.join(", ")}.`;
 }
 
-export function ScoreRings({ score, structure, tokens, behaviour, size = 160, only }: {
+export function ScoreRings({ score, structure, tokens, behaviour, size = 160, only, still = false }: {
   score: number; structure: number | null;
   /** null when the parts were not kept: the score alone is then drawn, as one ring. */
   tokens: number | null; behaviour: Behaviour; size?: number;
   /** A tool that measures only behaviour: one ring, and "9 of 10" in the middle. */
   only?: "behaviour";
+  /** Drawn finished at once, for paper. */
+  still?: boolean;
 }) {
-  const reduced = useReducedMotion();
+  const reduced = useReducedMotion() || still;
   const values: Record<Signal, number | null> = only ? { structure: null, tokens: null, behaviour: score }
     : tokens === null ? { structure: null, tokens: score, behaviour: null } : {
     structure, tokens, behaviour: behaviour && behaviour.total ? behaviour.same / behaviour.total : null,

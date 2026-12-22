@@ -4,11 +4,11 @@ import { TOOLS } from "../ui/tools";
 const HOW: Record<string, string> = {
   similarity: "Paste or upload two programs. The outer ring is structure: how much of both syntax trees is the same, wherever it stands. The middle ring is token order: the longest runs both share, and how many fingerprints they have in common. For Python, both can also be run on the same inputs, which fills the inner ring.",
   "cross-language": "The same comparison for two different languages. Matching blocks are numbered, and choosing one marks it in both programs.",
-  batch: "Add a zip or a folder with one folder or file per student. Pairs are ranked by how far they rise above what those two usually score in the class, so a task where everyone writes the same thing doesn't flood the list. The heatmap shows every pair at once.",
+  batch: "Add a zip or a folder with one folder or file per student. Pairs are ranked by how far they rise above what those two usually score in the class, so a task where everyone writes the same thing doesn't flood the list. The heatmap shows every pair at once, and marks those that were not compared in full.",
   graph: "Submissions that score at least the slider's value are linked, and chains of links make groups. If you added submission times, arrows show which one came in earlier. They don't show who wrote the code.",
   tester: "Write inputs and, if you like, the expected answers. Every student's Python program runs on them in a sealed part of the browser. A rare wrong answer shared by two students is pointed out, because one misunderstanding can cause it too.",
   explain: "Each reason comes from something the engine measured and names its lines. Your marks and notes are kept beside it, and a report can be printed with either name hidden.",
-  templates: "Code you gave everyone is left out before anything is compared, also where students renamed it. Save it here once and Batch Check offers it.",
+  templates: "Code you gave everyone is left out before anything is compared. Large pieces are found even where students renamed things or translated them. Save it here once and Batch Check offers it.",
 };
 
 export function Docs() {
@@ -20,11 +20,13 @@ export function Docs() {
       {TOOLS.map((t) => <section key={t.id}><h3><a href={`#${t.path}`}>{t.label}</a></h3><p>{HOW[t.id]}</p></section>)}
       <h2>The methods</h2>
       <h3>One neutral form</h3>
-      <p>Each program is parsed, then rewritten as a tree that is the same for all five languages. Names, comments, layout and literal values are dropped. Loops of every kind become one kind of loop, and code that has no effect is taken out.</p>
+      <p>Each program is parsed, then rewritten as a tree that is the same for all five languages. Names, layout and literal values are dropped. Loops of every kind become one kind of loop, and code that has no effect is taken out.</p>
+      <h3>Comments and messages</h3>
+      <p>Comments and printed messages are compared apart from the code. Sharing them can add a little to a score and never lowers it, and the page says how much was added.</p>
       <h3>Structure: subtree hashing</h3>
       <p>Every subtree gets a number worked out from its shape. Equal numbers mean equal shapes, so a function that moved to another place still matches.</p>
       <h3>Token order: tiling and fingerprints</h3>
-      <p>Greedy String Tiling finds the longest runs of tokens that both programs share, without counting any token twice. Winnowing keeps a small sample of overlapping pieces as fingerprints, so a large class can be searched without comparing every pair in full.</p>
+      <p>Greedy String Tiling finds the longest runs of tokens that both programs share, without counting any token twice. Winnowing keeps a small sample of overlapping pieces as fingerprints, so a class of more than about 316 can be searched without comparing every pair in full.</p>
       <h3>Groups: union-find</h3>
       <p>Links above the chosen score are joined into groups in almost constant time each, which is why the slider answers at once.</p>
       <h2>What it can't do</h2>

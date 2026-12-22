@@ -19,6 +19,8 @@ export function Batch() {
   const [title, setTitle] = useState("");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [starter, setStarter] = useState<SourceFile[]>([]);
+  const [starterName, setStarterName] = useState(""); // of the template, if it came from one
+  const [starterPick, setStarterPick] = useState(0); // a new number empties the file box
   const [csv, setCsv] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,6 +60,7 @@ export function Batch() {
 
   const addStarter = (files: File[]) => attempt(async () => {
     const found = (await readUpload(files, { starter: true })).filter((f) => isSource(f.path) && !f.problem);
+    setStarterName("");
     setStarter(found.map(({ path, text }) => ({ path, text })));
     if (files.length && !found.length) throw new IntakeError("The starter code has no supported source files.");
   });
@@ -126,13 +129,16 @@ export function Batch() {
           <div className="two">
             <div>
               <label className="field">Starter code (optional)
-                <input type="file" multiple onChange={(e) => addStarter([...e.target.files!])} />
+                <input key={starterPick} type="file" multiple onChange={(e) => addStarter([...e.target.files!])} />
               </label>
               {templates.length > 0 && (
                 <label>Use a saved template{" "}
                   <select value="" onChange={(e) => {
                     const chosen = templates.find((t) => t.id === e.target.value);
-                    if (chosen) setStarter(chosen.files);
+                    if (!chosen) return;
+                    setStarter(chosen.files);
+                    setStarterName(chosen.name);
+                    setStarterPick((n) => n + 1);
                   }}>
                     <option value="">Choose…</option>
                     {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -140,9 +146,12 @@ export function Batch() {
                 </label>
               )}
               <p className="quiet">
-                {starter.length ? `${plural(starter.length, "file")} will be left out wherever students kept the code.`
+                {starter.length ? `${starterName && `${starterName}: `}${plural(starter.length, "file")} will be left out wherever students kept the code.`
                   : "Code you gave everyone. It is left out of the comparison."}
               </p>
+              {starter.length > 0 && (
+                <button type="button" onClick={() => { setStarter([]); setStarterName(""); setStarterPick((n) => n + 1); }}>Remove the starter code</button>
+              )}
             </div>
             <div>
               <label className="field">Submission times (optional)
