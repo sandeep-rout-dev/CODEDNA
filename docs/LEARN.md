@@ -579,3 +579,74 @@ A heatmap of 400 students has 400 × 400 cells. As page elements that would be 1
 - Only Python runs in the browser, so behaviour can't be compared across languages.
 - Classes saved before this version show the score without its parts, until they are compared again.
 - Safari was not tested.
+
+## Final phase: CV and interview sheet
+
+Earlier sections record what was true at that phase. **Where a number differs, use the one here**: it matches `docs/BENCHMARKS.md`.
+
+### CV bullet points
+- Built **CodeDNA**, a code-similarity platform for C, C++, Java, JavaScript and Python, writing the detection algorithms from scratch (Rabin–Karp winnowing, Greedy String Tiling, subtree hashing); reached **0.958 AUC on 681 held-out pairs of contest code**, against 0.928 for JPlag and 0.908 for Dolos.
+- Designed a language-neutral program representation that found **86% of 1,991 cross-language translations**, with 1 false flag among 1,991 unrelated pairs.
+- Cut false flags on held-out tiny assignments **from 42% to 9% of honest pairs** by ranking each pair against its class, and documented the cost: about half of the copies are then flagged.
+- Shipped it as a React and TypeScript website that runs the Python engine in the browser through WebAssembly, so **no student code is uploaded**; student programs run in a sealed frame, checked by Playwright tests in Chromium and Firefox.
+
+For a short CV, keep the first, second and fourth.
+
+### Explain it in 30 seconds
+"CodeDNA compares programs by structure, not text. It parses five languages into one neutral form, then combines three algorithms I wrote: subtree hashing, winnowed fingerprints and Greedy String Tiling. On held-out contest code it beat JPlag and Dolos on AUC, and it can match a C++ program with its Python translation. It runs entirely in the browser, so student code is never uploaded. It shows evidence; a person decides."
+
+### The 20 most likely questions
+
+#### The project
+
+**1. What problem does it solve that MOSS, JPlag and Dolos don't?** They are built to compare programs within one language. CodeDNA lowers five languages to one form first, so it can compare across them. I don't claim to be first: Codequiry advertises cross-language checks too.
+
+**2. Walk me through what happens to a file.** Tree-sitter parses it. The tree is lowered to a small shared vocabulary such as `LOOP`, `IF` and `ASSIGN`, without names or literal values. Clean-up unifies loops and removes dead code and starter code. The result is compared as a tree and as a list of tokens, and matches are mapped back to line numbers.
+
+**3. How is the score made?** 0.50 × subtree matching + 0.35 × fingerprints + 0.15 × tiling. Each part is a Dice score: 2 × shared / (size of A + size of B). I scored every weighting in steps of 0.05 on training pairs only, and kept the most balanced one within 0.005 AUC of the best. Shared comments or messages can then add a little, never subtract.
+
+**4. What was the hardest part?** Honest answers to tiny tasks. There are few ways to write five lines, so a raw score flagged 42% of honest pairs. The fix was to ask how far a pair rises above what its two files usually score in that class. Honest pairs flagged fell to 9%, but flagged copies fell from 87% to 48%.
+
+#### The algorithms
+
+**5. Explain the rolling hash.** Treat *k* tokens as digits of a number in some base, modulo a large prime. To slide by one, subtract the leaving digit's share, multiply by the base and add the new digit: O(1) per step, O(n) in total. I use the prime 2^61 − 1 to keep collisions rare, and the tiling step checks the real tokens as well.
+
+**6. What is winnowing, and what does it guarantee?** Slide a window of *w* hashes and keep the smallest in each. Any shared run of *w + k − 1* tokens is certain to share a kept hash. With *k* = 12 and *w* = 8 that is 19 tokens, while only about 2 in 9 hashes are stored.
+
+**7. How do you find each window's minimum in O(n) overall?** With a monotonic deque of positions whose hashes increase. A new hash removes every larger or equal one from the back; the front is the minimum. Each position enters and leaves once.
+
+**8. How does Greedy String Tiling work, and what does it cost?** Repeatedly take the longest shared run of unused tokens and mark it as used, until no run reaches the minimum length. The worst case is O(n³). Hashing windows and looking them up avoids most comparisons. Greedy doesn't guarantee the best total coverage, but it favours long runs, which are the stronger evidence.
+
+**9. How does subtree hashing survive moved statements?** A node's hash is built from its children's hashes. Inside a block the children's hashes are sorted first, so order doesn't matter. The same is done for operators such as `+`. Sorting makes it O(n log n). Its weakness is that one small change alters every hash above it, which is why I combine three signals.
+
+**10. Doesn't ignoring statement order create false matches?** It can: `x = 1; y = x` and the reverse order hash the same although they differ. I accept that because order is easy to disguise, only subtrees of 8 or more nodes count, and the two order-aware signals carry the other half of the score.
+
+**11. How do you avoid comparing every pair in a large class?** Up to 50,000 pairs, about 316 students, I do compare them all. Above that, an inverted index maps each fingerprint to the submissions containing it, and only pairs sharing one are compared. My first, stricter index was fast because it skipped 81% of the real copies in one dataset, so I now check recall before I claim speed.
+
+**12. Why union-find for the groups?** Each link above the threshold joins two sets in nearly constant time, and what remains are the groups. Its limit is chaining: if A matches B and B matches C, all three form a group even when A and C have little in common. The page says so.
+
+**13. Two students hide a copy by splitting it into functions. What happens?** Both programs are also compared with helper functions written out in place, and the stronger match counts. Helpers are expanded in topological order of the call graph, so each one is finished before it is used. Recursive functions are left alone, and a size budget stops blow-ups.
+
+#### Evidence
+
+**14. Why AUC and not accuracy or F1?** AUC is the chance that a copy outscores an honest pair, so it needs no threshold. On IR-Plag 77% of pairs are copies, so flagging everything already gives F1 0.87, which looks good and means nothing.
+
+**15. How do you know the lead over JPlag isn't luck?** I resampled the test pairs many times and recomputed the difference (a paired bootstrap). On template-free contest code the 95% interval is +0.007 to +0.052, so it excludes zero. Some pairs share a file, so the true interval is somewhat wider.
+
+**16. Your cross-language result is 0.992 in one place and 0.735 in another. Which is it?** Both, for different questions. 0.992 separates translations from *unrelated* programs. 0.735 separates them from another student's own answer to the same tiny task, which is the harder classroom question. JPlag and Dolos score about 0.50 on both, because this isn't what they were built for.
+
+**17. Can it say who copied from whom?** No. I built an estimate and measured it against "the earliest submission is the original". It was no better, so the website shows only the submission times.
+
+#### Engineering
+
+**18. Why run everything in the browser?** Student code is sensitive. Without a server there is nothing to breach, and no accounts or deletion rules to manage. The price is a larger first download, work tied to one computer, and running only Python programs. A test compares the browser's complete result with the normal engine's.
+
+**19. How do you safely run a stranger's program?** In the browser, each student's program gets a new Python inside a sandboxed frame with no origin and no network. It can't read saved classes. The page keeps the time and removes the whole frame when it runs out. Judging happens outside, on plain data. For other languages there is a locked-down Docker runner, but I have only unit-tested its command line, not run it, so the website doesn't offer it.
+
+**20. What are its limits, and what would you do next?** Rewritten logic defeats every tool I tested, including mine. Tiny tasks stay uncertain, AI-rewritten code and Safari are untested, and Dolos is faster at 100 to 200 students (1.6 s against 6.1 s at 200). Next I would test on real coursework with a teacher, and try tree edit distance for small changes inside a subtree.
+
+### Before an interview
+- Draw the pipeline and work through the winnowing example in Phase 2 by hand.
+- Know three files well: `fingerprint.py`, `subtree.py` and `tiling.py`.
+- Give the condition with each number: *held-out*, *unrelated*, *tiny tasks*.
+- Never say "it detects cheating". It shows similarity, and a person decides.
