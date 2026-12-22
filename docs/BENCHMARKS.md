@@ -130,6 +130,20 @@ PROGpedia problem 34, real student submissions, 16 logical cores, single runs in
 
 In class mode, all 1,316 labelled copies in IR-Plag, Java/C++ and ConPlag are compared; none are skipped.
 
+## Landing page (Lighthouse)
+The live site, https://codedna-ochre.vercel.app, on 22 December 2026. Lighthouse 13.9.1 with its default mobile settings and its desktop preset, one run at a time from one laptop.
+
+| | Desktop (3 runs) | Mobile (6 runs) |
+|---|---|---|
+| Performance | 100, 100, 100 | 98, **92**, 100, 99, 99, **92** |
+| Accessibility | 100 | 100 |
+| Best practices | 100 | 100 in five runs, 96 in the last |
+| SEO | 100 | 100 |
+
+- The target was 95 or more. Desktop met it in every run, mobile in four of six.
+- In both runs that scored 92, the site's first reply took 4.6 to 4.8 s, against 0.4 to 0.7 s in the others. In the last run a font download was also cut off by a connection reset, which caused the 96.
+- The laptop's connection is the likely cause, but this is not proven: 15 separate requests to the site all got a reply within 1.3 s.
+
 ## Who copied from whom
 Without timestamps the estimate is undetermined for 353 of 355 IR-Plag pairs. With timestamps it repeats them: right when the original was submitted first, wrong when the copy was. **This is no better than "earliest is original"**, so the interface will show a timeline and the evidence, not an estimate.
 
