@@ -2,6 +2,8 @@
 
 **Status:** approved on 2026-12-16, including the items marked *(proposed)*. Built and published.
 
+**The pages below are the first version.** The site was then rebuilt as a suite of seven tools: see [TOOL_SUITE.md](TOOL_SUITE.md) for its pages, look and addresses. Everything here about intake, saving, privacy, testing and limits still holds. This class workflow is now Batch Check and Explain Match.
+
 ## Why
 
 The engine works, but using it means writing Python. The website has two audiences:

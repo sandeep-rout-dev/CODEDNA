@@ -523,3 +523,59 @@ Omar and Priya both treat a mark of exactly 40 as a fail. On the input `40 80 0`
 - A program can notice it is being tested and guess the answers; results show only what it did on these inputs.
 - An extension that blocks parts of pages can stop the sealed area; the page then says so.
 - Safari was not tested.
+
+## Phase 5, second pass: The tool suite
+
+### What we built and why
+The first website had one path: upload a class, review it. The brief asks for a suite of tools that share one layout. So the front was rebuilt around the same engine: Similarity Check, Cross-Language Check, Batch Check, Copy Graph, Code Tester, Explain Match and Templates, plus a landing page with a live demo.
+
+| Part | Job |
+|---|---|
+| `web/src/ui/` | Shared parts: the shell, themes, score rings, code editor, heatmap, graph canvas |
+| `web/src/tools/` | One page per tool |
+| `codedna.web.compare_pair` | Two programs: the score, its parts, the reasons, and a warning when code doesn't read as its language |
+| `web/src/tester/behaviour.ts` | Runs two programs on the same inputs and counts equal answers |
+| `codedna.web.starter_lines` | Which lines of a program a template removes |
+
+### Key ideas, simply
+- **Design tokens:** every colour has a name for its job ("structure", "panel"), and each theme gives the names other values. A page never mentions a colour itself.
+- **Code splitting:** each page is a separate download, fetched when first opened. The landing page doesn't wait for the code editor or the graph.
+- **Shadow root:** a part of a page with its own private styles. The security policy forbids adding `<style>` elements, but allows stylesheets built in memory, which the editor uses only inside a shadow root.
+- **Computed layout:** the graph's positions are worked out before anything is drawn, so the same class always gives the same picture.
+
+### Worked example: drawing 160,000 cells
+A heatmap of 400 students has 400 × 400 cells. As page elements that would be 160,000 boxes, and the browser would crawl. Instead one image of 400 × 400 points is filled in memory, one point per pair, and the browser enlarges it without blurring. The class page opens in under half a second. To find the pair under the pointer, the position is divided by the cell size: O(1), with no search.
+
+### Complexity
+*n* = students, *P* = pairs, *E* = links drawn, *t* = steps of the layout.
+
+| Step | Time | Why |
+|---|---|---|
+| Heatmap | O(n²) | One point per ordered pair |
+| Pair under the pointer | O(1) | A division and a table lookup |
+| Layout of one group of *g* | O(t · (g log g + E)) | The repulsion uses a quadtree, not every pair |
+| Moving the slider | O(P) | The engine already worked out the groups for all 14 steps |
+| Two-program check | as one pair in a class | It is the same code, with a class of two |
+
+### Five interview questions
+
+**1. Why show the parts of the score?** 0.80 can come from the same structure with everything moved, or from long identical runs. They mean different things to a teacher. The parts were measured all along; the page now shows them.
+
+**2. The security policy blocked your code editor. Why not loosen the policy?** The policy is the promise that a mistake can't send student code away. Loosening it for a library's convenience weakens the promise for everything. The library already had an allowed path, inside a shadow root, so the page was changed, not the policy.
+
+**3. How do you know that a rebuilt site didn't lose anything?** The old browser tests kept what they check and were only pointed at the new pages. Scores were compared before and after: the stored results gained the parts, and nothing else changed.
+
+**4. Two programs both crash on every input. Do they behave the same?** By the letter, yes. In truth it says the inputs were wrong. So no result is given, and the page says what probably happened.
+
+**5. A styling library hid your screen-reader text. How was that found?** Tailwind's `hidden` class removes an element, and ours, with the same name, hid it only from sight. Everything looked right. The automated accessibility check failed because a menu had lost its name. The class was renamed, and a test now checks that such text is still there.
+
+### Trade-offs rejected
+- **Next.js:** made for servers, and this site must not have one.
+- **Monaco:** the best-known editor, but several megabytes and hard to fit the policy.
+- **A physics graph that keeps moving:** lively, but the same class would look different each time.
+- **An arrow for "who copied whom":** the benchmarks don't support it.
+
+### Known limits
+- Only Python runs in the browser, so behaviour can't be compared across languages.
+- Classes saved before this version show the score without its parts, until they are compared again.
+- Safari was not tested.

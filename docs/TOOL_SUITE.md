@@ -2,7 +2,7 @@
 
 **Status:** direction B ("Sequencer") picked on 2026-12-18. Wireframes and both design systems:
 the design canvas "CodeDNA website: two design directions". Copy Graph arrows and the stack below
-follow the recommendations given with that pick.
+follow the recommendations given with that pick. Built on the `tool-suite` branch; plan in [TOOL_SUITE_PLAN.md](TOOL_SUITE_PLAN.md).
 
 ## Why
 

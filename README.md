@@ -44,7 +44,19 @@ JPlag and Dolos are built for one language at a time. Method, confidence interva
 
 ## Website
 
-A teacher drops in a zip and gets a ranked review list, both programs side by side with the reasons, groups of linked submissions, notes, and a printable report. The engine runs inside the browser, so **student code never leaves the teacher's computer**: 200 Java submissions take about 4 to 20 seconds. Its **Tests** tab runs a class's Python programs on the teacher's inputs, each in a sealed part of the browser with no connections, and lists pairs that share a rare wrong answer. It opens with a sample class.
+Seven tools share one engine, which runs inside the browser, so **student code never leaves the computer**:
+
+| Tool | What it does |
+|---|---|
+| Similarity Check | Two programs, with the score, its parts and the reasons |
+| Cross-Language Check | The same across two languages, with matching blocks linked |
+| Batch Check | A whole class from a zip: a ranked review list, a heatmap, filters. 200 Java submissions take about 4 to 20 seconds |
+| Copy Graph | Groups of linked submissions, and which came in earlier |
+| Code Tester | Runs Python programs on your tests, each in a sealed part of the browser, and lists pairs that share a rare wrong answer |
+| Explain Match | Why a pair was flagged, your marks and notes, and a printable report |
+| Templates | Starter code to leave out of every comparison |
+
+It opens with a sample class and a live demo.
 
 ```bash
 cd web
@@ -52,7 +64,7 @@ npm install
 npm run build && npm run serve       # then open http://127.0.0.1:4817
 ```
 
-More in [`web/README.md`](web/README.md) and [`docs/WEBSITE.md`](docs/WEBSITE.md).
+More in [`web/README.md`](web/README.md), [`docs/TOOL_SUITE.md`](docs/TOOL_SUITE.md) and [`docs/WEBSITE.md`](docs/WEBSITE.md).
 
 ## Languages
 
@@ -111,7 +123,7 @@ engine/codedna/     the engine (parsing, lowering, similarity, direction, rings,
 engine/tests/       unit and property-based tests
 web/                the website
 bench/              benchmark against JPlag and Dolos
-docs/               RESEARCH · BENCHMARKS · DECISIONS · SECURITY · WEBSITE · LEARN (.md)
+docs/               RESEARCH · BENCHMARKS · DECISIONS · SECURITY · WEBSITE · TOOL_SUITE · LEARN (.md)
 ```
 
 ## Design notes
