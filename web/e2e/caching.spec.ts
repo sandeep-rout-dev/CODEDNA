@@ -4,10 +4,10 @@ test("the engine is kept by the browser, under an address that changes with its 
   const answers: { path: string; cache: string }[] = [];
   page.on("response", (r) => answers.push({ path: new URL(r.url()).pathname, cache: r.headers()["cache-control"] ?? "" }));
   await page.goto("/#/new");
-  await page.waitForResponse(/pyodide\.asm\.wasm$/);
+  const files = () => answers.filter((a) => a.path.startsWith("/vendor/"));
+  await expect.poll(() => new Set(files().map((a) => a.path)).size, { timeout: 60_000 }).toBeGreaterThan(8);
   await page.waitForLoadState("networkidle");
-  const engine = answers.filter((a) => a.path.startsWith("/vendor/"));
-  expect(engine.length).toBeGreaterThan(8);
+  const engine = files();
   for (const { path, cache } of engine) {
     expect(path).toMatch(/^\/vendor\/[0-9a-f]{12}\//);
     expect(cache).toBe("public, max-age=31536000, immutable");

@@ -108,6 +108,8 @@ Seven tools share one engine, which runs inside the browser, so **student code n
 
 It opens with a sample class and a live demo.
 
+**Browsers:** the full browser tests run in Chrome, Edge, Firefox and WebKit, the engine behind Safari. Safari itself, on a Mac or an iPhone, has not been tried.
+
 ```bash
 cd web
 npm install
@@ -177,7 +179,7 @@ cd engine
 
 cd ../web
 npm test                             # unit and page tests
-npx playwright install chromium firefox
+npx playwright install chromium firefox webkit
 npm run e2e                          # real browsers: scores, privacy, the sealed area, accessibility
 ```
 

@@ -50,6 +50,12 @@ for (const colorScheme of ["light", "dark"] as const)
 
 /** Press Tab until something with this name has the focus. */
 async function tabTo(page: Page, name: RegExp) {
+  // Safari's Tab passes over links unless the person turns that on (or holds Option), so there
+  // a link is given the focus directly. Everything else must be reached with Tab.
+  if (page.context().browser()!.browserType().name() === "webkit") {
+    const link = page.getByRole("link", { name }).first();
+    if (await link.count()) return link.focus();
+  }
   for (let i = 0; i < 80; i++) {
     await page.keyboard.press("Tab");
     const focused = await page.evaluate(() => {

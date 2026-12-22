@@ -15,6 +15,12 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } }, // Safari's engine
+    // The browsers installed on this computer, only when asked for: INSTALLED=1 npx playwright test --project=edge
+    ...(process.env.INSTALLED ? [
+      { name: "chrome", use: { ...devices["Desktop Chrome"], channel: "chrome" } },
+      { name: "edge", use: { ...devices["Desktop Edge"], channel: "msedge" } },
+    ] : []),
   ],
   webServer: {
     command: `node scripts/serve.mjs dist-e2e ${port}`,

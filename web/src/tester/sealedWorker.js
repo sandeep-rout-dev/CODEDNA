@@ -5,8 +5,9 @@
 // engine/codedna/sandbox.py and then {"finished": true}. Answers are JSON text.
 
 const send = (message) => postMessage(JSON.stringify(message));
-const load = (bytes) => import(URL.createObjectURL(new Blob([bytes], { type: "text/javascript" })));
 const text = (bytes) => new TextDecoder().decode(bytes);
+// Not from a blob: address, because Safari refuses those in an area without an origin.
+const load = (bytes) => import("data:text/javascript;charset=utf-8," + encodeURIComponent(text(bytes)));
 
 async function start(files) {
   const real = globalThis.fetch;

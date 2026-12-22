@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Sealed area</title>
     <!-- The same rules as in vercel.json, so that the sealed area is also sealed during development. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src data:; connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' data: 'wasm-unsafe-eval'; worker-src data:; connect-src 'none'" />
   </head>
   <body>
     <script>

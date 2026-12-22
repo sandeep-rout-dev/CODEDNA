@@ -44,8 +44,8 @@ test("running tests sends nothing anywhere", async ({ page, baseURL }) => {
   await expect(page.getByRole("group", { name: "What MARKERNAME's program did" })).toContainText("MARKERINPUT");
 
   expect(sent.filter((s) => s.includes("MARKER"))).toEqual([]);
-  // The sealed area has no origin of its own: it reads Python's files from memory as blob:null/…
-  const elsewhere = sent.filter((s) => !s.startsWith(`GET ${baseURL}/`) && !s.startsWith("GET blob:null/") && !s.startsWith(`GET blob:${baseURL}/`));
+  // The sealed area has no origin of its own: it reads Python's loader from memory, as a data: address
+  const elsewhere = sent.filter((s) => !s.startsWith(`GET ${baseURL}/`) && !s.startsWith("GET data:text/javascript") && !s.startsWith(`GET blob:${baseURL}/`));
   expect(elsewhere).toEqual([]);
   expect(page.url()).not.toContain("MARKER");
 });

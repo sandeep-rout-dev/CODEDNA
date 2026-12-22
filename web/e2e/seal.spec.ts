@@ -41,7 +41,8 @@ test("the check itself can fail: a page without the policy does reach the server
   await page.evaluate(async (server) => {
     await fetch(`http://${server}/LEAK-control`);
     await new Promise((done) => {
-      new WebSocket(`ws://${server}/LEAK-control-socket`).onerror = done;
+      const socket = new WebSocket(`ws://${server}/LEAK-control-socket`);
+      socket.onerror = socket.onclose = done; // Safari only says that it closed
     });
   }, SERVER);
   expect((await seen(page)).filter((a) => a.includes("control")).slice(-2)).toEqual(["/LEAK-control", "/LEAK-control-socket"]);

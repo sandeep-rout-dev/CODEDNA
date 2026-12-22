@@ -17,9 +17,11 @@ npm run build && npm run serve       # the finished site, with its real security
 
 ```bash
 npm test                             # unit and page tests
-npx playwright install chromium firefox
+npx playwright install chromium firefox webkit
 npm run e2e                          # real browsers: scores, journey, privacy, accessibility
 ```
+
+The Chrome and Edge installed on the computer are tested only when asked for: `INSTALLED=1 npx playwright test --project=edge`.
 
 Two parts can run side by side on two ports: `E2E_PORT=4819 npx playwright test tools --project=firefox`.
 

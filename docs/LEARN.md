@@ -588,7 +588,7 @@ Earlier sections record what was true at that phase. **Where a number differs, u
 - Built **CodeDNA**, a code-similarity platform for C, C++, Java, JavaScript and Python, writing the detection algorithms from scratch (Rabin–Karp winnowing, Greedy String Tiling, subtree hashing); reached **0.958 AUC on 681 held-out pairs of contest code**, against 0.928 for JPlag and 0.908 for Dolos.
 - Designed a language-neutral program representation that found **86% of 1,991 cross-language translations**, with 1 false flag among 1,991 unrelated pairs.
 - Cut false flags on held-out tiny assignments **from 42% to 9% of honest pairs** by ranking each pair against its class, and documented the cost: about half of the copies are then flagged.
-- Shipped it as a React and TypeScript website that runs the Python engine in the browser through WebAssembly, so **no student code is uploaded**; student programs run in a sealed frame, checked by Playwright tests in Chromium and Firefox.
+- Shipped it as a React and TypeScript website that runs the Python engine in the browser through WebAssembly, so **no student code is uploaded**; student programs run in a sealed frame, checked by Playwright tests in Chromium, Firefox and WebKit.
 
 For a short CV, keep the first, second and fourth.
 
@@ -643,7 +643,10 @@ For a short CV, keep the first, second and fourth.
 
 **19. How do you safely run a stranger's program?** In the browser, each student's program gets a new Python inside a sandboxed frame with no origin and no network. It can't read saved classes. The page keeps the time and removes the whole frame when it runs out. Judging happens outside, on plain data. For other languages there is a locked-down Docker runner, but I have only unit-tested its command line, not run it, so the website doesn't offer it.
 
-**20. What are its limits, and what would you do next?** Rewritten logic defeats every tool I tested, including mine. Tiny tasks stay uncertain, AI-rewritten code and Safari are untested, and Dolos is faster at 100 to 200 students (1.6 s against 6.1 s at 200). Next I would test on real coursework with a teacher, and try tree edit distance for small changes inside a subtree.
+**20. What are its limits, and what would you do next?** Rewritten logic defeats every tool I tested, including mine. Tiny tasks stay uncertain, AI-rewritten code is untested, Safari was tested only through its engine, WebKit, and Dolos is faster at 100 to 200 students (1.6 s against 6.1 s at 200). Next I would test on real coursework with a teacher, and try tree edit distance for small changes inside a subtree.
+
+### A bug worth telling: Safari
+Everything passed in Chromium and Firefox, so the site looked finished. The first run in WebKit, Safari's engine, failed 16 of 43 tests. Three were only about the tests themselves; the other 13 had one cause: the Code Tester never started. The sealed frame has no origin, and it loaded Python's loader from a `blob:` address, which belongs to an origin. WebKit refuses that; the others allow it. Loading the same text from a `data:` address works everywhere and gives a student's program no new way out, which the hostile-program tests confirm. **Lesson:** "works in two browsers" says nothing about the third.
 
 ### Before an interview
 - Draw the pipeline and work through the winnowing example in Phase 2 by hand.
