@@ -5,6 +5,7 @@ import { TestResults } from "../components/TestResults";
 import type { ClassResult, Submission } from "../engine/types";
 import { startRun, stopRun, useRun, useRunFailure } from "../tester/currentRun";
 import { checkTests, chooseFile } from "../tester/runTests";
+import { State } from "../ui/ToolPage";
 import { type SavedTests, sameSettings, type TestResults as Results, type TestSettings } from "../tester/types";
 
 export const NEW_SETTINGS: TestSettings = {
@@ -75,7 +76,8 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
   };
 
   return (
-    <>
+    <div className="workspace">
+      <div className="panel side tests-panel">
       <fieldset className="plain" disabled={running}>
         <legend className="hidden">Tests</legend>
         <TestEditor settings={settings} onChange={change} problems={problems} />
@@ -121,14 +123,17 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
         </div>
       )}
 
-      {results && (
+      </div>
+      <div className="panel grow">
+      {results ? (
         <>
           {!sameSettings(results.settings, settings) && (
             <p className="notice">The tests have changed since this run. Run them again.</p>
           )}
           <TestResults id={id} results={results} result={result} />
         </>
-      )}
-    </>
+      ) : <State kind="empty">Who passed what, and which pairs share a rare wrong answer, appears here after a run.</State>}
+      </div>
+    </div>
   );
 }

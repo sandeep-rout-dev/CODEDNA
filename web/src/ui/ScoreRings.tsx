@@ -13,7 +13,8 @@ const RINGS: { signal: Signal; r: number }[] = [
 ];
 const show = (n: number) => n.toFixed(2);
 
-export function describe(score: number, structure: number | null, tokens: number, behaviour: Behaviour) {
+export function describe(score: number, structure: number | null, tokens: number | null, behaviour: Behaviour) {
+  if (tokens === null) return `Similarity ${show(score)}.`;
   const parts = [
     structure === null ? "Structure too small to measure" : `Structure ${show(structure)}`,
     `token order ${show(tokens)}`,
@@ -22,16 +23,21 @@ export function describe(score: number, structure: number | null, tokens: number
   return `Similarity ${show(score)}. ${parts.join(", ")}.`;
 }
 
-export function ScoreRings({ score, structure, tokens, behaviour, size = 160 }: {
-  score: number; structure: number | null; tokens: number; behaviour: Behaviour; size?: number;
+export function ScoreRings({ score, structure, tokens, behaviour, size = 160, only }: {
+  score: number; structure: number | null;
+  /** null when the parts were not kept: the score alone is then drawn, as one ring. */
+  tokens: number | null; behaviour: Behaviour; size?: number;
+  /** A tool that measures only behaviour: one ring, and "9 of 10" in the middle. */
+  only?: "behaviour";
 }) {
   const reduced = useReducedMotion();
-  const values: Record<Signal, number | null> = {
+  const values: Record<Signal, number | null> = only ? { structure: null, tokens: null, behaviour: score }
+    : tokens === null ? { structure: null, tokens: score, behaviour: null } : {
     structure, tokens, behaviour: behaviour && behaviour.total ? behaviour.same / behaviour.total : null,
   };
   return (
     <div className="rings" style={{ width: size, height: size }}>
-      <svg role="img" aria-label={describe(score, structure, tokens, behaviour)} width={size} height={size} viewBox="0 0 148 148">
+      <svg role="img" aria-label={only && behaviour ? `The same on ${behaviour.same} of ${behaviour.total} inputs` : describe(score, structure, tokens, behaviour)} width={size} height={size} viewBox="0 0 148 148">
         <g transform="rotate(-90 74 74)">
           {RINGS.map(({ signal, r }, i) => {
             const length = 2 * Math.PI * r;
@@ -53,7 +59,7 @@ export function ScoreRings({ score, structure, tokens, behaviour, size = 160 }: 
           })}
         </g>
       </svg>
-      <div className="rings-score" aria-hidden="true">{show(score)}</div>
+      <div className="rings-score" aria-hidden="true">{only && behaviour ? `${behaviour.same}/${behaviour.total}` : show(score)}</div>
     </div>
   );
 }

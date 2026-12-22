@@ -61,3 +61,31 @@ def test_a_syntax_error_is_a_warning_for_that_side():
     assert found["score"] is not None
     assert list(found["warnings"]) == ["b"]
     assert "Java" in found["warnings"]["b"]
+
+
+def test_an_explanation_keeps_its_signals():
+    found = pair(person("a.py", SUM), person("b.py", SUM))
+    assert found["detail"]["signals"] == found["signals"]
+
+
+STARTER = "def read():\n    return [int(x) for x in input().split()]\n"
+
+
+def starter_lines(path, text, starter):
+    request = {"file": {"path": path, "text": text}, "starter": starter}
+    return json.loads(web.starter_lines(json.dumps(request)))
+
+
+def test_the_lines_that_starter_code_removes_are_named():
+    text = STARTER + "\nmarks = read()\nprint(max(marks))\n"
+    found = starter_lines("a.py", text, [{"path": "starter.py", "text": STARTER}])
+    assert found == {"removed": [1, 2], "code": 4}
+
+
+def test_starter_code_that_is_not_there_removes_nothing():
+    found = starter_lines("a.py", "print(1)\n", [{"path": "starter.py", "text": STARTER}])
+    assert found == {"removed": [], "code": 1}
+
+
+def test_a_program_that_cannot_be_read_is_a_problem():
+    assert "problem" in starter_lines("a.txt", "hello", [])

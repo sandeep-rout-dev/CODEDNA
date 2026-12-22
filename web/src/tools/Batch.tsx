@@ -1,4 +1,5 @@
 import { type DragEvent, useEffect, useMemo, useState } from "react";
+import { SavedClasses } from "../components/SavedClasses";
 import { plural } from "../components/words";
 import { warmUp } from "../engine/pool";
 import type { SourceFile } from "../engine/types";
@@ -8,11 +9,13 @@ import { isSource } from "../intake/languages";
 import { decode, IntakeError, readUpload } from "../intake/read";
 import { readTimes } from "../intake/times";
 import { go } from "../route";
-import { askToPersist, isUnsaved, putClass } from "../store/db";
+import { askToPersist, isUnsaved, listTemplates, putClass, type Template } from "../store/db";
+import { ToolPage } from "../ui/ToolPage";
 
 const LARGE = 316; // above this the engine may skip pairs; see MAX_FULL_PAIRS in batch.py
 
-export function NewClass() {
+/** A whole class at once: add it here, or open a saved one. The class page does the comparing. */
+export function Batch() {
   const [title, setTitle] = useState("");
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [starter, setStarter] = useState<SourceFile[]>([]);
@@ -20,7 +23,11 @@ export function NewClass() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
-  useEffect(() => warmUp(), []);
+  const [templates, setTemplates] = useState<Template[]>([]);
+  useEffect(() => {
+    warmUp();
+    listTemplates().then(setTemplates, () => {}); // storage problems are reported beside the saved classes
+  }, []);
 
   const wrong = useMemo(() => nameProblems(drafts ?? []), [drafts]);
   const times = useMemo(() => readTimes(csv, (drafts ?? []).map((d) => d.name.trim())), [csv, drafts]);
@@ -89,8 +96,9 @@ export function NewClass() {
   };
 
   return (
-    <>
-      <h1>Check a class</h1>
+    <ToolPage title="Batch Check"
+      subtitle="A whole class at once: the most unusual pairs first, a heatmap of the class, and filters."
+      left={<>
       <label className="field">Class name
         <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
       </label>
@@ -111,13 +119,26 @@ export function NewClass() {
       {busy && <p role="status">Reading files…</p>}
       {problem && <p className="notice bad" role="alert">{problem}</p>}
 
-      {drafts && (
-        <>
+      </>}
+      right={<SavedClasses />}
+      below={drafts && (
+        <div className="panel found">
           <div className="two">
             <div>
               <label className="field">Starter code (optional)
                 <input type="file" multiple onChange={(e) => addStarter([...e.target.files!])} />
               </label>
+              {templates.length > 0 && (
+                <label>Use a saved template{" "}
+                  <select value="" onChange={(e) => {
+                    const chosen = templates.find((t) => t.id === e.target.value);
+                    if (chosen) setStarter(chosen.files);
+                  }}>
+                    <option value="">Choose…</option>
+                    {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                </label>
+              )}
               <p className="quiet">
                 {starter.length ? `${plural(starter.length, "file")} will be left out wherever students kept the code.`
                   : "Code you gave everyone. It is left out of the comparison."}
@@ -175,8 +196,7 @@ export function NewClass() {
                   disabled={busy || ready < 2 || Object.keys(wrong).length > 0}>
             Compare {plural(ready, "submission")}
           </button>
-        </>
-      )}
-    </>
+        </div>
+      )} />
   );
 }

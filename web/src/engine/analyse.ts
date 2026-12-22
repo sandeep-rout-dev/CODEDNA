@@ -146,14 +146,26 @@ export async function explainPair(
   }
 }
 
+/** Which lines of one program the starter code removes, and how many lines hold code. */
+export async function starterLines(
+  file: SourceFile, starter: SourceFile[], startPool: typeof Pool.start = Pool.start,
+): Promise<{ removed: number[]; code: number } | { problem: string }> {
+  return ask("starter_lines", { file, starter }, startPool);
+}
+
 /** Two programs side by side, for the Similarity and Cross-Language Check. */
 export async function comparePair(
   a: Submission, b: Submission, starter: SourceFile[], startPool: typeof Pool.start = Pool.start,
 ): Promise<PairComparison> {
+  return ask("compare_pair", { a, b, starter }, startPool);
+}
+
+/** One question to one engine worker. */
+async function ask(op: string, request: unknown, startPool: typeof Pool.start) {
   let pool: Pool | null = null;
   try {
     pool = await startPool(1);
-    const found = JSON.parse(await pool.call<string>(0, "compare_pair", [JSON.stringify({ a, b, starter })]));
+    const found = JSON.parse(await pool.call<string>(0, op, [JSON.stringify(request)]));
     pool.release();
     return found;
   } catch (error) {

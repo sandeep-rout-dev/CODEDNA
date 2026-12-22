@@ -3,69 +3,35 @@
  * engine in this browser. Cross-Language Check needs two different languages and lists the
  * matching blocks across them. Two Python programs can also be run on the same inputs.
  */
-import { useEffect, useId, useMemo, useState } from "react";
-import { comparePair, EngineError } from "../engine/analyse";
+import { useId, useState } from "react";
 import { fillNames } from "../engine/names";
-import type { Lines, PairComparison, PairDetail, Submission } from "../engine/types";
-import type { Mark } from "../ui/CodeEditor";
+import type { Lines } from "../engine/types";
 import { languageLabel } from "../ui/detect";
 import { Legend } from "../ui/Legend";
 import { type Behaviour, ScoreRings } from "../ui/ScoreRings";
 import { State, ToolPage } from "../ui/ToolPage";
 import { BehaviourPanel } from "./Behaviour";
 import { CROSS, SAME } from "./examples";
-import { filesOf, ProgramEditors, type Side, UploadAndExample, useTwoPrograms } from "./TwoPrograms";
+import { ProgramEditors, UploadAndExample, useComparison, useTwoPrograms } from "./TwoPrograms";
 
 const range = ([first, last]: Lines) => (first === last ? `line ${first}` : `lines ${first}–${last}`);
 const ranges = (lines: Lines[]) => lines.map(range).join(", ");
-const NONE: PairDetail["regions"] = [];
 
 export function Similarity({ mode }: { mode: "same" | "cross" }) {
   const programs = useTwoPrograms("python", mode === "cross" ? "java" : "python");
   const { a, b } = programs;
   const [behaviour, setBehaviour] = useState<Behaviour>(null);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [found, setFound] = useState<{ result: PairComparison; a: Side; b: Side } | null>(null);
-  const [active, setActive] = useState<number | null>(null);
+  const { busy, failed, result, regions, old, run, active, marks, warnings, pick } = useComparison(programs);
   const why = useId();
 
   const sameLanguage = mode === "cross" && a.language === b.language;
   const blocked = !programs.ready ? "Paste or upload both programs first."
     : sameLanguage ? `Both programs are in ${languageLabel(a.language)}. Cross-Language Check compares two languages.` : null;
-  const old = found !== null && (found.a.text !== a.text || found.b.text !== b.text
-    || found.a.language !== a.language || found.b.language !== b.language);
-
-  const run = async () => {
-    setBusy(true);
-    setFailed(null);
-    setActive(null);
-    const person = (name: string, side: Side): Submission =>
-      ({ name, files: filesOf(name.toLowerCase(), side), submittedAt: null });
-    try {
-      setFound({ result: await comparePair(person("A", a), person("B", b), []), a, b });
-    } catch (error) {
-      setFound(null);
-      setFailed(error instanceof EngineError ? error.message : "The programs could not be compared. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const regions = found?.result.detail?.regions ?? NONE;
-  const marks = useMemo(() => ({
-    a: regions.map((r, i): Mark => ({ id: i + 1, lines: r.a, tint: i })),
-    b: regions.map((r, i): Mark => ({ id: i + 1, lines: r.b, tint: i })),
-  }), [regions]);
-  useEffect(() => setActive(null), [found]);
-  const pick = (id: number) => setActive((now) => (now === id ? null : id));
-  const result = found?.result;
   const problems = result ? Object.entries(result.problems) : [];
 
   const left = (
     <>
-      <ProgramEditors programs={programs} marks={old ? undefined : marks} warnings={old ? {} : result?.warnings}
-                      active={active} onPick={pick} />
+      <ProgramEditors programs={programs} marks={marks} warnings={warnings} active={active} onPick={pick} />
       <div className="actions">
         <UploadAndExample programs={programs} example={mode === "cross" ? CROSS : SAME} />
         <span className="grow" />

@@ -299,3 +299,20 @@ test("a page that breaks says so instead of going blank, and other pages still o
   await waitFor(() => expect(screen.queryByText("This page stopped working")).toBeNull());
   vi.mocked(console.error).mockRestore();
 });
+
+test("pairs can be narrowed by language and by score", async () => {
+  const saved = exampleClass();
+  saved.submissions = saved.submissions.map((s) => (s.name === "chitra" ? { ...s, files: [{ path: "C.java", text: "class C {}" }] } : s));
+  await putClass(saved);
+  await open("#/class/c1");
+  await user.click(await screen.findByRole("tab", { name: /All pairs/ }));
+  const rows = () => within(screen.getByRole("table")).getAllByRole("row").slice(1);
+  expect(rows()).toHaveLength(3);
+  await user.selectOptions(screen.getByLabelText("Languages"), "Two languages");
+  expect(rows()).toHaveLength(2);
+  await user.selectOptions(screen.getByLabelText("Languages"), "Python only");
+  expect(rows().map((r) => r.textContent)).toEqual([expect.stringContaining("asha and bilal")]);
+  await user.selectOptions(screen.getByLabelText("Languages"), "Any language");
+  await user.selectOptions(screen.getByLabelText("Score"), "0.30 or more");
+  expect(rows()).toHaveLength(2);
+});

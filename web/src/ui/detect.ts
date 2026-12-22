@@ -1,4 +1,6 @@
 /** The five languages, and a careful guess at which one some pasted code is in. */
+import { EXTENSIONS, isSource } from "../intake/languages";
+
 export type Language = "c" | "cpp" | "java" | "javascript" | "python";
 
 export const LANGUAGES: { id: Language; label: string; extension: string }[] = [
@@ -12,8 +14,7 @@ export const LANGUAGES: { id: Language; label: string; extension: string }[] = [
 export const languageLabel = (id: Language) => LANGUAGES.find((l) => l.id === id)!.label;
 export const fileName = (stem: string, id: Language) => `${stem}.${LANGUAGES.find((l) => l.id === id)!.extension}`;
 export const languageOfPath = (path: string): Language | null =>
-  LANGUAGES.find((l) => path.toLowerCase().endsWith(`.${l.extension}`))?.id
-  ?? (/\.(cc|cxx|hpp|hh)$/i.test(path) ? "cpp" : /\.(h)$/i.test(path) ? "c" : /\.(mjs|cjs)$/i.test(path) ? "javascript" : null);
+  isSource(path) ? EXTENSIONS[path.split(".").at(-1)!.toLowerCase()] as Language : null;
 
 /** Signs that point to one language; each found adds its weight. */
 const SIGNS: Record<Language, [RegExp, number][]> = {

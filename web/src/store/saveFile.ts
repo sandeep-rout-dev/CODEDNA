@@ -108,6 +108,7 @@ const readDetail = (v: any): PairDetail => ({
   regions: list(v.regions, (r) => ({ a: readRanges(r.a), b: readRanges(r.b), size: number(r.size) })),
   filesA: list(v.filesA, readSpan),
   filesB: list(v.filesB, readSpan),
+  ...(v.signals === undefined ? {} : { signals: { structure: maybe(v.signals.structure, number), tokens: number(v.signals.tokens) } }),
 });
 
 function readResult(v: any, names: Set<string>): ClassResult {

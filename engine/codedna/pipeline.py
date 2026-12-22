@@ -103,13 +103,7 @@ def normalise(source, language, templates=(), thorough=False):
 def _analyse(source, language, templates, thorough):
     tree = _syntax(source, language)
     root = Lowerer(language, thorough).program(tree.root_node)
-    exact, pairs = _templates_by_kind(templates, language)
-    if pairs:  # by shape first, while the student's tree is still whole
-        lowered = [Lowerer(lang, thorough).program(_syntax(src, lang).root_node)
-                   for src, lang in pairs]  # fmt: skip
-        strip_structural(root, lowered)
-    if exact:
-        strip_boilerplate(root, Coverage(leaves(tree), [leaves(_syntax(t, language)) for t in exact]))
+    pairs = _strip_templates(root, tree, language, templates, thorough)
     names = frozenset(
         n.text
         for n in root.walk()
@@ -124,6 +118,31 @@ def _analyse(source, language, templates, thorough):
         language, root, tree.root_node.has_error, removed, names, _loop_forms(tree, language),
         messages=messages, comments=comments,
     )  # fmt: skip
+
+
+def _strip_templates(root, tree, language, templates, thorough):
+    """Take starter code out of `root`; returns the (source, language) pairs matched by shape."""
+    exact, pairs = _templates_by_kind(templates, language)
+    if pairs:  # by shape first, while the student's tree is still whole
+        lowered = [Lowerer(lang, thorough).program(_syntax(src, lang).root_node)
+                   for src, lang in pairs]  # fmt: skip
+        strip_structural(root, lowered)
+    if exact:
+        strip_boilerplate(root, Coverage(leaves(tree), [leaves(_syntax(t, language)) for t in exact]))
+    return pairs
+
+
+def starter_lines(source, language, templates):
+    """(lines that the starter code removes, how many lines hold code), for showing a teacher."""
+    tree = _syntax(source, language)
+    root = Lowerer(language, False).program(tree.root_node)
+    before = _code_lines(root)
+    _strip_templates(root, tree, language, templates, False)
+    return sorted(before - _code_lines(root)), len(before)
+
+
+def _code_lines(root):
+    return {n.start_line for n in root.walk() if n is not root}
 
 
 def normalise_many(files, language=None, templates=(), thorough=False):

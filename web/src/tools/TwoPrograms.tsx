@@ -1,6 +1,7 @@
 /** Two programs typed, pasted or uploaded: shared by every tool that takes a pair of files. */
-import { useState } from "react";
-import type { SourceFile } from "../engine/types";
+import { useEffect, useMemo, useState } from "react";
+import { comparePair, EngineError } from "../engine/analyse";
+import type { Lines, PairComparison, PairDetail, SourceFile, Submission } from "../engine/types";
 import { CodeEditor, type Mark } from "../ui/CodeEditor";
 import { detectLanguage, fileName, type Language, languageOfPath } from "../ui/detect";
 import { LanguageMenu } from "../ui/LanguageMenu";
@@ -33,10 +34,43 @@ export function useTwoPrograms(first: Language = "python", second: Language = "p
 
 export type TwoPrograms = ReturnType<typeof useTwoPrograms>;
 const NONE: Mark[] = [];
+const NO_REGIONS: PairDetail["regions"] = [];
 
-export function ProgramEditors({ programs, marks, warnings = {}, active = null, onPick }: {
+/** The engine's comparison of the two, which grows old when either program changes. */
+export function useComparison({ a, b }: TwoPrograms) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [found, setFound] = useState<{ result: PairComparison; a: Side; b: Side } | null>(null);
+  const [active, setActive] = useState<number | null>(null);
+  const old = found !== null && (found.a.text !== a.text || found.b.text !== b.text
+    || found.a.language !== a.language || found.b.language !== b.language);
+  const run = async () => {
+    setBusy(true);
+    setFailed(null);
+    const person = (name: string, side: Side): Submission => ({ name, files: filesOf(name.toLowerCase(), side), submittedAt: null });
+    try {
+      setFound({ result: await comparePair(person("A", a), person("B", b), []), a, b });
+    } catch (error) {
+      setFound(null);
+      setFailed(error instanceof EngineError ? error.message : "The programs could not be compared. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => setActive(null), [found]);
+  const result = found?.result;
+  const regions = result?.detail?.regions ?? NO_REGIONS;
+  const marks = useMemo(() => ({
+    a: regions.map((r, i): Mark => ({ id: i + 1, lines: r.a, tint: i })),
+    b: regions.map((r, i): Mark => ({ id: i + 1, lines: r.b, tint: i })),
+  }), [regions]);
+  return { busy, failed, result, regions, old, run, active, marks: old ? undefined : marks, warnings: old ? {} : result?.warnings,
+           pick: (id: number) => setActive((now) => (now === id ? null : id)) };
+}
+
+export function ProgramEditors({ programs, marks, warnings = {}, active = null, focus, onPick }: {
   programs: TwoPrograms; marks?: { a: Mark[]; b: Mark[] }; warnings?: { a?: string; b?: string };
-  active?: number | null; onPick?(id: number): void;
+  active?: number | null; focus?: { a: Lines[]; b: Lines[] }; onPick?(id: number): void;
 }) {
   const one = (side: "a" | "b", value: Side, set: Change) => {
     const name = side.toUpperCase();
@@ -49,7 +83,7 @@ export function ProgramEditors({ programs, marks, warnings = {}, active = null, 
                         hint={value.chosen || !value.text.trim() ? undefined : detectLanguage(value.text) ? "detected" : "check the language"} />
         </div>
         <CodeEditor label={`Program ${name}`} language={value.language} value={value.text} marks={marks?.[side] ?? NONE}
-                    active={active} onPick={onPick}
+                    active={active} focus={focus?.[side]} onPick={onPick}
                     onChange={(text) => set((old) => ({ ...old, text, language: old.chosen ? old.language : detectLanguage(text) ?? old.language }))} />
         {warnings[side] && <p className="warn">{warnings[side]}</p>}
       </div>

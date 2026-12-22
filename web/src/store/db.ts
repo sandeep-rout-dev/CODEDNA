@@ -28,6 +28,9 @@ export type ClassInfo = Pick<SavedClass, "id" | "title" | "createdAt" | "changed
   unsaved?: true;
 };
 
+/** Starter code the teacher keeps for several classes. */
+export type Template = { id: string; name: string; files: SourceFile[]; createdAt: string };
+
 interface Schema extends DBSchema {
   classes: { key: string; value: Pick<SavedClass, "id" | "submissions" | "starter" | "result" | "comparedAt"> };
   info: { key: string; value: ClassInfo };
@@ -37,6 +40,7 @@ interface Schema extends DBSchema {
   // and apart from each other, so that typing a test never writes the results again.
   tests: { key: string; value: { classId: string; settings: TestSettings } };
   results: { key: string; value: { classId: string; results: TestResults } };
+  templates: { key: string; value: Template };
 }
 
 type Store = IDBPDatabase<Schema>;
@@ -58,7 +62,7 @@ export class OtherTabError extends Error {
 export const openStore = (name = "codedna"): Promise<Store> =>
   new Promise((resolve, reject) => {
     let late = false;
-    openDB<Schema>(name, 3, {
+    openDB<Schema>(name, 4, {
       async upgrade(db, from, _, tx) {
         if (from < 1) {
           db.createObjectStore("classes", { keyPath: "id" });
@@ -66,6 +70,8 @@ export const openStore = (name = "codedna"): Promise<Store> =>
           db.createObjectStore("reviews", { keyPath: ["classId", "key"] });
         }
         if (from < 2) db.createObjectStore("tests", { keyPath: "classId" });
+        if (from < 4) db.createObjectStore("templates", { keyPath: "id" });
+        if (from >= 3) return;
         const results = db.createObjectStore("results", { keyPath: "classId" });
         if (from === 2) { // version 2 kept the results with the tests
           const tests = tx.objectStore("tests");
@@ -390,6 +396,14 @@ export function onTests(heard: (change: TestsChange) => void): () => void {
     inThisTab.delete(heard);
   };
 }
+
+// ---- templates --------------------------------------------------------------------
+
+export async function listTemplates(): Promise<Template[]> {
+  return (await (await store()).getAll("templates")).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+export const putTemplate = async (template: Template) => saving((await store()).put("templates", template));
+export const deleteTemplate = async (id: string) => (await store()).delete("templates", id);
 
 export async function markBackedUp(id: string): Promise<void> {
   const here = unsaved.get(id);

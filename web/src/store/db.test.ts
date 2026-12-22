@@ -2,8 +2,8 @@ import "fake-indexeddb/auto";
 import { openDB } from "idb";
 import { beforeEach, expect, test, vi } from "vitest";
 import { pairKey } from "../engine/types";
-import { changeReview, deleteClass, getClass, getReviews, getTests, isUnsaved, listClasses, markBackedUp, needsBackup, onReview, onTests,
-         openStore, OtherTabError, putClass, putReview, putTestResults, putTests, putTestSettings, saveAgain, StorageFullError,
+import { changeReview, deleteClass, deleteTemplate, getClass, getReviews, getTests, isUnsaved, listClasses, listTemplates, markBackedUp, needsBackup, onReview, onTests,
+         openStore, OtherTabError, putClass, putReview, putTemplate, putTestResults, putTests, putTestSettings, saveAgain, StorageFullError,
          unsavedWork } from "./db";
 import { exampleClass, exampleTests, result, review, settings } from "./example";
 
@@ -347,4 +347,27 @@ test("classes and notes saved by the first version are still there", async () =>
   expect(await db.getAll("tests")).toEqual([]);
   expect(await db.getAll("results")).toEqual([]);
   db.close();
+});
+
+test("templates are saved, replaced and deleted, and the third version's data is kept", async () => {
+  const old = await openDB("third", 3, {
+    upgrade(db) {
+      for (const [name, keyPath] of [["classes", "id"], ["info", "id"], ["reviews", ["classId", "key"]], ["tests", "classId"], ["results", "classId"]] as const)
+        db.createObjectStore(name, { keyPath: keyPath as string });
+    },
+  });
+  await old.put("tests", { classId: "c1", settings });
+  await old.put("results", { classId: "c1", results: exampleTests().results });
+  old.close();
+  const db = await openStore("third");
+  expect(await db.get("tests", "c1")).toEqual({ classId: "c1", settings });
+  expect(await db.get("results", "c1")).toEqual({ classId: "c1", results: exampleTests().results });
+  expect(await db.getAll("templates")).toEqual([]);
+  db.close();
+  const one = { id: "t1", name: "Lab", files: [{ path: "a.py", text: "x" }], createdAt: "2026-01-01T00:00:00.000Z" };
+  await putTemplate(one);
+  await putTemplate({ ...one, name: "Lab 2" });
+  expect((await listTemplates()).map((t) => t.name)).toEqual(["Lab 2"]);
+  await deleteTemplate("t1");
+  expect(await listTemplates()).toEqual([]);
 });

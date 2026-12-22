@@ -1,12 +1,12 @@
 /** For page tests: a plain text box with the code editor's props, as jsdom can't type into CodeMirror. */
 import type { Mark } from "./CodeEditor";
 
-export function FakeEditor({ label, value, onChange, marks = [], active = null, onPick }: {
-  label: string; value: string; onChange?(text: string): void; marks?: Mark[]; active?: number | null; onPick?(id: number): void;
+export function FakeEditor({ label, value, onChange, marks = [], active = null, focus, onPick }: {
+  label: string; value: string; onChange?(text: string): void; marks?: Mark[]; active?: number | null; focus?: [number, number][]; onPick?(id: number): void;
 }) {
   return (
     <div>
-      <textarea aria-label={label} value={value} onChange={(e) => onChange?.(e.target.value)} />
+      <textarea aria-label={label} data-focus={focus && JSON.stringify(focus)} value={value} onChange={(e) => onChange?.(e.target.value)} />
       {marks.length > 0 && onPick && (
         <div role="group" aria-label={`Matches in ${label}`}>
           {marks.map((m) => (

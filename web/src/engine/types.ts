@@ -37,7 +37,12 @@ export type PairDetail = {
   regions: { a: Lines[]; b: Lines[]; size: number }[];
   filesA: FileSpan[];
   filesB: FileSpan[];
+  /** Missing in classes compared before signals were kept. */
+  signals?: Signals;
 };
+
+/** Token order is tiling and fingerprints together; structure is null for programs too small for it. */
+export type Signals = { structure: number | null; tokens: number };
 
 export type ClassResult = {
   engineVersion: string;
@@ -57,8 +62,7 @@ export type ClassResult = {
 /** Two programs compared on their own. A problem means that side can't be compared at all. */
 export type PairComparison = {
   score: number | null;
-  /** Token order is tiling and fingerprints together; structure is null for programs too small for it. */
-  signals: { structure: number | null; tokens: number } | null;
+  signals: Signals | null;
   detail: PairDetail | null;
   problems: { a?: string; b?: string };
   warnings: { a?: string; b?: string };

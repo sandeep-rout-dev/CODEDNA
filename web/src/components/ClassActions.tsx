@@ -36,7 +36,7 @@ export function ClassActions({ id, title }: { id: string; title: string }) {
       {asking && (
         <Confirm question={`Delete "${title}", with its code, marks, notes and tests, from this browser? This can't be undone.`}
                  yes="Delete" no="Keep it" onNo={() => setAsking(false)}
-                 onYes={() => { setAsking(false); attempt(deleteClass(id).then(() => go("/")), "The class could not be deleted."); }} />
+                 onYes={() => { setAsking(false); attempt(deleteClass(id).then(() => go("/tools/batch")), "The class could not be deleted."); }} />
       )}
     </div>
   );

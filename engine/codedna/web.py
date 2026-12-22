@@ -19,7 +19,7 @@ import pickle
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from . import __version__, classtest
+from . import __version__, classtest, pipeline
 from .batch import Submission, choose_pairs, prepare_submission
 from .batch import finish as rank
 from .direction import estimate_direction
@@ -142,13 +142,8 @@ def compare_pair(request):
                       "warnings": warnings})  # fmt: skip
     (one, a), (two, b) = ready["a"], ready["b"]
     comparison = compare(one, two, NOTHING_COMMON)
-    weights, signals = comparison.weights, comparison.signals
-    token_weight = weights["tiling"] + weights["fingerprints"]
-    tokens = (weights["tiling"] * signals["tiling"]
-              + weights["fingerprints"] * signals["fingerprints"]) / token_weight  # fmt: skip
-    structure = signals["structure"] if weights["structure"] else None
     detail = _detail(a, b, comparison, None, None, _files(asked["a"], one), _files(asked["b"], two))
-    return _json({"score": comparison.score, "signals": {"structure": structure, "tokens": tokens},
+    return _json({"score": comparison.score, "signals": _signals(comparison),
                   "detail": detail, "problems": {}, "warnings": warnings})  # fmt: skip
 
 
@@ -200,7 +195,32 @@ def _detail(a, b, comparison, percentile, standout, files_a, files_b):
                     for r in comparison.regions if r.kind == "sequence"],
         "filesA": files_a,
         "filesB": files_b,
+        "signals": _signals(comparison),
     }  # fmt: skip
+
+
+def _signals(comparison):
+    """The parts of the score as the page shows them: token order is tiling and fingerprints
+    together, by their weights; structure is None for programs too small for it."""
+    weights, signals = comparison.weights, comparison.signals
+    token_weight = weights["tiling"] + weights["fingerprints"]
+    tokens = (weights["tiling"] * signals["tiling"]
+              + weights["fingerprints"] * signals["fingerprints"]) / token_weight  # fmt: skip
+    return {"structure": signals["structure"] if weights["structure"] else None, "tokens": tokens}
+
+
+def starter_lines(request):
+    """Which lines of one program the starter code removes."""
+    asked = json.loads(request)
+    path, text = asked["file"]["path"], asked["file"]["text"]
+    language = detect_language(path)
+    if language is None:
+        return _json({"problem": "This file type is not supported"})
+    try:
+        removed, code = pipeline.starter_lines(text, language, _starter(asked["starter"]))
+    except (ValueError, RecursionError) as error:
+        return _json({"problem": str(error)})
+    return _json({"removed": removed, "code": code})
 
 
 # ---- the Code Tester ---------------------------------------------------------------

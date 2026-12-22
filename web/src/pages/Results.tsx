@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { ClassActions } from "../components/ClassActions";
 import { Compare } from "../components/Compare";
-import { Groups } from "../components/Groups";
 import { NotSaved } from "../components/NotSaved";
 import { PairTable } from "../components/PairTable";
 import { Tabs } from "../components/Tabs";
@@ -12,6 +11,8 @@ import { go } from "../route";
 import type { SavedClass } from "../store/db";
 import { type Reviews, SAMPLE, useClass } from "../store/useClass";
 import type { SavedTests, TestResults, TestSettings } from "../tester/types";
+import { CopyGraph } from "../tools/CopyGraph";
+import { Heatmap } from "../ui/Heatmap";
 import { TestsTab } from "./TestsTab";
 
 /** The tab a class showed when one of its pairs was opened, so that coming back returns to it. */
@@ -46,10 +47,10 @@ export function Results({ id }: { id: string }) {
           <Found saved={saved} result={result} reviews={reviews} tests={tests} onSettings={saveSettings} onResults={saveResults} />
         </>
       ) : (
-        <Compare saved={saved} onCancel={() => (result ? setAgain(false) : go("/"))}
+        <Compare saved={saved} onCancel={() => (result ? setAgain(false) : go("/tools/batch"))}
                  onDone={(found) => { void saveResult(found); setAgain(false); }} />
       )}
-      {id === SAMPLE ? <p><a className="button main" href="#/new">Check your own class</a></p>
+      {id === SAMPLE ? <p><a className="button main" href="#/tools/batch">Check your own class</a></p>
         : <ClassActions id={id} title={saved.title} />}
     </>
   );
@@ -62,7 +63,7 @@ export function NoClass({ saved, error }: { saved: null | undefined; error: stri
     <>
       <h1>{error ? "This class can't be opened" : "Class not found"}</h1>
       <p>{error ?? "This class isn't saved in this browser. It may have been deleted, or saved on another computer."}</p>
-      <p><a href="#/">Go to the start page</a></p>
+      <p><a href="#/tools/batch">Go to your classes</a></p>
     </>
   );
 }
@@ -82,6 +83,17 @@ function Found({ saved, result, reviews, tests, onSettings, onResults }: {
   const pairs = result.pairs.map((pair, index) => ({ pair, index }));
   const toReview = pairs.filter(({ pair }) => pair.review);
   const skipped = Object.entries(result.failed);
+  const beside = (list: ReactNode) => (
+    <div className="workspace">
+      <div className="panel grow">{list}</div>
+      {result.analysed.length > 1 && (
+        <section className="panel side" aria-label="Heatmap">
+          <h2>Class heatmap</h2>
+          <Heatmap id={saved.id} result={result} />
+        </section>
+      )}
+    </div>
+  );
   const tiny = pairs.length > 0 && result.pairs.every((p) => p.standout === null);
 
   return (
@@ -99,21 +111,21 @@ function Found({ saved, result, reviews, tests, onSettings, onResults }: {
       <Tabs label="Results" active={tab} onChange={setTab} tabs={[
         {
           id: "review", label: `To review (${toReview.length.toLocaleString("en")})`,
-          content: toReview.length ? (
+          content: beside(toReview.length ? (
             <>
               {toReview.length > 30 && <p>The most unusual pairs come first, so start at the top. You don't need to open every one.</p>}
               <PairTable id={saved.id} pairs={toReview} reviews={reviews} />
               <p className="quiet">This list can miss copies, especially on short tasks. A pair that isn't listed has not been cleared.</p>
             </>
-          ) : <p className="notice">No pair stands out in this class. That doesn't mean nothing was shared.</p>,
+          ) : <p className="notice">No pair stands out in this class. That doesn't mean nothing was shared.</p>),
         },
         {
           id: "all", label: `All pairs (${pairs.length.toLocaleString("en")})`,
-          content: <PairTable id={saved.id} pairs={pairs} reviews={reviews} filters />,
+          content: beside(<PairTable id={saved.id} pairs={pairs} reviews={reviews} submissions={saved.submissions} />),
         },
         {
           id: "groups", label: "Groups",
-          content: <Groups id={saved.id} result={result} reviews={reviews} />,
+          content: <CopyGraph id={saved.id} result={result} submissions={saved.submissions} reviews={reviews} />,
         },
         {
           id: "tests", label: "Tests",

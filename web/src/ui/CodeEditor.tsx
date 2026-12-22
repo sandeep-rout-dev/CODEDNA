@@ -51,31 +51,37 @@ const frame = EditorView.theme({
   ".cm-line.r5": { backgroundColor: "color-mix(in srgb, var(--r5) 70%, transparent)" },
 });
 
-const setMarks = StateEffect.define<{ marks: Mark[]; active: number | null }>();
+const setMarks = StateEffect.define<{ marks: Mark[]; active: number | null; focus?: Lines[] }>();
 const markField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(set, tr) {
-    for (const effect of tr.effects) if (effect.is(setMarks)) return decorate(tr.state, effect.value.marks, effect.value.active);
+    for (const effect of tr.effects) if (effect.is(setMarks)) return decorate(tr.state, effect.value);
     return set.map(tr.changes);
   },
   provide: (field) => EditorView.decorations.from(field),
 });
 
-function decorate(state: EditorState, marks: Mark[], active: number | null): DecorationSet {
+function decorate(state: EditorState, { marks, active, focus = [] }: { marks: Mark[]; active: number | null; focus?: Lines[] }): DecorationSet {
   const classes = new Map<number, string>();
   for (const mark of marks)
     for (const [first, last] of mark.lines)
       for (let n = Math.max(1, first); n <= Math.min(last, state.doc.lines); n++)
         if (!classes.has(n)) classes.set(n, `r${mark.tint % 6}${mark.id === active ? " active" : ""}`);
+  for (const [first, last] of focus)
+    for (let n = Math.max(1, first); n <= Math.min(last, state.doc.lines); n++) classes.set(n, `${classes.get(n) ?? ""} active`.trim());
   const builder = new RangeSetBuilder<Decoration>();
   for (const n of [...classes.keys()].sort((x, y) => x - y))
     builder.add(state.doc.line(n).from, state.doc.line(n).from, Decoration.line({ class: classes.get(n)! }));
   return builder.finish();
 }
 
-export function CodeEditor({ label, language, value, onChange, readOnly = false, marks = [], active = null, onPick, minLines = 12 }: {
+const NONE: Mark[] = [];
+
+export function CodeEditor({ label, language, value, onChange, readOnly = false, marks = NONE, active = null, focus, onPick, minLines = 12 }: {
   label: string; language: Language; value: string; onChange?(text: string): void; readOnly?: boolean;
-  marks?: Mark[]; active?: number | null; onPick?(id: number): void; minLines?: number;
+  marks?: Mark[]; active?: number | null;
+  /** Lines to point out besides the marks, such as those a reason is about. */
+  focus?: Lines[]; onPick?(id: number): void; minLines?: number;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -129,12 +135,11 @@ export function CodeEditor({ label, language, value, onChange, readOnly = false,
 
   useEffect(() => {
     const editor = view.current!;
-    const effects: StateEffect<unknown>[] = [setMarks.of({ marks, active })];
-    const chosen = marks.find((m) => m.id === active);
-    if (chosen && chosen.lines.length && chosen.lines[0][0] <= editor.state.doc.lines)
-      effects.push(EditorView.scrollIntoView(editor.state.doc.line(chosen.lines[0][0]).from, { y: "center" }));
+    const effects: StateEffect<unknown>[] = [setMarks.of({ marks, active, focus })];
+    const to = (focus ?? marks.find((m) => m.id === active)?.lines)?.[0]?.[0];
+    if (to && to <= editor.state.doc.lines) effects.push(EditorView.scrollIntoView(editor.state.doc.line(to).from, { y: "center" }));
     editor.dispatch({ effects });
-  }, [marks, active, value]);
+  }, [marks, active, focus, value]);
 
   return (
     <div className="editor">

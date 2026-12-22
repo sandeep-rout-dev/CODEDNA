@@ -302,3 +302,40 @@ select.lang { min-height: 36px; border-radius: 999px; padding: 0 0.75rem; }
 .differences { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
 .differences li { background: var(--raised); border-radius: 12px; padding: 0.75rem 1rem; }
 .differences h4 { font-size: 0.85rem; color: var(--soft); margin: 0.5rem 0 0.2rem; }
+
+/* Class tools */
+.workspace > .panel.grow > :first-child, .workspace > .panel.side > :first-child { margin-top: 0; }
+.panel .card { background: var(--raised); }
+.panel table { background: transparent; }
+.found { margin-top: 1.25rem; }
+.class-bar { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; margin-top: 1.25rem; }
+.class-bar select, .pair-picker select { max-width: min(100%, 22rem); }
+.pair-picker { display: block; font-weight: 600; margin-bottom: 1rem; }
+.pair-picker select { display: block; width: 100%; font-weight: 400; margin-top: 0.3rem; }
+.pair-names { font-size: 1.6rem; margin: 1rem 0 0.25rem; }
+.modes { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.3rem; margin-top: 1rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 999px; }
+.modes button { border: 0; background: none; border-radius: 999px; min-height: 40px; padding: 0 1rem; color: var(--soft); }
+.modes button[aria-pressed="true"] { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+.heatmap { border-radius: 8px; }
+.map-box { position: relative; aspect-ratio: 1; }
+.map-box canvas { width: 100%; height: 100%; image-rendering: pixelated; border-radius: 8px; cursor: pointer; display: block; }
+.map-box .here { position: absolute; pointer-events: none; outline: 2px solid var(--ink); outline-offset: 1px; min-width: 4px; min-height: 4px; }
+.heat-name { min-height: 3.1em; font-size: 0.94rem; overflow-wrap: anywhere; }
+.scale { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--soft); }
+.scale i { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--raised), var(--brand)); }
+.__________cytoscape_container { position: relative; }
+.graph-box { height: clamp(18rem, 55vh, 34rem); background: var(--page); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.graph-tools { display: flex; align-items: center; gap: 0.5rem; margin: 0.6rem 0 1.25rem; }
+.graph-tools button { min-width: 44px; border-radius: 999px; }
+.timeline { margin: 0.6rem 0; }
+.track { position: relative; height: 12px; margin: 0.25rem 6px; }
+.track::before { content: ""; position: absolute; left: -6px; right: -6px; top: 5px; height: 2px; background: var(--line); }
+.track i { position: absolute; top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--brand); border: 2px solid var(--raised); }
+.templates { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+.templates li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.templates input { flex: 1 1 9rem; min-width: 0; }
+.tests-panel { flex-basis: 30rem; }
+.tests-panel .test { grid-template-columns: 1.4rem minmax(0, 1fr); }
+.tests-panel .test .field, .tests-panel .test .remove, .tests-panel .test .warn { grid-column: 2; }
+.tests-panel .test .remove { justify-self: start; }
+.panel .review { padding: 1rem; margin-top: 1.25rem; }

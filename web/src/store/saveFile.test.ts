@@ -90,3 +90,10 @@ test("an output that was cut stays marked as cut, and nothing else can be marked
   expect(opened.tests!.results!.students[0].cases[0].cut).toBe(true);
   expect(opened.tests!.results!.students[0].cases[1]).not.toHaveProperty("cut");
 });
+
+test("the parts of a score are kept, and older files without them still open", () => {
+  const key = '["asha","bilal"]';
+  const opened = fromFile(edited((c) => { c.class.result.details[key].signals = { structure: null, tokens: 0.7, extra: 1 }; }));
+  expect(opened.class.result!.details[key].signals).toEqual({ structure: null, tokens: 0.7 });
+  expect(fromFile(edited(() => {})).class.result!.details[key]).not.toHaveProperty("signals");
+});

@@ -9,6 +9,7 @@ import { stopRun } from "../tester/currentRun";
 import * as tester from "../tester/runTests";
 import type { TestResults, TestSettings } from "../tester/types";
 
+vi.mock("../ui/GraphCanvas", () => ({ GraphCanvas: () => null })); // jsdom has no canvas
 vi.mock("../engine/pool", () => ({ warmUp: vi.fn(), workerCount: () => 1, Pool: { start: vi.fn() } }));
 vi.mock("../tester/runTests", async (original) => ({
   ...(await original<typeof tester>()), runTests: vi.fn(), checkTests: vi.fn(async () => []), makeInputs: vi.fn(),
