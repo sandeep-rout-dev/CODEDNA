@@ -6,6 +6,8 @@
 >
 > Scores are evidence for a person to review, not a verdict. Very short programs often look alike by chance: see [the benchmarks](docs/BENCHMARKS.md), including what doesn't work.
 
+![A tour of CodeDNA: a C++ program compared with its Python translation, a class heatmap, the graph of linked submissions, and the reasons for one pair](docs/img/demo.gif)
+
 ## Why another similarity tool
 
 Tools like MOSS, JPlag and Dolos already do fingerprint- and token-based matching well. CodeDNA focuses on three things they do only partly:
@@ -31,6 +33,54 @@ The "cleaned" step is what makes it hard to fool:
 - **Starter code is stripped** — by exact tokens, and by shape for large pieces, so renamed or translated starter code is removed too.
 
 The score blends **0.50 reorder-proof structure + 0.35 fingerprints + 0.15 in-order tiling**, fitted on training data only. Matching message text or comments can add a little. In a class, pairs are ranked by how far they **stand out** from what their files usually score, because on short tasks honest answers look alike. Groups of related submissions ("rings") are surfaced for a whole class at once.
+
+## Architecture
+
+The same Python engine runs as a normal package and inside the browser, through Pyodide. There is no server.
+
+```mermaid
+flowchart TB
+    code["Submissions<br/>C, C++, Java, JavaScript, Python"]
+
+    subgraph browser["The teacher's browser: nothing is uploaded"]
+        direction TB
+        site["Website<br/>React, TypeScript"]
+        parse["Syntax trees<br/>tree-sitter"]
+        subgraph workers["Engine: Python in a pool of web workers (Pyodide)"]
+            direction TB
+            ir["Neutral form<br/>loops unified, helpers expanded,<br/>dead and starter code removed"]
+            tree["Subtree hashing<br/>0.50"]
+            prints["Winnowed fingerprints<br/>0.35"]
+            tiles["Greedy String Tiling<br/>0.15"]
+            rank["Score, ranking against the class,<br/>groups, reasons"]
+            ir --> tree & prints & tiles --> rank
+        end
+        sealed["Sealed frame<br/>runs Python programs,<br/>no network, no saved data"]
+        store[("Saved classes<br/>IndexedDB")]
+        site --> parse --> ir
+        rank --> site
+        site <--> sealed
+        site <--> store
+    end
+
+    code --> site
+    site --> report["Printable report"]
+```
+
+## Algorithms
+
+Everything after parsing is written from scratch in this repository.
+
+| Algorithm | What it does here | Time | Code |
+|---|---|---|---|
+| Rabin–Karp rolling hash and winnowing | Fingerprints of 12-token runs. Any shared run of 19 tokens is found | O(n) | [`fingerprint.py`](engine/codedna/fingerprint.py) |
+| Greedy String Tiling | Finds the exact matching regions, longest first | O(n³) worst case, far less in practice thanks to hashing | [`tiling.py`](engine/codedna/tiling.py) |
+| Subtree (Merkle-style) hashing | Matches structure even when statements are moved | O(n log n) | [`subtree.py`](engine/codedna/subtree.py) |
+| Inverted index | Picks the pairs worth comparing in classes above 50,000 pairs | O(Σ df²) | [`batch.py`](engine/codedna/batch.py) |
+| Union-find | Groups linked submissions | O(E α(N)) | [`rings.py`](engine/codedna/rings.py) |
+| Topological order of the call graph | Expands helper functions, innermost first | O(size after expansion), capped | [`restructure.py`](engine/codedna/restructure.py) |
+
+*n* = tokens or nodes in a program, *df* = submissions sharing a fingerprint, *E* = links, *N* = submissions.
 
 ## Results
 
@@ -65,6 +115,16 @@ npm run build && npm run serve       # then open http://127.0.0.1:4817
 ```
 
 More in [`web/README.md`](web/README.md), [`docs/TOOL_SUITE.md`](docs/TOOL_SUITE.md) and [`docs/WEBSITE.md`](docs/WEBSITE.md).
+
+## Tech stack
+
+| Part | Built with |
+|---|---|
+| Engine | Python; tree-sitter for parsing only |
+| Website | React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, CodeMirror 6, Cytoscape.js |
+| In the browser | Pyodide (Python in WebAssembly), web-tree-sitter, web workers, IndexedDB |
+| Tests | pytest, Hypothesis, Vitest, Playwright, axe |
+| Hosting | Vercel, static files only |
 
 ## Languages
 
@@ -114,6 +174,11 @@ print(compare(a, b).score)                     # 0.0 – 1.0
 ```bash
 cd engine
 .venv/Scripts/python -m pytest       # unit + property (Hypothesis) tests
+
+cd ../web
+npm test                             # unit and page tests
+npx playwright install chromium firefox
+npm run e2e                          # real browsers: scores, privacy, the sealed area, accessibility
 ```
 
 ## Project layout
@@ -123,7 +188,7 @@ engine/codedna/     the engine (parsing, lowering, similarity, direction, rings,
 engine/tests/       unit and property-based tests
 web/                the website
 bench/              benchmark against JPlag and Dolos
-docs/               RESEARCH · BENCHMARKS · DECISIONS · SECURITY · WEBSITE · TOOL_SUITE · LEARN (.md)
+docs/               RESEARCH · BENCHMARKS · DECISIONS · SECURITY · WEBSITE · TOOL_SUITE · LEARN · DEMO_SCRIPT (.md)
 ```
 
 ## Design notes
