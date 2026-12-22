@@ -7,8 +7,8 @@ export type Example = { language: Language; text: string };
 export const SAME: [Example, Example] = [
   { language: "python", text: `count = int(input())
 marks = []
-for i in range(count):
-    marks.append(int(input()))
+for word in input().split():
+    marks.append(int(word))
 
 highest = marks[0]
 passed = 0
@@ -23,8 +23,8 @@ print("Passed:", passed)
 ` },
   { language: "python", text: `n = int(input())
 scores = []
-for k in range(n):
-    scores.append(int(input()))
+for part in input().split():
+    scores.append(int(part))
 
 best = scores[0]
 ok = 0
@@ -61,7 +61,7 @@ int main() {
 }
 ` },
   { language: "python", text: `n = int(input())
-marks = [int(input()) for _ in range(n)]
+marks = [int(x) for x in input().split()]
 
 best = marks[0]
 ok = 0

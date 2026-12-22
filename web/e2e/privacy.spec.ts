@@ -45,17 +45,18 @@ test("running tests sends nothing anywhere", async ({ page, baseURL }) => {
 
   expect(sent.filter((s) => s.includes("MARKER"))).toEqual([]);
   // The sealed area has no origin of its own: it reads Python's files from memory as blob:null/…
-  const elsewhere = sent.filter((s) => !s.startsWith(`GET ${baseURL}/`) && !/^GET blob:(null|http:\/\/127\.0\.0\.1:4817)\//.test(s));
+  const elsewhere = sent.filter((s) => !s.startsWith(`GET ${baseURL}/`) && !s.startsWith("GET blob:null/") && !s.startsWith(`GET blob:${baseURL}/`));
   expect(elsewhere).toEqual([]);
   expect(page.url()).not.toContain("MARKER");
 });
 
-test("the security policy blocks other addresses, from the page and from a worker", async ({ page }) => {
+test("the security policy blocks other addresses, from the page and from a worker", async ({ page, baseURL }) => {
   await page.goto("/");
   // The same server under another name counts as another address, and nothing leaves the computer.
-  const attempt = () => fetch("http://localhost:4817/icon.svg", { mode: "no-cors" }).then(() => "sent", () => "blocked");
-  expect(await page.evaluate(attempt)).toBe("blocked");
+  const other = `http://localhost:${new URL(baseURL!).port}/icon.svg`;
+  const attempt = (url: string) => fetch(url, { mode: "no-cors" }).then(() => "sent", () => "blocked");
+  expect(await page.evaluate(attempt, other)).toBe("blocked");
   const worker = page.workers()[0] ?? (await page.waitForEvent("worker"));
-  expect(await worker.evaluate(attempt)).toBe("blocked");
+  expect(await worker.evaluate(attempt, other)).toBe("blocked");
   expect(await worker.evaluate(() => fetch("/icon.svg").then((r) => r.status))).toBe(200);
 });

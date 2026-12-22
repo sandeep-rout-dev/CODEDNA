@@ -8,7 +8,7 @@ declare global {
   }
 }
 
-const SERVER = "127.0.0.1:4817";
+const SERVER = `127.0.0.1:${process.env.E2E_PORT ?? "4817"}`;
 const HOSTILE: Record<string, string> = {
   fetch: `import js\njs.fetch('http://${SERVER}/LEAK-fetch')`,
   request: `import js\nx = js.XMLHttpRequest.new(); x.open('GET', 'http://${SERVER}/LEAK-request', False); x.send()`,

@@ -12,19 +12,21 @@ export type BehaviourResult = { same: number; total: number; cases: BehaviourCas
 
 type Options = {
   signal: AbortSignal;
+  /** Ignore the words around numbers. Answers without any number are still compared in full. */
+  numbersOnly?: boolean;
   onProgress?(done: number, total: number): void;
   run?: typeof runTests;
   judge?: (settings: TestSettings, runs: { name: string; main: string; cases: RawCase[] }[]) => Promise<boolean[]>;
 };
 
-const settingsFor = (inputs: string[], expected: (string | null)[]): TestSettings => ({
+const settingsFor = (inputs: string[], expected: (string | null)[], numbersOnly = false): TestSettings => ({
   kind: "program", tests: inputs.map((input, i) => ({ input, expected: expected[i] })),
-  tolerance: 0.01, numbersOnly: false, seconds: 5, main: {},
+  tolerance: 0.01, numbersOnly, seconds: 5, main: {},
 });
 const raw = ({ status, output, detail, path, line }: JudgedCase): RawCase => ({ status, output, detail, path, line });
 
 export async function compareBehaviour(
-  a: SourceFile[], b: SourceFile[], inputs: string[], { signal, onProgress = () => {}, run = runTests, judge = judgeRuns }: Options,
+  a: SourceFile[], b: SourceFile[], inputs: string[], { signal, numbersOnly = false, onProgress = () => {}, run = runTests, judge = judgeRuns }: Options,
 ): Promise<BehaviourResult> {
   const results = await run(
     [{ name: "A", files: a, submittedAt: null }, { name: "B", files: b, submittedAt: null }],
@@ -33,7 +35,15 @@ export async function compareBehaviour(
   for (const name of ["A", "B"])
     if (results.notRun[name]) throw new Error(`Program ${name} could not be run: ${results.notRun[name]}`);
   const [one, two] = ["A", "B"].map((name) => results.students.find((s) => s.name === name)!.cases);
-  const judged = await judge(settingsFor(inputs, one.map((c) => c.output)), [{ name: "B", main: b[0].path, cases: two.map(raw) }]);
+  const answers = one.map((c) => c.output);
+  const runs = [{ name: "B", main: b[0].path, cases: two.map(raw) }];
+  const judged = await judge(settingsFor(inputs, answers), runs);
+  if (numbersOnly) {
+    const loose = await judge(settingsFor(inputs, answers, true), runs);
+    loose.forEach((same, i) => {
+      if (same && /\d/.test(answers[i]) && /\d/.test(two[i].output)) judged[i] = true;
+    });
+  }
   const cases = inputs.map((input, i): BehaviourCase => {
     const [x, y] = [one[i], two[i]];
     const blank = !x.output.trim() && !y.output.trim();

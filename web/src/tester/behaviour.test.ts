@@ -45,3 +45,16 @@ test("a program that could not be run is reported, not counted", async () => {
   await expect(compareBehaviour(A, B, ["1"], { run, judge, signal: new AbortController().signal }))
     .rejects.toThrow("Program B could not be run: Python could not be started for this program.");
 });
+
+test("with numbers only, different words around the same numbers are the same, but words alone still count", async () => {
+  const run = runner([ok("Highest: 7\n"), ok("yes\n")], [ok("Top mark: 7\n"), ok("no\n")]);
+  const engine = vi.fn(async (settings: TestSettings, runs: { cases: RawCase[] }[]) => {
+    const form = (s: string) => (settings.numbersOnly ? (s.match(/\d+/g) ?? []).join(" ") : s.trim());
+    return runs[0].cases.map((c, i) => form(c.output) === form(settings.tests[i].expected!));
+  });
+  const signal = new AbortController().signal;
+  const loose = await compareBehaviour(A, B, ["1", "2"], { run, judge: engine, signal, numbersOnly: true });
+  expect(loose.cases.map((c) => c.same)).toEqual([true, false]);
+  const strict = await compareBehaviour(A, B, ["1", "2"], { run, judge: engine, signal });
+  expect(strict.cases.map((c) => c.same)).toEqual([false, false]);
+});

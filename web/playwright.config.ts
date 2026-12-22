@@ -1,19 +1,24 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Another port lets two parts of the tests run side by side: E2E_PORT=4819 npx playwright test tools
+const port = process.env.E2E_PORT ?? "4817";
+const site = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
+  outputDir: `test-results/${port}`,
   testDir: "e2e",
   timeout: 240_000,
   expect: { timeout: 15_000 },
   workers: 1, // each test starts several engine workers of its own
   reporter: [["list"]],
-  use: { baseURL: "http://127.0.0.1:4817", trace: "retain-on-failure" },
+  use: { baseURL: site, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
   ],
   webServer: {
-    command: "node scripts/serve.mjs dist-e2e 4817",
-    url: "http://127.0.0.1:4817/parity.html",
+    command: `node scripts/serve.mjs dist-e2e ${port}`,
+    url: `${site}/parity.html`,
     reuseExistingServer: false,
   },
 });

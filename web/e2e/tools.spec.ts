@@ -42,3 +42,18 @@ test("typing code finds its language and enables Compare", async ({ page }) => {
   await page.keyboard.type("print(1)\n");
   await expect(page.getByRole("button", { name: "Compare" })).toBeEnabled();
 });
+
+test("two Python programs are run on the same inputs, and the behaviour ring fills", async ({ page }) => {
+  const broken = await watchPolicy(page);
+  await page.goto("/#/tools/similarity");
+  await page.getByRole("button", { name: "Use an example" }).click();
+  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByRole("img", { name: /behaviour not tested/ }).waitFor({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Run both" }).click();
+  await expect(page.getByText("The same on 10 of 10 inputs")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("img", { name: /behaviour the same on 10 of 10 inputs/ })).toBeVisible();
+  await page.getByLabel("Ignore words around numbers").uncheck();
+  await page.getByRole("button", { name: "Run both" }).click();
+  await expect(page.getByText("The same on 0 of 10 inputs")).toBeVisible({ timeout: 60_000 }); // "Highest" and "Top mark"
+  expect(await broken()).toEqual([]);
+});

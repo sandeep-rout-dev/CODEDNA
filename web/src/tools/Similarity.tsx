@@ -1,58 +1,37 @@
 /**
  * Similarity Check and Cross-Language Check: two programs, pasted or uploaded, compared by the
  * engine in this browser. Cross-Language Check needs two different languages and lists the
- * matching blocks across them.
+ * matching blocks across them. Two Python programs can also be run on the same inputs.
  */
-import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { comparePair, EngineError } from "../engine/analyse";
 import { fillNames } from "../engine/names";
-import type { Lines, PairComparison, Submission } from "../engine/types";
-import { CodeEditor, type Mark } from "../ui/CodeEditor";
-import { detectLanguage, fileName, type Language, languageLabel, languageOfPath } from "../ui/detect";
-import { LanguageMenu } from "../ui/LanguageMenu";
+import type { Lines, PairComparison, PairDetail, Submission } from "../engine/types";
+import type { Mark } from "../ui/CodeEditor";
+import { languageLabel } from "../ui/detect";
 import { Legend } from "../ui/Legend";
-import { ScoreRings, type Behaviour } from "../ui/ScoreRings";
+import { type Behaviour, ScoreRings } from "../ui/ScoreRings";
 import { State, ToolPage } from "../ui/ToolPage";
-import { CROSS, type Example, SAME } from "./examples";
+import { BehaviourPanel } from "./Behaviour";
+import { CROSS, SAME } from "./examples";
+import { filesOf, ProgramEditors, type Side, UploadAndExample, useTwoPrograms } from "./TwoPrograms";
 
-type Side = { text: string; language: Language; chosen: boolean };
-type Mode = "same" | "cross";
-
-const blank = (language: Language): Side => ({ text: "", language, chosen: false });
 const range = ([first, last]: Lines) => (first === last ? `line ${first}` : `lines ${first}–${last}`);
 const ranges = (lines: Lines[]) => lines.map(range).join(", ");
+const NONE: PairDetail["regions"] = [];
 
-export function Similarity({ mode, behaviour = null, extra }: {
-  mode: Mode; behaviour?: Behaviour; extra?(sides: { a: Side; b: Side }): ReactNode;
-}) {
-  const [a, setA] = useState<Side>(blank("python"));
-  const [b, setB] = useState<Side>(blank(mode === "cross" ? "java" : "python"));
+export function Similarity({ mode }: { mode: "same" | "cross" }) {
+  const programs = useTwoPrograms("python", mode === "cross" ? "java" : "python");
+  const { a, b } = programs;
+  const [behaviour, setBehaviour] = useState<Behaviour>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [found, setFound] = useState<{ result: PairComparison; a: Side; b: Side } | null>(null);
   const [active, setActive] = useState<number | null>(null);
   const why = useId();
 
-  const typed = (set: (s: (old: Side) => Side) => void) => (text: string) =>
-    set((old) => ({ ...old, text, language: old.chosen ? old.language : detectLanguage(text) ?? old.language }));
-  const chose = (set: (s: (old: Side) => Side) => void) => (language: Language) =>
-    set((old) => ({ ...old, language, chosen: true }));
-  const example = ([one, two]: [Example, Example]) => {
-    setA({ ...one, chosen: true });
-    setB({ ...two, chosen: true });
-  };
-  const upload = async (files: FileList | null) => {
-    const list = [...(files ?? [])].slice(0, 2);
-    const read = await Promise.all(list.map(async (f) => ({ text: await f.text(), language: languageOfPath(f.name) })));
-    const side = (r: (typeof read)[number]): Side =>
-      ({ text: r.text, language: r.language ?? detectLanguage(r.text) ?? "python", chosen: r.language !== null });
-    if (read[0]) (read.length === 1 && a.text.trim() ? setB : setA)(side(read[0]));
-    if (read[1]) setB(side(read[1]));
-  };
-
-  const empty = !a.text.trim() || !b.text.trim();
   const sameLanguage = mode === "cross" && a.language === b.language;
-  const blocked = empty ? "Paste or upload both programs first."
+  const blocked = !programs.ready ? "Paste or upload both programs first."
     : sameLanguage ? `Both programs are in ${languageLabel(a.language)}. Cross-Language Check compares two languages.` : null;
   const old = found !== null && (found.a.text !== a.text || found.b.text !== b.text
     || found.a.language !== a.language || found.b.language !== b.language);
@@ -62,7 +41,7 @@ export function Similarity({ mode, behaviour = null, extra }: {
     setFailed(null);
     setActive(null);
     const person = (name: string, side: Side): Submission =>
-      ({ name, files: [{ path: fileName(name.toLowerCase(), side.language), text: side.text }], submittedAt: null });
+      ({ name, files: filesOf(name.toLowerCase(), side), submittedAt: null });
     try {
       setFound({ result: await comparePair(person("A", a), person("B", b), []), a, b });
     } catch (error) {
@@ -73,7 +52,7 @@ export function Similarity({ mode, behaviour = null, extra }: {
     }
   };
 
-  const regions = found?.result.detail?.regions ?? [];
+  const regions = found?.result.detail?.regions ?? NONE;
   const marks = useMemo(() => ({
     a: regions.map((r, i): Mark => ({ id: i + 1, lines: r.a, tint: i })),
     b: regions.map((r, i): Mark => ({ id: i + 1, lines: r.b, tint: i })),
@@ -83,33 +62,12 @@ export function Similarity({ mode, behaviour = null, extra }: {
   const result = found?.result;
   const problems = result ? Object.entries(result.problems) : [];
 
-  const editor = (name: "A" | "B", side: Side, set: (s: (old: Side) => Side) => void) => (
-    <div className="side-editor">
-      <div className="side-head">
-        <b>Program {name}</b>
-        <LanguageMenu label={`Language of program ${name}`} value={side.language} onChange={chose(set)}
-                      hint={side.chosen || !side.text.trim() ? undefined : detectLanguage(side.text) ? "detected" : "check the language"} />
-      </div>
-      <CodeEditor label={`Program ${name}`} language={side.language} value={side.text} onChange={typed(set)}
-                  marks={old ? [] : marks[name === "A" ? "a" : "b"]} active={active} onPick={pick} />
-      {result && !old && result.warnings[name === "A" ? "a" : "b"] && (
-        <p className="warn">{result.warnings[name === "A" ? "a" : "b"]}</p>
-      )}
-    </div>
-  );
-
   const left = (
     <>
-      <div className="pair-editors">
-        {editor("A", a, setA)}
-        {editor("B", b, setB)}
-      </div>
+      <ProgramEditors programs={programs} marks={old ? undefined : marks} warnings={old ? {} : result?.warnings}
+                      active={active} onPick={pick} />
       <div className="actions">
-        <label className="button file">Upload files
-          <input type="file" multiple aria-label="Upload files" onChange={(e) => void upload(e.target.files)}
-                 accept=".py,.java,.c,.h,.cpp,.cc,.cxx,.hpp,.js,.mjs,.cjs" />
-        </label>
-        <button type="button" onClick={() => example(mode === "cross" ? CROSS : SAME)}>Use an example</button>
+        <UploadAndExample programs={programs} example={mode === "cross" ? CROSS : SAME} />
         <span className="grow" />
         <button type="button" className="main" disabled={blocked !== null || busy} onClick={() => void run()}
                 aria-describedby={blocked ? why : undefined}>Compare</button>
@@ -119,7 +77,7 @@ export function Similarity({ mode, behaviour = null, extra }: {
           </p>
         )}
       </div>
-      {extra?.({ a, b })}
+      {programs.ready && <BehaviourPanel a={a} b={b} onResult={setBehaviour} />}
     </>
   );
 

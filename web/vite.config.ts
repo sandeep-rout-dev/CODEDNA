@@ -15,5 +15,5 @@ export default defineConfig(({ mode }) => ({
     // The score check is a test page; it is never part of the published site.
     rolldownOptions: { input: mode === "e2e" ? ["index.html", "parity.html"] : ["index.html"] },
   },
-  test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"], setupFiles: "src/test-setup.ts" },
+  test: { environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"], setupFiles: "src/test-setup.ts", testTimeout: 20_000 },
 }));
