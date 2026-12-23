@@ -1,4 +1,4 @@
-/** Why two programs were flagged, in the engine's own words: a class's pair, or two files. */
+/** Why two programs got their score, in the engine's own words: a class's pair, or two files. */
 import { useId, useState } from "react";
 import { fromTests, Reasons } from "../components/Reasons";
 import { ReviewForm } from "../components/ReviewForm";
@@ -7,14 +7,14 @@ import { PairFound } from "../pages/Pair";
 import { State, ToolHead } from "../ui/ToolPage";
 import { Instead, WithClass } from "./ClassTools";
 import { CROSS } from "./examples";
-import { LinkedBlocks, NothingYet, PairResult, Working } from "./PairResult";
+import { LinkedBlocks, NothingYet, PairResult, Progress, Working } from "./PairResult";
 import { ProgramEditors, UploadAndExample, useComparison, useTwoPrograms } from "./TwoPrograms";
 
 export function ExplainTool({ id }: { id?: string }) {
   const [two, setTwo] = useState(false);
   return (
     <>
-      <ToolHead title="Explain Match" subtitle="Why were these two flagged? Reasons in plain words, each with the lines it is about.">
+      <ToolHead title="Explain Match" subtitle="Why these two got their score: reasons in plain words, with the lines behind them.">
         <div className="modes" role="group" aria-label="What to explain">
           <button type="button" aria-pressed={!two} onClick={() => setTwo(false)}>A pair from a class</button>
           <button type="button" aria-pressed={two} onClick={() => setTwo(true)}>Two files</button>
@@ -53,26 +53,24 @@ function TwoFiles() {
                           onPick={(id) => { setFocus(undefined); pick(id); }} />
           {!old && <LinkedBlocks regions={regions} />}
           <div className="actions">
-            <button type="button" className="main" disabled={!programs.ready || busy} aria-describedby={programs.ready ? undefined : why}
-                    onClick={() => { setFocus(undefined); void run(); }}>Explain</button>
+            <button type="button" className="main" disabled={!programs.ready} aria-disabled={busy} aria-describedby={programs.ready ? undefined : why}
+                    onClick={() => { if (busy) return; setFocus(undefined); void run(); }}>Explain</button>
             <UploadAndExample programs={programs} example={CROSS} />
             {!programs.ready && <p className="quiet" id={why}>Paste or upload both programs first.</p>}
           </div>
         </div>
       </section>
       <section className="panel" aria-label="Result">
+        <Progress busy={busy} found={result} />
         {busy ? <Working two />
           : failed ? <State kind="error">{failed}</State>
             : !result ? <NothingYet two>The reasons appear here. Nothing is uploaded: the comparison runs in this browser.</NothingYet>
               : !result.detail || !result.signals || result.score === null ? (
                 <State kind="error">{problems.map(([side, text]) => <p key={side}>Program {side.toUpperCase()}: {text}</p>)}</State>
               ) : (
-                <>
-                  {old && <p className="notice">The programs have changed since. Explain again.</p>}
-                  <PairResult score={result.score} signals={result.signals} detail={result.detail}>
-                    <Reasons detail={result.detail} a="A" b="B" onPick={({ a, b }) => setFocus({ a, b })} />
-                  </PairResult>
-                </>
+                <PairResult score={result.score} signals={result.signals} detail={result.detail} old={old} again="Explain">
+                  <Reasons detail={result.detail} a="A" b="B" onPick={({ a, b }) => setFocus({ a, b })} />
+                </PairResult>
               )}
       </section>
     </div>

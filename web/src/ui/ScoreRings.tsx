@@ -48,8 +48,8 @@ export function ScoreRings({ score, structure, tokens, behaviour, size = 176, on
 }
 
 /** The rings before anything was compared, so that the visitor sees what will come; or turning, while it is. */
-export function EmptyRings({ size = 176, two = false, working = false }: { size?: number; two?: boolean; working?: boolean }) {
-  const signals: Signal[] = two ? ["structure", "tokens"] : ["structure", "tokens", "behaviour"];
+export function EmptyRings({ size = 176, two = false, only, working = false }: { size?: number; two?: boolean; only?: Signal; working?: boolean }) {
+  const signals: Signal[] = only ? [only] : two ? ["structure", "tokens"] : ["structure", "tokens", "behaviour"];
   return <Drawing size={size} rings={signals.map((signal) => ({ signal, value: working ? 0.2 : null }))} still working={working}>{working ? "" : "–"}</Drawing>;
 }
 

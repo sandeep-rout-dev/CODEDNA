@@ -135,7 +135,7 @@
 
 /* Something is missing */
 .nothing-here { text-align: center; padding: 3rem 0; }
-.nothing-here p { margin-left: auto; margin-right: auto; }
+.nothing-here p { text-wrap: balance; margin-left: auto; margin-right: auto; }
 .nothing-here .actions { justify-content: center; }
 .missing-piece { width: min(100%, 27rem); }
 .missing-piece path { fill: none; stroke-width: 6; stroke-linecap: round; }

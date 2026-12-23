@@ -9,7 +9,7 @@
   color-scheme: light;
   --page: #ffffff; --mist: #f5f8fb; --sheet: #ffffff; --raised: #f2f5f9; --ink: #0e1620; --soft: #4d5b68;
   --line: #e1e7ec; /* between parts of a panel */ --hair: #cbd5dd; /* around buttons */ --edge: #7f8c99; /* around fields */
-  --brand: #0a7a96; --on-brand: #ffffff; --link: #4a37c0; --focus: #5b47d6;
+  --brand: #0a7a96; --link: #4a37c0; --focus: #5b47d6;
   --go: linear-gradient(95deg, #5b47d6, #0a7a96); /* main buttons, with white text, in both themes */
   --warn: #985500; --warn-bg: #fff2df; --bad: #9b2c22; --bad-bg: #fcecea; --good: #0f7a52; --good-bg: #e4f6ee;
 
@@ -44,7 +44,7 @@
   color-scheme: dark;
   --page: #0b0f14; --mist: #10161d; --sheet: #131a22; --raised: #1a232d; --ink: #e8eef3; --soft: #a3b0bc;
   --line: #253141; --hair: #3a4858; --edge: #6f7f8f;
-  --brand: #45c6e6; --on-brand: #06222b; --link: #b8adff; --focus: #a99bff;
+  --brand: #45c6e6; --link: #b8adff; --focus: #a99bff;
   --warn: #ffc069; --warn-bg: #35260f; --bad: #f3a299; --bad-bg: #3a1c19; --good: #74dcab; --good-bg: #123225;
 
   --violet: #b3a7ff; --violet-bg: #241f45; --teal: #62d0ea; --teal-bg: #10303b; --pink: #ff92c6; --pink-bg: #3b1b2d;

@@ -75,3 +75,4 @@
 | 71 | Signing up and logging in are designed, but the published site doesn't offer them until they really work | A button that does nothing costs trust. They need a server and a new Privacy page; decision 39 stands until then | Open |
 | 72 | The front page's comparison is a picture made from real results; when it is used, the tool itself takes its place | The page opens fast, and nothing on it is made up | Done |
 | 73 | The examples under "One idea, many languages" are checked by the engine whenever the page's facts are written | The first draft had a C loop in the row, and the engine does not read that one like the others: C has to pass the length along | Done |
+| 74 | Tailwind CSS is gone. The site's styles are its own, in `web/src/styles/`. Replaces that part of decision 58 | No page used it any more, and its ready-made class names had twice changed the look of ours | Done |

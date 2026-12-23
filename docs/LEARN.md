@@ -567,7 +567,7 @@ A heatmap of 400 students has 400 × 400 cells. As page elements that would be 1
 
 **4. Two programs both crash on every input. Do they behave the same?** By the letter, yes. In truth it says the inputs were wrong. So no result is given, and the page says what probably happened.
 
-**5. A styling library hid your screen-reader text. How was that found?** Tailwind's `hidden` class removes an element, and ours, with the same name, hid it only from sight. Everything looked right. The automated accessibility check failed because a menu had lost its name. The class was renamed, and a test now checks that such text is still there.
+**5. A styling library hid your screen-reader text. How was that found?** The site used Tailwind then. Its `hidden` class removes an element, and ours, with the same name, hid it only from sight. Everything looked right. The automated accessibility check failed because a menu had lost its name. The class was renamed, and a test now checks that such text is still there. Later Tailwind was removed, because no page used it any more.
 
 ### Trade-offs rejected
 - **Next.js:** made for servers, and this site must not have one.

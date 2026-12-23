@@ -76,19 +76,21 @@ export function Working({ two = false }: { two?: boolean }) {
   );
 }
 
-export function PairResult({ score, signals, detail, behaviour, old = false, children }: {
+export function PairResult({ score, signals, detail, behaviour, old = false, again = "Compare", children }: {
   score: number; signals: Signals; detail: PairDetail;
   /** null: could be tested here, but wasn't. Left out: this page doesn't test it. */
   behaviour?: Behaviour;
   /** The programs have changed since. */
   old?: boolean;
+  /** The name of the button that runs it again. */
+  again?: string;
   /** The reasons, where a page shows them in its own way. */
   children?: ReactNode;
 }) {
   return (
     <div className="result">
       <ResultHead summary={detail.summary} />
-      {old && <p className="notice">The programs have changed since. Compare again.</p>}
+      {old && <p className="notice">{`The programs have changed since. ${again} again.`}</p>}
       <ScoreRings score={score} structure={signals.structure} tokens={signals.tokens} behaviour={behaviour ?? null}
                   size={SIZE} two={behaviour === undefined} />
       <Parts signals={signals} behaviour={behaviour} />

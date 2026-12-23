@@ -61,7 +61,7 @@ button.text:hover:not(:disabled), .button.text:hover { border-color: transparent
 @media (max-width: 40rem) { .linked-blocks { flex-direction: column; align-items: stretch; } }
 
 /* The result */
-.result-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 1.9rem; margin: 0; color: var(--soft); font-weight: 600; }
+.result-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 1.9rem; max-width: none; margin: 0; color: var(--soft); font-weight: 600; }
 .level { padding: 0.25rem 0.75rem; border-radius: 99px; background: var(--violet-bg); color: var(--violet); font-size: 0.82rem; }
 .rings { position: relative; margin: 1.1rem auto 1rem; }
 .rings svg { display: block; }
@@ -85,14 +85,6 @@ button.text:hover:not(:disabled), .button.text:hover { border-color: transparent
 /* Running two programs on the same inputs */
 .behaviour-panel { border-top: 1px solid var(--line); padding: 1.25rem 1.15rem 1.35rem; }
 .behaviour-panel h2 { margin: 0; }
-.behaviour-panel h3 { font: 600 0.98rem/1.4 var(--text); letter-spacing: 0; margin: 1.1rem 0 0.4rem; }
-.behaviour-panel .actions { margin: 1rem 0 0; }
-.choices { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 0.85rem 0; }
-.wide { display: block; font-size: 0.94rem; }
-.wide textarea { display: block; width: 100%; margin-top: 0.35rem; font: 0.9rem/1.5 var(--code); }
-.differences { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
-.differences li { background: var(--raised); border-radius: 12px; padding: 0.75rem 1rem; }
-.differences h4 { font-size: 0.85rem; color: var(--soft); margin: 0.5rem 0 0.2rem; }
 pre.output { margin: 0; padding: 0.55rem 0.8rem; background: var(--page); border: 1px solid var(--line); border-radius: 9px;
              font: 0.85rem/1.5 var(--code); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; }
 .said { font: inherit; background: none; padding: 0; }
@@ -102,5 +94,3 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .modes { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 1.4rem; padding: 0.3rem; border-radius: 13px; background: var(--sheet); border: 1px solid var(--line); }
 .modes button { min-height: 2.5rem; border-color: transparent; background: none; color: var(--soft); }
 .modes button[aria-pressed="true"] { background: var(--violet-bg); color: var(--violet); }
-.class-bar { display: flex; flex-wrap: wrap; gap: 0.75rem 1.4rem; align-items: center; justify-content: center; margin: 0 0 1.5rem; }
-.class-bar select { max-width: min(100%, 22rem); margin-left: 0.3rem; }

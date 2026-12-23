@@ -123,7 +123,7 @@ More in [`web/README.md`](web/README.md), [`docs/TOOL_SUITE.md`](docs/TOOL_SUITE
 | Part | Built with |
 |---|---|
 | Engine | Python; tree-sitter for parsing only |
-| Website | React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, CodeMirror 6, Cytoscape.js |
+| Website | React 19, TypeScript, Vite, Framer Motion, CodeMirror 6, Cytoscape.js |
 | In the browser | Pyodide (Python in WebAssembly), web-tree-sitter, web workers, IndexedDB |
 | Tests | pytest, Hypothesis, Vitest, Playwright, axe |
 | Hosting | Vercel, static files only |

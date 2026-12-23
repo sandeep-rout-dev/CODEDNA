@@ -1,5 +1,5 @@
 /** Run two Python programs on the same inputs, in the sealed area, and show where they differ. */
-import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { EXAMPLE_DESCRIPTION } from "../components/TestEditor";
 import { Output, Said } from "../components/TestResults";
 import { type BehaviourCase, compareBehaviour } from "../tester/behaviour";
@@ -7,7 +7,7 @@ import { makeInputs } from "../tester/runTests";
 import type { JudgedCase } from "../tester/types";
 import { plural } from "../components/words";
 import { languageLabel } from "../ui/detect";
-import { type Behaviour, ScoreRings } from "../ui/ScoreRings";
+import { type Behaviour, EmptyRings, ScoreRings } from "../ui/ScoreRings";
 import { State } from "../ui/ToolPage";
 import { filesOf, type Side } from "./TwoPrograms";
 
@@ -125,22 +125,14 @@ export function RunBoth({ of: b, main = false, disabled, why }: { of: Behaving; 
 }
 
 const SIZE = 190;
-const ROUND = 2 * Math.PI * 67;
 
 /** What a page about behaviour alone found, as one ring, and the ring before there is anything to show. */
 export function BehaviourResult({ of }: { of: Behaving }) {
   const { busy, problem, found, result } = of;
   return (
     <>
-      {result ? <ScoreRings score={result.same / result.total} structure={null} tokens={null} behaviour={result} size={SIZE} only="behaviour" /> : (
-        <div className={`rings roomy empty${busy ? " working" : ""}`} style={{ width: SIZE, height: SIZE, "--size": `${SIZE}px` } as CSSProperties}>
-          <svg aria-hidden="true" width={SIZE} height={SIZE} viewBox="0 0 148 148" fill="none" strokeWidth="10" strokeLinecap="round">
-            <circle className="ring-track" cx="74" cy="74" r="67" />
-            {busy && <circle cx="74" cy="74" r="67" strokeDasharray={`${ROUND / 5} ${ROUND}`} style={{ stroke: "var(--s-behaviour)" }} />}
-          </svg>
-          <div className="rings-score" aria-hidden="true">{busy ? "" : "–"}</div>
-        </div>
-      )}
+      {result ? <ScoreRings score={result.same / result.total} structure={null} tokens={null} behaviour={result} size={SIZE} only="behaviour" />
+        : <EmptyRings size={SIZE} only="behaviour" working={busy} />}
       <BehaviourFindings of={of} />
       {!busy && !problem && !found && <p className="quiet">How many inputs give the same answer, and where the programs differ, appears here.</p>}
       {result && result.same === result.total && <p className="quiet">Two programs that solve the same task give the same answers, so this says little by itself.</p>}

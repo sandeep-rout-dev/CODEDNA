@@ -1,30 +1,10 @@
-/* Tailwind without its page reset: the files in styles/ are the base, and utilities win over them. */
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "./styles/tokens.css" layer(base);
-@import "./styles/base.css" layer(base);
-@import "./styles/shell.css" layer(base);
-@import "./styles/tools.css" layer(base);
-@import "./styles/batch.css" layer(base);
-@import "./styles/class.css" layer(base);
-@import "./styles/landing.css" layer(base);
-@import "./styles/pages.css" layer(base);
-@import "./styles/print.css" layer(base);
-@import "tailwindcss/utilities.css" layer(utilities);
-
-@theme {
-  --color-page: var(--page);
-  --color-panel: var(--sheet);
-  --color-raised: var(--raised);
-  --color-ink: var(--ink);
-  --color-soft: var(--soft);
-  --color-line: var(--line);
-  --color-brand: var(--brand);
-  --color-on-brand: var(--on-brand);
-  --color-structure: var(--s-structure);
-  --color-tokens: var(--s-tokens);
-  --color-behaviour: var(--s-behaviour);
-  --font-heading: var(--heading);
-  --font-text: var(--text);
-  --font-code: var(--code);
-}
+/* The site's own styles. A later file wins over an earlier one. */
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/shell.css";
+@import "./styles/tools.css";
+@import "./styles/batch.css";
+@import "./styles/class.css";
+@import "./styles/landing.css";
+@import "./styles/pages.css";
+@import "./styles/print.css";

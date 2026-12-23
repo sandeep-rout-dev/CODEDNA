@@ -157,7 +157,6 @@
 .pair-picker select { display: block; width: 100%; margin-top: 0.35rem; font-size: 1rem; font-weight: 400; }
 .open-pair { width: 100%; margin-top: 0.6rem; }
 .pair-side .result { margin-top: 1.5rem; }
-.pair-side .result-head { max-width: none; }
 .state.error p + button { margin: 0.4rem 0 0.2rem; }
 
 /* What the teacher thinks of it */
