@@ -3,12 +3,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import facts from "../pages/landing.json";
 import { useReducedMotion } from "./motion";
+import { Prose } from "./Prose";
 import { ScoreRings } from "./ScoreRings";
 
 const { demo } = facts;
 const chips = (words: string[]) => <p className="chips">{words.map((w, i) => <code key={i}>{w}</code>)}</p>;
 
-const STEPS: { name: string; says: ReactNode; shows: ReactNode }[] = [
+const STEPS: { name: string; says: string; shows: ReactNode }[] = [
   { name: "Code", says: "A program, in C, C++, Java, JavaScript or Python. Its names and layout are about to stop mattering.",
     shows: <pre>{facts.code}</pre> },
   { name: "Tree", says: "It is read into a tree that is the same for every language. Python's for and Java's for-each both become a LOOP that counts.",
@@ -71,7 +72,7 @@ export function Pipeline() {
         ))}
       </div>
       <div id="step-panel" role="tabpanel" aria-labelledby={`step-${at}`} className="step">
-        <p>{step.says}</p>
+        <p><Prose>{step.says}</Prose></p>
         {reduced ? <div className="shows" tabIndex={0} role="group" aria-label={`${step.name}, as the engine sees it`}>{step.shows}</div> : (
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={at} className="shows" tabIndex={0} role="group" aria-label={`${step.name}, as the engine sees it`}

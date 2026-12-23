@@ -8,16 +8,21 @@ import type { ToolId } from "../../ui/tools";
 import facts from "../landing.json";
 import { DEMO } from "./Demo";
 
-/** The sample class: every student beside every other. */
+const CELL = "h7a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3z"; // 13 wide, with round corners
+
+/** The sample class: every student beside every other. Cells of one colour are one shape, which is much less work to draw. */
 export function ClassPicture() {
   const { scores } = facts.class;
   const n = scores.length;
+  const shapes = new Map<string, string>();
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++) {
+      const colour = i === j ? "var(--raised)" : heat(Math.round((i > j ? scores[i][j] : scores[j][i]) * 20) / 20);
+      shapes.set(colour, `${shapes.get(colour) ?? ""}M${j * 15 + 3} ${i * 15}${CELL}`);
+    }
   return (
     <svg className="class-picture" viewBox={`0 0 ${n * 15 - 2} ${n * 15 - 2}`} aria-hidden="true">
-      {scores.flatMap((row, i) => scores.map((_, j) => (
-        <rect key={`${i} ${j}`} x={j * 15} y={i * 15} width="13" height="13" rx="3"
-              style={{ fill: i === j ? "var(--raised)" : heat(i > j ? row[j] : scores[j][i]) }} />
-      )))}
+      {[...shapes].map(([fill, d]) => <path key={fill} d={d} style={{ fill }} />)}
     </svg>
   );
 }

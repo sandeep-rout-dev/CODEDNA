@@ -19,6 +19,7 @@ main.wash::before { content: ""; position: absolute; z-index: -1; inset: 0 0 aut
 
 .skip { position: absolute; left: -999rem; }
 .skip:focus { left: 1rem; top: 0.5rem; background: var(--sheet); padding: 0.5rem 1rem; border-radius: 10px; z-index: 40; }
+.whole { white-space: nowrap; }
 .sr-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .grow { flex: 1; }
 .lead { font-size: 1.1rem; }

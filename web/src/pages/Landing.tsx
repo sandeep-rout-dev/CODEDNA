@@ -5,6 +5,7 @@ import { Helix } from "../ui/Helix";
 import { Code, Lock, Pause, Person, Play, Plus, Right } from "../ui/icons";
 import { useReducedMotion } from "../ui/motion";
 import { Pipeline } from "../ui/Pipeline";
+import { Prose } from "../ui/Prose";
 import { Rise } from "../ui/Rise";
 import { StaticCode } from "../ui/StaticCode";
 import { ClassPicture } from "./landing/art";
@@ -115,7 +116,7 @@ export function Landing() {
         </div>
         <div className="stage teal">
           <div className="sheet-of map"><ClassPicture /></div>
-          <div className="sheet-of note moves"><b>{names.join(" and ")}</b> <span>Stands out from the class by {standout.toFixed(2)}</span></div>
+          <div className="sheet-of about moves"><b>{names.join(" and ")}</b> <span>Stands out from the class by {standout.toFixed(2)}</span></div>
         </div>
       </Rise>
 
@@ -166,7 +167,7 @@ export function Landing() {
             <p className="sub">Short answers, including what CodeDNA can't do.</p>
           </div>
           <div>
-            {QUESTIONS.map(([q, a]) => <details key={q}><summary>{q}<Plus /></summary><p>{a}</p></details>)}
+            {QUESTIONS.map(([q, a]) => <details key={q}><summary>{q}<Plus /></summary><p><Prose>{a}</Prose></p></details>)}
           </div>
         </section>
       </div>

@@ -6,10 +6,6 @@
 .on-wide { display: none; }
 @media (min-width: 48rem) { .on-wide { display: inline; } }
 
-/* The browser leaves out what is far below the window until it comes near. The sizes are what it reckons with until then. */
-.ideas { content-visibility: auto; contain-intrinsic-size: auto 27rem; } .cards-section { content-visibility: auto; contain-intrinsic-size: auto 42rem; }
-.feature { content-visibility: auto; contain-intrinsic-size: auto 34.5rem; } .landing > [data-claims] { content-visibility: auto; contain-intrinsic-size: auto 86rem; }
-
 /* What keeps moving. One button stops it all, and nothing moves for people who asked for less motion. */
 .moves, .floating span { animation: float var(--time, 8s) ease-in-out infinite alternate; }
 @keyframes float { from { transform: rotate(var(--lean, 0deg)); } to { transform: translate(var(--aside, 0), -1.5rem) rotate(calc(var(--lean, 0deg) * -1)); } }
@@ -122,8 +118,8 @@ path.p-amber { fill: none; stroke: var(--p-amber); stroke-width: 2.5; stroke-lin
 .sheet-of.front > b { color: var(--violet); }
 .sheet-of.map { left: 7%; top: 3rem; padding: 1.4rem; width: min(21.5rem, 66%); }
 .sheet-of.map svg { display: block; width: 100%; }
-.sheet-of.note { right: 6%; bottom: 3.25rem; padding: 1rem 1.3rem; border: 2px solid var(--teal); font-size: 0.92rem; }
-.sheet-of.note > b { padding: 0; border: 0; font-size: 1rem; } .sheet-of.note span { color: var(--soft); }
+.sheet-of.about { right: 6%; bottom: 3.25rem; padding: 1rem 1.3rem; border: 2px solid var(--teal); font-size: 0.92rem; }
+.sheet-of.about > b { padding: 0; border: 0; font-size: 1rem; } .sheet-of.about span { display: block; color: var(--soft); }
 .sheet-of.moves { --time: 7s; }
 .stage .orbit { position: absolute; left: 50%; top: 50%; width: 20.5rem; aspect-ratio: 1; transform: translate(-50%, -50%); border: 1.5px dashed rgba(255, 255, 255, 0.8); border-radius: 50%; }
 .stage .orbit.small { width: 12rem; }
