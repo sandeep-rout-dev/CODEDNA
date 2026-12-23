@@ -1,0 +1,109 @@
+/* A class: its results, its pairs, its graph and its tests. */
+
+/* A class's results */
+.tabs { display: flex; flex-wrap: wrap; gap: 0 1.5rem; border-bottom: 1px solid var(--line); margin: 1.5rem 0; }
+.tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 0 0.15rem; min-height: 3rem; font-weight: 500; color: var(--soft); }
+.tabs button[aria-selected="true"] { border-color: var(--violet); color: var(--ink); font-weight: 600; }
+.filters { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin: 0 0 1rem; font-size: 0.92rem; }
+.mark { white-space: nowrap; color: var(--soft); font-size: 0.9rem; }
+.mark.followup, .mark.clear, .mark.looked { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 99px; font-weight: 600; font-size: 0.84rem; }
+.mark.followup { background: var(--warn-bg); color: var(--warn); } .mark.clear { background: var(--good-bg); color: var(--good); }
+.mark.looked { background: var(--raised); color: var(--ink); }
+
+.heatmap { border-radius: 10px; }
+.map-box { position: relative; aspect-ratio: 1; }
+.map-box canvas { width: 100%; height: 100%; image-rendering: pixelated; border-radius: 8px; cursor: pointer; display: block; }
+.map-box .here { position: absolute; pointer-events: none; outline: 2px solid var(--ink); outline-offset: 1px; min-width: 4px; min-height: 4px; }
+.heat-name { min-height: 3.1em; font-size: 0.94rem; overflow-wrap: anywhere; }
+.scale { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--soft); }
+.scale i { flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--heat-0), var(--heat-1), var(--heat-2), var(--heat-3)); }
+.scale .none { width: 14px; height: 14px; border-radius: 3px; background: var(--page); border: 1px solid var(--soft); }
+
+/* Copy Graph */
+.slider { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 1rem 0; font-weight: 600; }
+.slider input { width: min(20rem, 100%); }
+.slider output { font-variant-numeric: tabular-nums; }
+.__________cytoscape_container { position: relative; }
+.graph-box { height: clamp(18rem, 55vh, 34rem); background: var(--mist); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.graph-tools { display: flex; align-items: center; gap: 0.5rem; margin: 0.6rem 0 1.25rem; }
+.graph-tools button { min-width: 2.75rem; }
+.groups { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+.members { overflow-wrap: anywhere; }
+.pairlink { display: inline-block; margin-right: 1.25rem; }
+.timeline { margin: 0.6rem 0; }
+.track { position: relative; height: 12px; margin: 0.25rem 6px; }
+.track::before { content: ""; position: absolute; left: -6px; right: -6px; top: 5px; height: 2px; background: var(--line); }
+.track i { position: absolute; top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--pink); border: 2px solid var(--sheet); }
+
+/* A pair */
+.quiet-inline { color: var(--soft); font-size: 0.94rem; margin-left: auto; }
+.pair-names { font-family: var(--heading); font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; margin: 1rem 0 0.25rem; }
+.pair-picker { display: block; font-weight: 600; margin-bottom: 1rem; }
+.pair-picker select { display: block; width: 100%; font-weight: 400; margin-top: 0.3rem; }
+.reasons ul { padding-left: 1.2rem; max-width: 70ch; }
+.reasons li { margin: 0.6rem 0; overflow-wrap: anywhere; }
+.review { margin-top: 1.25rem; background: var(--raised); border: 0; }
+.review fieldset { border: 0; padding: 0; margin: 0 0 0.75rem; display: grid; gap: 0.4rem; }
+.review legend { font-weight: 600; padding: 0; margin-bottom: 0.4rem; }
+.review textarea { display: block; width: 100%; margin-top: 0.25rem; resize: vertical; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.5rem; }
+.code h2 { margin: 0 0 0.5rem; font: 600 1.05rem/1.4 var(--text); letter-spacing: 0; overflow-wrap: anywhere; }
+.code h3 { margin: 0; padding: 0.55rem 0.9rem; font: 600 0.85rem/1.4 var(--code); letter-spacing: 0; color: var(--soft); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.files { position: relative; max-height: min(40rem, 75vh); overflow: auto; background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; scroll-behavior: smooth; }
+.files > div { min-width: max-content; }
+.line { display: flex; font: 0.85rem/1.65 var(--code); border-left: 4px solid transparent; }
+.line code { font: inherit; white-space: pre; tab-size: 4; padding-right: 1rem; }
+.line .regions { flex: 0 0 3.2rem; display: flex; gap: 0.15rem; padding-left: 0.25rem; font-size: 0.75rem; overflow: hidden; }
+.line .regions > span { padding: 0 0.2rem; opacity: 0.75; }
+.line .regions button { min-height: 0; padding: 0 0.3rem; border-radius: 5px; font-size: 0.75rem; line-height: 1.3; align-self: center; }
+.line .at { flex: 0 0 2.6rem; text-align: right; padding-right: 0.8rem; color: var(--soft); user-select: none; }
+.line[class*=" r"] { background: var(--tint); border-left-color: var(--mark); }
+.line[class*=" r"] .at { color: inherit; }
+.line.active { border-left-color: var(--focus); border-left-width: 4px; box-shadow: inset 3px 0 var(--focus); }
+.line.active .at { font-weight: 700; }
+@media (max-width: 50rem) { .pair { grid-template-columns: minmax(0, 1fr); } .files { max-height: 24rem; } }
+
+/* A report */
+.options label { display: block; margin: 0.35rem 0; }
+.options button { margin-top: 0.75rem; }
+.paper { background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 2rem 2.25rem; margin-top: 1.5rem; }
+.paper .title { font-size: 1.7rem; font-weight: 800; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+.paper .files { max-height: none; overflow: visible; }
+.paper .files > div { min-width: 0; }
+.paper .line code { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.paper .score-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 2rem; }
+.paper .rings { margin: 0; }
+.paper .legend { flex: 1 1 14rem; max-width: 20rem; }
+.note { white-space: pre-wrap; }
+@media (max-width: 40rem) { .paper { padding: 1.25rem 1.1rem; } }
+
+/* Tests */
+fieldset.choice { border: 0; padding: 0; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+fieldset.choice legend { font-weight: 600; padding: 0; margin-bottom: 0.4rem; float: left; width: 100%; }
+.tests { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: 1rem; }
+.test { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 0.5rem 0.75rem; align-items: start; }
+.test .number { color: var(--soft); font-weight: 600; }
+.test .field { margin: 0; min-width: 0; }
+.test .field span { font-size: 0.88rem; color: var(--soft); }
+.test .field, .test .remove, .test .warn { grid-column: 2; margin: 0; }
+.test .remove { justify-self: start; }
+.test textarea, .test input, .make textarea { display: block; width: 100%; font: 0.9rem/1.5 var(--code); margin-top: 0.25rem; resize: vertical; }
+.make { margin: 0.5rem 0; flex-basis: 100%; max-width: 46rem; background: var(--raised); border: 0; }
+.make .field { margin-top: 0; }
+.make .actions { margin: 0.5rem 0 0; }
+.comparing { display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; align-items: center; margin: 1rem 0; }
+.picks { display: grid; gap: 0.5rem; justify-items: start; margin: 1rem 0; }
+.picks p { margin: 0; }
+.running { display: grid; gap: 0.5rem; justify-items: start; margin: 1.25rem 0; max-width: 30rem; }
+.running p { margin: 0; }
+.results .cell { text-align: center; width: 2.5rem; }
+.results .right { color: var(--good); }
+.results .wrong { color: var(--warn); font-weight: 700; }
+.results .none { color: var(--soft); }
+.results .passed { white-space: nowrap; }
+.did { display: grid; gap: 1rem; }
+.did h3 { font: 600 1rem/1.4 var(--text); letter-spacing: 0; margin: 0 0 0.25rem; }
+.did h4 { font-size: 0.85rem; color: var(--soft); margin: 0.5rem 0 0.2rem; }
+.not-run .name, .shared a, .shared strong { font-weight: 600; }
+.shared { padding-left: 1.2rem; }
+.shared p { margin: 0.25rem 0 0.75rem; max-width: 76ch; }

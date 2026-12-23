@@ -3,22 +3,15 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
+import { Header } from "../components/Header";
 import { TOOLS } from "./tools";
 
 vi.mock("../engine/pool", () => ({ warmUp: vi.fn(), Pool: {}, workerCount: () => 1 }));
 const user = userEvent.setup();
 
-function system(light: boolean) {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("light") ? light : !light, media: query,
-    addEventListener() {}, removeEventListener() {},
-  }));
-}
-
 beforeEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.theme;
-  system(false);
 });
 
 async function open(hash: string) {
@@ -54,27 +47,88 @@ test("an unknown address says so", async () => {
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Page not found");
 });
 
-test("the main navigation names the site's parts", async () => {
+test("the main navigation names the site's parts, and its Tools menu opens every tool", async () => {
   await open("#/nowhere");
   const main = screen.getByRole("navigation", { name: "Main" });
-  expect(within(main).getAllByRole("link").map((a) => a.textContent)).toEqual(["Tools", "Benchmarks", "Docs", "About", "Privacy"]);
+  expect(within(main).getAllByRole("link").map((a) => a.textContent)).toEqual(["Benchmarks", "Docs", "About", "Privacy"]);
+  const tools = within(main).getByRole("button", { name: "Tools" });
+  expect(tools).toHaveAttribute("aria-expanded", "false");
+  await user.click(tools);
+  expect(tools).toHaveAttribute("aria-expanded", "true");
+  for (const tool of TOOLS)
+    expect(within(main).getByRole("link", { name: new RegExp(`^${tool.label}`) })).toHaveAttribute("href", `#${tool.path}`);
+  await user.click(within(main).getByRole("link", { name: /^Batch Check/ }));
+  expect(tools).toHaveAttribute("aria-expanded", "false");
 });
 
-test("the theme follows the computer until the visitor chooses, then is remembered", async () => {
+test("the Tools menu closes with Escape, by a click elsewhere, and when the focus moves on", async () => {
   await open("#/nowhere");
+  const tools = screen.getByRole("button", { name: "Tools" });
+  const shown = () => screen.queryByRole("link", { name: /^Try a sample class/ }) !== null;
+  tools.focus();
+  await user.keyboard("{Enter}");
+  expect(shown()).toBe(true);
+  await user.keyboard("{Escape}");
+  expect(shown()).toBe(false);
+  expect(tools).toHaveFocus();
+  await user.click(tools);
+  await user.click(screen.getByRole("heading", { level: 1 }));
+  expect(shown()).toBe(false);
+  await user.click(tools);
+  for (let i = 0; i < TOOLS.length + 2; i++) await user.tab();
+  expect(screen.getAllByRole("link", { name: "Benchmarks" })[0]).toHaveFocus();
+  expect(shown()).toBe(false);
+});
+
+test("on a phone one menu holds the tools, the pages and the theme", async () => {
+  await open("#/nowhere");
+  await user.click(screen.getByRole("button", { name: "Menu" }));
+  const menu = screen.getByRole("navigation", { name: "All pages" });
+  expect(within(menu).getAllByRole("link").map((a) => a.textContent)).toEqual(
+    [...TOOLS.map((t) => t.label), "Benchmarks", "Docs", "About", "Privacy"]);
+  await user.click(within(menu).getByRole("button", { name: "Switch to dark theme" }));
   expect(document.documentElement.dataset.theme).toBe("dark");
+  await user.click(within(menu).getByRole("link", { name: "Docs" }));
+  expect(screen.queryByRole("navigation", { name: "All pages" })).toBeNull();
+});
+
+test("Log in and Sign up open the account window, which can be left without an account", async () => {
+  await open("#/nowhere");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+  const window = screen.getByRole("dialog", { name: "Welcome back" });
+  await user.click(within(window).getByRole("button", { name: "Create an account" }));
+  expect(window).toHaveAccessibleName("Create your account");
+  await user.click(within(window).getByRole("button", { name: "Continue without an account" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await user.click(screen.getByRole("button", { name: /^Sign up/ }));
+  expect(screen.getByRole("dialog", { name: "Create your account" })).toBeVisible();
+});
+
+test("a site without accounts offers none", () => {
+  render(<Header route="/" tool={undefined} theme="light" onTheme={() => {}} accounts={false} />);
+  expect(screen.queryByRole("button", { name: /Log in|Sign up/ })).toBeNull();
+  expect(screen.getByRole("link", { name: "Start free" })).toHaveAttribute("href", "#/tools/similarity");
+});
+
+test("the page is light until the visitor chooses dark, which is then remembered", async () => {
+  await open("#/nowhere");
+  expect(document.documentElement.dataset.theme).toBe("light");
+  await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(localStorage.getItem("codedna-theme")).toBe("dark");
   await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
   expect(document.documentElement.dataset.theme).toBe("light");
-  expect(localStorage.getItem("codedna-theme")).toBe("light");
-  expect(screen.getByRole("button", { name: "Switch to dark theme" })).toBeVisible();
 });
 
-test("a light computer gets the light theme, unless dark was chosen", async () => {
-  system(true);
-  await open("#/nowhere");
-  expect(document.documentElement.dataset.theme).toBe("light");
+test("a visitor who chose dark gets dark again", async () => {
   localStorage.setItem("codedna-theme", "dark");
-  await act(async () => void (window.location.hash = "#/benchmarks"));
-  render(<App />);
+  await open("#/nowhere");
   expect(document.documentElement.dataset.theme).toBe("dark");
+});
+
+test("the browser's tab says which page is open, and never names a student or a class", async () => {
+  await open("#/tools/batch");
+  expect(document.title).toBe("Batch Check · CodeDNA");
+  await act(async () => void (window.location.hash = "#/class/sample/pair/0"));
+  expect(document.title).toBe("A pair · CodeDNA");
 });

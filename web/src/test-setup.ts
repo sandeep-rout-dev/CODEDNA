@@ -11,3 +11,12 @@ if (typeof Range !== "undefined") { // not in tests that run without a page
   Range.prototype.getClientRects ??= empty;
   Range.prototype.getBoundingClientRect ??= () => new DOMRect();
 }
+
+// jsdom knows <dialog>, but can't open or close it.
+if (typeof HTMLDialogElement !== "undefined") {
+  HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+  HTMLDialogElement.prototype.close ??= function () {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+}

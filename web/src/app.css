@@ -1,7 +1,15 @@
-/* Tailwind without its page reset: styles.css is the base, and utilities win over it. */
+/* Tailwind without its page reset: the files in styles/ are the base, and utilities win over them. */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
-@import "./styles.css" layer(base);
+@import "./styles/tokens.css" layer(base);
+@import "./styles/base.css" layer(base);
+@import "./styles/shell.css" layer(base);
+@import "./styles/tools.css" layer(base);
+@import "./styles/batch.css" layer(base);
+@import "./styles/class.css" layer(base);
+@import "./styles/landing.css" layer(base);
+@import "./styles/pages.css" layer(base);
+@import "./styles/print.css" layer(base);
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme {

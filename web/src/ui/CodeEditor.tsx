@@ -38,18 +38,16 @@ const look = HighlightStyle.define([
 
 const frame = EditorView.theme({
   "&": { color: "var(--ink)", backgroundColor: "transparent", fontSize: "13px" },
-  ".cm-content": { fontFamily: "var(--code)", lineHeight: "22px", caretColor: "var(--brand)", padding: "8px 0" },
-  ".cm-gutters": { backgroundColor: "transparent", color: "var(--soft)", border: "none" },
+  ".cm-content": { fontFamily: "var(--code)", lineHeight: "23px", caretColor: "var(--brand)", padding: "10px 0" },
+  ".cm-line": { padding: "0 12px 0 10px" },
+  ".cm-gutters": { backgroundColor: "transparent", color: "var(--soft)", border: "none", paddingLeft: "6px" },
+  ".cm-lineNumbers .cm-gutterElement": { fontFamily: "var(--code)", fontSize: "12px", lineHeight: "23px" },
   "&.cm-focused": { outline: "none" },
   "&.cm-focused .cm-cursor": { borderLeftColor: "var(--brand)" },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": { backgroundColor: "var(--select)" },
-  ".cm-line.active": { boxShadow: "inset 3px 0 var(--brand)" },
-  ".cm-line.r0": { backgroundColor: "color-mix(in srgb, var(--r0) 70%, transparent)" },
-  ".cm-line.r1": { backgroundColor: "color-mix(in srgb, var(--r1) 70%, transparent)" },
-  ".cm-line.r2": { backgroundColor: "color-mix(in srgb, var(--r2) 70%, transparent)" },
-  ".cm-line.r3": { backgroundColor: "color-mix(in srgb, var(--r3) 70%, transparent)" },
-  ".cm-line.r4": { backgroundColor: "color-mix(in srgb, var(--r4) 70%, transparent)" },
-  ".cm-line.r5": { backgroundColor: "color-mix(in srgb, var(--r5) 70%, transparent)" },
+  ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => // a match: its tint, with its strong colour along the edge
+    [`.cm-line.r${i}`, { backgroundColor: `var(--r${i})`, boxShadow: `inset 3px 0 var(--c${i})` }])),
+  ".cm-line.active": { boxShadow: "inset 6px 0 var(--focus)" },
 });
 
 const setMarks = StateEffect.define<{ marks: Mark[]; active: number | null; focus?: Lines[] }>();
@@ -144,7 +142,7 @@ export function CodeEditor({ label, language, value, onChange, readOnly = false,
 
   return (
     <div className="editor">
-      <div ref={host} className="editor-box" style={{ minHeight: `${minLines * 22 + 16}px` }} />
+      <div ref={host} className="editor-box" style={{ minHeight: `${minLines * 23 + 20}px` }} />
       {marks.length > 0 && onPick && (
         <div className="matches" role="group" aria-label={`Matches in ${label}`}>
           {marks.map((m) => (

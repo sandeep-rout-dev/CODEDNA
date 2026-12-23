@@ -7,7 +7,11 @@ const version = new URL("public/vendor/version.txt", import.meta.url); // from p
 
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
-  define: { __VENDOR__: JSON.stringify(existsSync(version) ? readFileSync(version, "utf8") : "none") },
+  define: {
+    __VENDOR__: JSON.stringify(existsSync(version) ? readFileSync(version, "utf8") : "none"),
+    // Signing in needs a server that doesn't exist yet, so the published site doesn't offer it.
+    __ACCOUNTS__: JSON.stringify(mode !== "production"),
+  },
   worker: { format: "es" },
   build: {
     outDir: mode === "e2e" ? "dist-e2e" : "dist",

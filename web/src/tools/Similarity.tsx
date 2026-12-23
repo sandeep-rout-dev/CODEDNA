@@ -4,14 +4,13 @@
  * matching blocks across them. Two Python programs can also be run on the same inputs.
  */
 import { useId, useState } from "react";
-import { fillNames } from "../engine/names";
 import type { Lines } from "../engine/types";
 import { languageLabel } from "../ui/detect";
-import { Parts } from "../ui/Legend";
-import { type Behaviour, ScoreRings } from "../ui/ScoreRings";
+import type { Behaviour } from "../ui/ScoreRings";
 import { State, ToolPage } from "../ui/ToolPage";
 import { BehaviourPanel } from "./Behaviour";
 import { CROSS, SAME } from "./examples";
+import { NothingYet, PairResult, Working } from "./PairResult";
 import { ProgramEditors, UploadAndExample, useComparison, useTwoPrograms } from "./TwoPrograms";
 
 const range = ([first, last]: Lines) => (first === last ? `line ${first}` : `lines ${first}–${last}`);
@@ -32,11 +31,20 @@ export function Similarity({ mode }: { mode: "same" | "cross" }) {
   const left = (
     <>
       <ProgramEditors programs={programs} marks={marks} warnings={warnings} active={active} onPick={pick} />
+      {mode === "cross" && !old && regions.length > 0 && (
+        <div className="linked-blocks">
+          <h2 id={`${why}-linked`}>Linked blocks</h2>
+          <ul className="linked" aria-labelledby={`${why}-linked`}>
+            {regions.map((r, i) => (
+              <li key={i} className={`r${i % 6}`}><span className="number-tag" aria-hidden="true">{i + 1}</span>A {ranges(r.a)} ↔ B {ranges(r.b)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="actions">
-        <UploadAndExample programs={programs} example={mode === "cross" ? CROSS : SAME} />
-        <span className="grow" />
         <button type="button" className="main" disabled={blocked !== null || busy} onClick={() => void run()}
                 aria-describedby={blocked ? why : undefined}>Compare</button>
+        <UploadAndExample programs={programs} example={mode === "cross" ? CROSS : SAME} />
         {blocked && (
           <p className="quiet" id={why}>
             {blocked}{sameLanguage && <> For one language, use <a href="#/tools/similarity">Similarity Check</a>.</>}
@@ -47,41 +55,15 @@ export function Similarity({ mode }: { mode: "same" | "cross" }) {
     </>
   );
 
-  const right = busy ? <State kind="loading">Comparing. The first time, the engine takes a few seconds to load.</State>
+  const right = busy ? <Working />
     : failed ? <State kind="error">{failed}</State>
       : !result ? (
-        <State kind="empty">
-          The score, its parts and the reasons appear here. Nothing is uploaded: the comparison runs in this browser.
-        </State>
+        <NothingYet>The score, its parts and the reasons appear here. Nothing is uploaded: the comparison runs in this browser.</NothingYet>
       ) : problems.length || result.score === null || !result.signals || !result.detail ? (
         <State kind="error">
           {problems.map(([side, text]) => <p key={side}>Program {side.toUpperCase()}: {text}</p>)}
         </State>
-      ) : (
-        <div className="result">
-          {old && <p className="notice">The programs have changed since. Compare again.</p>}
-          <div className="score-row">
-            <ScoreRings score={result.score} structure={result.signals.structure} tokens={result.signals.tokens} behaviour={behaviour} />
-            <p className="summary">{fillNames(result.detail.summary, "A", "B")}</p>
-          </div>
-          <Parts signals={result.signals} behaviour={behaviour} />
-          {mode === "cross" && regions.length > 0 && (
-            <>
-              <h2 id={`${why}-linked`}>Linked blocks</h2>
-              <ul className="linked" aria-labelledby={`${why}-linked`}>
-                {regions.map((r, i) => (
-                  <li key={i}><span className={`match r${i % 6}`} aria-hidden="true">{i + 1}</span>A {ranges(r.a)} ↔ B {ranges(r.b)}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          <h2>Why these two?</h2>
-          <ul className="reasons-list">
-            {result.detail.reasons.map((reason, i) => <li key={i}>{fillNames(reason.text, "A", "B")}</li>)}
-          </ul>
-          <p className="quiet">A score describes similarity in structure. A person decides what it means.</p>
-        </div>
-      );
+      ) : <PairResult score={result.score} signals={result.signals} detail={result.detail} behaviour={behaviour} old={old} />;
 
   return (
     <ToolPage
@@ -89,6 +71,6 @@ export function Similarity({ mode }: { mode: "same" | "cross" }) {
       subtitle={mode === "cross"
         ? "Is one program a translation of the other? Matching blocks are linked across both languages."
         : "Compare two programs by how they are built, not how they look. Nothing is uploaded."}
-      left={left} right={right} />
+      left={left} right={right} flush />
   );
 }

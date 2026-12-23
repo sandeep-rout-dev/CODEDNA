@@ -6,7 +6,7 @@ import { type Lines, pairKey } from "../engine/types";
 import { PairFound } from "../pages/Pair";
 import { Parts } from "../ui/Legend";
 import { ScoreRings } from "../ui/ScoreRings";
-import { State } from "../ui/ToolPage";
+import { State, ToolHead } from "../ui/ToolPage";
 import { WithClass } from "./ClassTools";
 import { CROSS } from "./examples";
 import { ProgramEditors, UploadAndExample, useComparison, useTwoPrograms } from "./TwoPrograms";
@@ -15,12 +15,12 @@ export function ExplainTool({ id }: { id?: string }) {
   const [two, setTwo] = useState(false);
   return (
     <>
-      <h1 className="tool-title">Explain Match</h1>
-      <p className="lead text-soft">Why were these two flagged? Reasons in plain words, each with the lines it is about.</p>
-      <div className="modes" role="group" aria-label="What to explain">
-        <button type="button" aria-pressed={!two} onClick={() => setTwo(false)}>A pair from a class</button>
-        <button type="button" aria-pressed={two} onClick={() => setTwo(true)}>Two files</button>
-      </div>
+      <ToolHead title="Explain Match" subtitle="Why were these two flagged? Reasons in plain words, each with the lines it is about.">
+        <div className="modes" role="group" aria-label="What to explain">
+          <button type="button" aria-pressed={!two} onClick={() => setTwo(false)}>A pair from a class</button>
+          <button type="button" aria-pressed={two} onClick={() => setTwo(true)}>Two files</button>
+        </div>
+      </ToolHead>
       {two ? <TwoFiles /> : (
         <WithClass asked={id} path="/tools/explain">
           {({ saved, result, reviews, saveReview, tests }) => {

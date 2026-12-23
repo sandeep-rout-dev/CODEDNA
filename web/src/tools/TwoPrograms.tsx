@@ -4,6 +4,7 @@ import { comparePair, EngineError } from "../engine/analyse";
 import type { Lines, PairComparison, PairDetail, SourceFile, Submission } from "../engine/types";
 import { CodeEditor, type Mark } from "../ui/CodeEditor";
 import { detectLanguage, fileName, type Language, languageOfPath } from "../ui/detect";
+import { Upload } from "../ui/icons";
 import { LanguageMenu } from "../ui/LanguageMenu";
 import type { Example } from "./examples";
 
@@ -95,11 +96,11 @@ export function ProgramEditors({ programs, marks, warnings = {}, active = null, 
 export function UploadAndExample({ programs, example }: { programs: TwoPrograms; example: [Example, Example] }) {
   return (
     <>
-      <label className="button file">Upload files
+      <label className="button file"><Upload size={17} />Upload files
         <input type="file" multiple aria-label="Upload files" accept=".py,.java,.c,.h,.cpp,.cc,.cxx,.hpp,.js,.mjs,.cjs"
                onChange={(e) => { void programs.upload(e.target.files); }} />
       </label>
-      <button type="button" onClick={() => programs.fill(example)}>Use an example</button>
+      <button type="button" className="text" onClick={() => programs.fill(example)}>Use an example</button>
     </>
   );
 }

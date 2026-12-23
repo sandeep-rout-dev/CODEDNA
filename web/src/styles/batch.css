@@ -1,0 +1,12 @@
+/* Adding a class, the classes kept in this browser, and starter code. */
+.drop { border: 2px dashed var(--edge); border-radius: 16px; padding: 1.75rem 1.25rem; margin: 1.25rem 0 0; text-align: center; background: var(--mist); }
+.drop.over { border-color: var(--teal); border-style: solid; background: var(--teal-bg); }
+.drop p { margin-left: auto; margin-right: auto; }
+.drop .actions { justify-content: center; margin: 1rem 0 0; }
+.classes { list-style: none; padding: 0; margin: 0.75rem 0 1rem; display: grid; gap: 0.6rem; }
+.classes a { font-weight: 600; display: block; overflow-wrap: anywhere; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 2rem; }
+.found { margin-top: 1.25rem; box-shadow: var(--shadow); }
+.templates { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+.templates li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.templates input { flex: 1 1 9rem; min-width: 0; }

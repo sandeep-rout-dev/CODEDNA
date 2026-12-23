@@ -8,7 +8,7 @@ import type { SavedClass } from "../store/db";
 import { useClass } from "../store/useClass";
 import { ClassPicker, useChosenClass } from "../ui/ClassPicker";
 import { ScoreRings } from "../ui/ScoreRings";
-import { State } from "../ui/ToolPage";
+import { State, ToolHead } from "../ui/ToolPage";
 import { BehaviourControls, BehaviourFindings, useBehaviour } from "./Behaviour";
 import { CopyGraph } from "./CopyGraph";
 import { SAME } from "./examples";
@@ -50,8 +50,7 @@ function Chosen({ id, children }: { id: string; children(loaded: Loaded): ReactN
 export function GraphTool({ id }: { id?: string }) {
   return (
     <>
-      <h1 className="tool-title">Copy Graph</h1>
-      <p className="lead text-soft">Groups of linked submissions in a class, and when each one came in.</p>
+      <ToolHead title="Copy Graph" subtitle="Groups of linked submissions in a class, and when each one came in." />
       <WithClass asked={id} path="/tools/graph">
         {({ saved, result, reviews }) => <CopyGraph id={saved.id} result={result} submissions={saved.submissions} reviews={reviews} />}
       </WithClass>
@@ -63,12 +62,13 @@ export function TesterTool({ id }: { id?: string }) {
   const [two, setTwo] = useState(false);
   return (
     <>
-      <h1 className="tool-title">Code Tester</h1>
-      <p className="lead text-soft">Run Python programs on your tests, in a sealed part of this browser, or see whether two programs behave alike.</p>
-      <div className="modes" role="group" aria-label="What to test">
-        <button type="button" aria-pressed={!two} onClick={() => setTwo(false)}>Test a class</button>
-        <button type="button" aria-pressed={two} onClick={() => setTwo(true)}>Compare two programs</button>
-      </div>
+      <ToolHead title="Code Tester"
+                subtitle="Run Python programs on your tests, in a sealed part of this browser, or see whether two programs behave alike.">
+        <div className="modes" role="group" aria-label="What to test">
+          <button type="button" aria-pressed={!two} onClick={() => setTwo(false)}>Test a class</button>
+          <button type="button" aria-pressed={two} onClick={() => setTwo(true)}>Compare two programs</button>
+        </div>
+      </ToolHead>
       {two ? <TwoTester /> : (
         <WithClass asked={id} path="/tools/tester">
           {({ saved, result, tests, saveSettings, saveResults }) => (

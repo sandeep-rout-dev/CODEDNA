@@ -1,23 +1,19 @@
-/** Dark or light. The computer's setting decides until the visitor chooses; dark when unknown. */
+/** Light or dark. Light until the visitor chooses dark; the choice is remembered. */
 import { useCallback, useEffect, useState } from "react";
 
 export type Theme = "dark" | "light";
-const KEY = "codedna-theme";
+const KEY = "codedna-theme"; // also read by public/theme.js, before the page is drawn
 
-function remembered(): Theme | null {
+function remembered(): Theme {
   try {
-    const value = localStorage.getItem(KEY);
-    return value === "dark" || value === "light" ? value : null;
+    return localStorage.getItem(KEY) === "dark" ? "dark" : "light";
   } catch {
-    return null; // storage can be blocked
+    return "light"; // storage can be blocked
   }
 }
 
-const system = (): Theme =>
-  typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => remembered() ?? system());
+  const [theme, setTheme] = useState<Theme>(remembered);
   useEffect(() => void (document.documentElement.dataset.theme = theme), [theme]);
   const toggle = useCallback(() => setTheme((now) => {
     const next = now === "dark" ? "light" : "dark";

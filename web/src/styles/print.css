@@ -1,0 +1,21 @@
+/* On paper: only the report, dark on white, whichever theme it was made in. */
+@media print {
+  :root, :root[data-theme] {
+    color-scheme: light; --page: #fff; --mist: #fff; --sheet: #fff; --raised: #f3f5f7; --ink: #000; --soft: #444; --line: #bbb; --link: #000;
+    --brand: #000; --warn: #444; --warn-bg: #fff; --violet: #000; --violet-bg: #f3f5f7; --shadow: none;
+    --s-structure: #5b47d6; --s-tokens: #0a7a96; --s-behaviour: #a85f00; --ring-track: #e3e8ed;
+    --r0: #dcf0f6; --r1: #fdebcf; --r2: #def3e4; --r3: #e9e4fd; --r4: #fde1ed; --r5: #dfe9fd;
+    --c0: #0a7a96; --c1: #a85f00; --c2: #0f7a52; --c3: #5b47d6; --c4: #bf2c77; --c5: #1f5fd0;
+  }
+  @page { margin: 14mm; }
+  body { font-size: 10pt; }
+  .site-head, .site-foot, nav.tools, .skip, .options { display: none; }
+  main.wash::before { display: none; }
+  .page, .paper { width: auto; max-width: none; padding: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .paper .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4mm; }
+  .line { font-size: 7.5pt; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .line .regions { flex-basis: 1.6rem; }
+  .line .at { flex-basis: 2rem; padding-right: 0.4rem; }
+  .files { border-radius: 0; }
+  h2, h3 { break-after: avoid; }
+}

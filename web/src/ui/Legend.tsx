@@ -17,6 +17,16 @@ export function Legend({ items }: { items: { signal: Signal; label: string; valu
   );
 }
 
+/** The legend before anything was compared. */
+export function NoParts({ behaviour = false }: { behaviour?: boolean }) {
+  return (
+    <Legend items={[
+      { signal: "structure", label: "Structure", value: "–" }, { signal: "tokens", label: "Token order", value: "–" },
+      ...(behaviour ? [{ signal: "behaviour" as const, label: "Behaviour, not part of the score", value: "–" }] : []),
+    ]} />
+  );
+}
+
 /** The parts of a score, in the colours of the rings, and what shared text put on top of them. */
 export function Parts({ signals, behaviour }: {
   signals: Signals;

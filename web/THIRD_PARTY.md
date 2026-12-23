@@ -46,7 +46,7 @@ The website ships these libraries unmodified.
 | @marijn/find-cluster-break | 1.0.4 | MIT | https://github.com/marijnh/find-cluster-break |
 | cytoscape | 3.35.1 | MIT | https://github.com/cytoscape/cytoscape.js |
 | @fontsource/inter | 5.3.2 | OFL-1.1 | https://github.com/fontsource/font-files |
-| @fontsource/space-grotesk | 5.3.1 | OFL-1.1 | https://github.com/fontsource/font-files |
+| @fontsource-variable/figtree | 5.3.1 | OFL-1.1 | https://github.com/fontsource/font-files |
 | @fontsource/ibm-plex-mono | 5.3.2 | OFL-1.1 | https://github.com/fontsource/font-files |
 
 Pyodide includes the Python interpreter and standard library, built with Emscripten and musl libc.

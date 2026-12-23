@@ -1,0 +1,66 @@
+/* Colours and type, for both themes. Light unless <html data-theme="dark">. See docs/DESIGN.md. */
+:root {
+  color-scheme: light;
+  --page: #ffffff; --mist: #f5f8fb; --sheet: #ffffff; --raised: #f2f5f9; --ink: #0e1620; --soft: #4d5b68;
+  --line: #e1e7ec; /* between parts of a panel */ --hair: #cbd5dd; /* around buttons */ --edge: #7f8c99; /* around fields */
+  --brand: #0a7a96; --on-brand: #ffffff; --link: #4a37c0; --focus: #5b47d6;
+  --go: linear-gradient(95deg, #5b47d6, #0a7a96); /* main buttons, with white text, in both themes */
+  --warn: #985500; --warn-bg: #fff2df; --bad: #9b2c22; --bad-bg: #fcecea; --good: #0f7a52; --good-bg: #e4f6ee;
+
+  /* One colour for each tool, and its pale background. They mark a tool and never carry a meaning. */
+  --violet: #5b47d6; --violet-bg: #efecfd; --teal: #086f89; --teal-bg: #e2f4f9; --pink: #bf2c77; --pink-bg: #fdebf4;
+  --green: #0f7a52; --green-bg: #e4f6ee; --blue: #1f5fd0; --blue-bg: #e8f0fe; --amber: #985500; --amber-bg: #fff2df;
+  --coral: #b93d0a; --coral-bg: #ffeee6;
+
+  /* The parts of a score: the same three colours wherever a score is shown. */
+  --s-structure: #5b47d6; --s-tokens: #0a7a96; --s-behaviour: #a85f00; --ring-track: #e8edf1;
+  /* Matching regions: the tint of a line, and the strong colour of its edge and number. */
+  --r0: #dcf0f6; --r1: #fdebcf; --r2: #def3e4; --r3: #e9e4fd; --r4: #fde1ed; --r5: #dfe9fd;
+  --c0: #0a7a96; --c1: #a85f00; --c2: #0f7a52; --c3: #5b47d6; --c4: #bf2c77; --c5: #1f5fd0;
+  /* The heatmap, from no similarity to the same: each step is darker than the one before. */
+  --heat-0: #e8f6fa; --heat-1: #96d6e6; --heat-2: #4a90d6; --heat-3: #4e36c8;
+  --hl-keyword: #5b47d6; --hl-string: #8a4f00; --hl-number: #0a6680; --hl-call: #126b4e; --hl-type: #a8326b;
+  --select: rgba(91, 71, 214, 0.18);
+
+  --shadow: 0 1px 2px rgba(14, 22, 32, 0.06), 0 30px 60px -28px rgba(14, 56, 80, 0.28);
+  --lift: 0 26px 44px -26px rgba(27, 31, 90, 0.45);
+  --wash: radial-gradient(38rem 26rem at 6% 78%, #c9eef8 0, #c9eef800 72%), radial-gradient(40rem 28rem at 96% 72%, #e0d8ff 0, #e0d8ff00 72%),
+    radial-gradient(35rem 21rem at 86% 4%, #ffe6cc 0, #ffe6cc00 72%), radial-gradient(33rem 20rem at 12% 2%, #fde0ef 0, #fde0ef00 72%);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%234d5b68' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+
+  --code: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --heading: "Figtree Variable", Inter, system-ui, sans-serif;
+  --text: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+  --wide: 77.5rem; /* the widest a page gets */
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0f14; --mist: #10161d; --sheet: #131a22; --raised: #1a232d; --ink: #e8eef3; --soft: #a3b0bc;
+  --line: #253141; --hair: #3a4858; --edge: #6f7f8f;
+  --brand: #45c6e6; --on-brand: #06222b; --link: #b8adff; --focus: #a99bff;
+  --warn: #ffc069; --warn-bg: #35260f; --bad: #f3a299; --bad-bg: #3a1c19; --good: #74dcab; --good-bg: #123225;
+
+  --violet: #b3a7ff; --violet-bg: #241f45; --teal: #62d0ea; --teal-bg: #10303b; --pink: #ff92c6; --pink-bg: #3b1b2d;
+  --green: #74dcab; --green-bg: #123225; --blue: #8db8ff; --blue-bg: #16294b; --amber: #ffc069; --amber-bg: #35260f;
+  --coral: #ffa17c; --coral-bg: #3b2015;
+
+  --s-structure: #9d8cff; --s-tokens: #45c6e6; --s-behaviour: #f2a33a; --ring-track: #243040;
+  --r0: #123845; --r1: #43310f; --r2: #173a29; --r3: #302a5c; --r4: #4a2136; --r5: #1b3158;
+  --c0: #45c6e6; --c1: #f2a33a; --c2: #74dcab; --c3: #9d8cff; --c4: #ff92c6; --c5: #8db8ff;
+  --heat-0: #17232d; --heat-1: #1d5c78; --heat-2: #4b86e0; --heat-3: #c0b2ff; /* here each step is lighter */
+  --hl-keyword: #c3b6ff; --hl-string: #f5c27a; --hl-number: #7fd8ee; --hl-call: #8fe3c4; --hl-type: #f0a6c8;
+  --select: rgba(157, 140, 255, 0.28);
+
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 30px 60px -28px rgba(0, 0, 0, 0.7);
+  --lift: 0 26px 44px -24px rgba(0, 0, 0, 0.8);
+  --wash: radial-gradient(38rem 26rem at 6% 78%, #0d3543 0, #0d354300 72%), radial-gradient(40rem 28rem at 96% 72%, #271f57 0, #271f5700 72%),
+    radial-gradient(35rem 21rem at 86% 4%, #35210d 0, #35210d00 72%), radial-gradient(33rem 20rem at 12% 2%, #35162a 0, #35162a00 72%);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a3b0bc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+}
+
+/* What a tool's icon, tab and card are drawn in: --c is the colour, --b its background. */
+.tint-violet { --c: var(--violet); --b: var(--violet-bg); } .tint-teal { --c: var(--teal); --b: var(--teal-bg); }
+.tint-pink { --c: var(--pink); --b: var(--pink-bg); } .tint-green { --c: var(--green); --b: var(--green-bg); }
+.tint-blue { --c: var(--blue); --b: var(--blue-bg); } .tint-amber { --c: var(--amber); --b: var(--amber-bg); }
+.tint-coral { --c: var(--coral); --b: var(--coral-bg); }
