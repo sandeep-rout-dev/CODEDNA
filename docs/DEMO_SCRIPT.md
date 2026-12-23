@@ -7,7 +7,7 @@ About 240 spoken words, at a normal pace. Record at 1440 × 900 or larger, in th
 | Time | On screen | Say |
 |---|---|---|
 | 0:00 | Front page | "If a student copies a C++ program and rewrites it in Python, a tool that compares programs within one language won't see it. I built CodeDNA to compare programs by their structure instead of their text." |
-| 0:15 | Press **Compare two programs** | "Here is a C++ program and a Python version of it. The names are different and the syntax is different." |
+| 0:15 | Press **Compare two programs**, under the headline | "Here is a C++ program and a Python version of it. The names are different and the syntax is different." |
 | 0:27 | The score appears. Point at the tinted lines, then at **Why these two?** | "CodeDNA turns both into one neutral form and compares that. The score is 0.66. It shows which lines match in each file, and explains why in plain words." |
 | 0:45 | Scroll down to **From code to DNA** | "Underneath are three algorithms I wrote myself: subtree hashing, which survives moved statements, winnowed fingerprints, and Greedy String Tiling, which finds the exact matching regions." |
 | 1:00 | **Tools → Try a sample class**. Move over the heatmap | "Teachers check whole classes. On a short task, honest answers look alike too, so pairs are ranked by how far they stand out from the class, not by score alone." |

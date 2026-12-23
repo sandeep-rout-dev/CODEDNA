@@ -1,8 +1,9 @@
 /** What comparing two programs found, for every tool that does it: the level in words, the rings, their parts and why. */
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 import { fillNames } from "../engine/names";
 import type { Lines, PairDetail, Signals } from "../engine/types";
 import { NoParts, Parts } from "../ui/Legend";
+import { useReducedMotion } from "../ui/motion";
 import { type Behaviour, EmptyRings, ScoreRings } from "../ui/ScoreRings";
 import { State } from "../ui/ToolPage";
 
@@ -43,6 +44,25 @@ export function NothingYet({ two = false, children }: { two?: boolean; children:
       <NoParts behaviour={!two} />
       <p className="quiet">{children}</p>
     </div>
+  );
+}
+
+/** Stays in the result panel. It tells a screen reader that the comparison is done, and brings the panel into view
+ *  when it starts, because on a phone the result is far below the button. */
+export function Progress({ busy, found }: { busy: boolean; found?: { score: number | null; detail: PairDetail | null } | null }) {
+  const here = useRef<HTMLParagraphElement>(null);
+  const started = useRef(false);
+  const reduced = useReducedMotion();
+  if (busy) started.current = true;
+  useEffect(() => {
+    const panel = here.current!.parentElement!;
+    if (busy && panel.getBoundingClientRect().top > window.innerHeight * 0.6)
+      panel.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }, [busy]);
+  return (
+    <p className="sr-text" role="status" ref={here}>
+      {started.current && !busy && found?.detail && found.score !== null && `Done. ${levelOf(found.detail.summary)}: ${found.score.toFixed(2)} out of 1.`}
+    </p>
   );
 }
 

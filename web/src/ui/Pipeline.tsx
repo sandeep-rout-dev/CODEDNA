@@ -12,13 +12,13 @@ const chips = (words: string[]) => <p className="chips">{words.map((w, i) => <co
 const STEPS: { name: string; says: string; shows: ReactNode }[] = [
   { name: "Code", says: "A program, in C, C++, Java, JavaScript or Python. Its names and layout are about to stop mattering.",
     shows: <pre>{facts.code}</pre> },
-  { name: "Tree", says: "It is read into a tree that is the same for every language. Python's for and Java's for-each both become a LOOP that counts.",
+  { name: "Tree", says: "It is read into a tree made of the same few parts in every language. Python's for and Java's for-each both become a LOOP that counts.",
     shows: <pre className="tree">{facts.tree.map(([depth, kind, text]) => `${"  ".repeat(depth as number)}${kind}${text ? ` ${text}` : ""}`).join("\n")}</pre> },
   { name: "Tokens", says: `The tree becomes ${facts.tokens.length} plain tokens, without a single name. The longest runs that two programs share are matched.`,
     shows: chips(facts.tokens) },
   { name: "Fingerprints", says: `${facts.pieces} overlapping pieces are turned into numbers, and ${facts.fingerprints.length} are kept. Two programs with the same fingerprints share those pieces, and very large classes are searched by them.`,
     shows: chips(facts.fingerprints) },
-  { name: "Score", says: "Structure and token order make the score; shared comments or messages can add a little. Here, a C++ program and its Python translation. A person decides what it means.",
+  { name: "Score", says: "Structure and token order make the score; shared comments or messages can raise it. Here, a C++ program and its Python translation. A person decides what it means.",
     shows: <ScoreRings score={demo.score} structure={demo.signals.structure} tokens={demo.signals.tokens} behaviour={null} size={190} two /> },
 ];
 const TINTS = ["violet", "blue", "pink", "amber", "green"];

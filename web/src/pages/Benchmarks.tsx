@@ -1,4 +1,5 @@
 /** The main results of docs/BENCHMARKS.md; a test checks that the numbers are the same. */
+import { SOURCE } from "../components/Footer";
 import { ToolHead } from "../ui/ToolPage";
 
 const ACCURACY: [label: string, shown: string, ...cells: string[]][] = [
@@ -73,16 +74,18 @@ export function Benchmarks() {
         </div>
       </section>
 
-      <section className="candid wide">
+      <section className="candid">
         <h2>What this means for you</h2>
         <ul>
           <li><b>A pair that isn't listed has not been cleared.</b></li>
           <li><b>A listed pair can be a coincidence.</b> Short tasks have few sensible answers.</li>
+          <li><b>The review list's rule helps other tools too.</b> With it, Dolos listed 36% of the copies and 3% of honest pairs on the Java tasks.</li>
           <li><b>Rewritten logic is mostly missed,</b> by every tool tested.</li>
           <li><b>AI-rewritten code was not tested,</b> so nothing is claimed about it.</li>
           <li><b>The sets are contest programs and very small exercises, not full coursework.</b> The Java and C++ set is derived from the Java one, and the tiny tasks number only seven.</li>
           <li><b>The score can't say who wrote the code first.</b> An estimate was tested and did no better than the submission times, so it isn't shown.</li>
         </ul>
+        <p><a href={`${SOURCE}/blob/main/docs/BENCHMARKS.md`}>The full report</a> has every number, and how each was measured.</p>
       </section>
     </div>
   );

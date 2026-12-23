@@ -63,8 +63,8 @@ test("Compare two programs runs the real engine on the two shown", async () => {
 
 test("the tools' cards can be moved with two buttons, and everything that keeps moving can be stopped", async () => {
   await open();
-  expect(screen.getByRole("button", { name: "Previous tools" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "More tools" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Previous tools" })).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getByRole("button", { name: "More tools" })).toHaveAttribute("aria-disabled", "false");
   await user.click(screen.getAllByRole("button", { name: "Stop the movement" })[0]);
   expect(screen.getAllByRole("button", { name: "Start the movement again" })).toHaveLength(2);
   expect(document.querySelector(".landing")).toHaveClass("still");

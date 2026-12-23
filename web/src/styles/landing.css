@@ -68,7 +68,7 @@
 .sliding b { font-size: 0.8rem; font-weight: 600; color: var(--c); }
 .sliding code { font: 0.95rem/1.5 var(--code); }
 .ideas .pause { margin-top: 1.4rem; }
-@media (prefers-reduced-motion: reduce) { .sliding ul[aria-hidden="true"] { display: none; } .sliding ul { flex: 1 1 auto; flex-wrap: wrap; justify-content: center; gap: 0.6rem 0; } .sliding { mask-image: none; padding: 0 1rem; } }
+@media (prefers-reduced-motion: reduce) { .sliding ul[aria-hidden="true"] { display: none; } .sliding ul { flex: 1 1 auto; flex-wrap: wrap; justify-content: center; gap: 0.6rem 0; } .sliding li { flex-shrink: 1; margin: 0 0.45rem; white-space: pre-wrap; } .sliding { mask-image: none; padding: 0 1rem; } }
 
 /* The seven tools */
 .cards-section { padding: 5rem 0 2rem; }

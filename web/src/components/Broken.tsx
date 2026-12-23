@@ -20,7 +20,7 @@ export class Broken extends Component<{ route: string; children: ReactNode }, { 
           <p role="alert">Your saved classes are still in this browser. Reload the page, or go back to the start.</p>
           <p className="actions">
             <button type="button" className="main" onClick={() => window.location.reload()}>Reload</button>
-            <a className="button" href="#/">Go to the start page</a>
+            <a className="button" href="#/">Go to the front page</a>
           </p>
         </div>
       </div>

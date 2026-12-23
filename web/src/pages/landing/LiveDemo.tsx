@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 import { warmUp } from "../../engine/pool";
 import { CROSS } from "../../tools/examples";
-import { LinkedBlocks, NothingYet, PairResult, Working } from "../../tools/PairResult";
+import { LinkedBlocks, NothingYet, PairResult, Progress, Working } from "../../tools/PairResult";
 import { ProgramEditors, useComparison, useTwoPrograms } from "../../tools/TwoPrograms";
 import { State } from "../../ui/ToolPage";
 import { type Asked, DEMO } from "./Demo";
@@ -28,6 +28,7 @@ export function LiveDemo({ asked }: { asked: Asked }) {
         </div>
       </section>
       <section className="panel" aria-label="Result">
+        <Progress busy={busy} found={result} />
         {busy ? <Working two />
           : problem ? <State kind="error">{problem}</State>
             : result?.signals && result.detail && result.score !== null

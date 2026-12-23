@@ -18,7 +18,10 @@ export function Header({ route, tool, theme, onTheme, accounts = true }: {
   const head = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null); // gets the focus back when Escape closes its menu
   const hover = useRef({ timer: 0, opened: false });
-  const close = () => setOpen(null);
+  const close = () => {
+    clearTimeout(hover.current.timer); // or a menu that the mouse was about to open would come after all
+    setOpen(null);
+  };
 
   useEffect(close, [route]);
   useEffect(() => {
@@ -41,6 +44,7 @@ export function Header({ route, tool, theme, onTheme, accounts = true }: {
   useEffect(() => () => clearTimeout(hover.current.timer), []);
 
   const press = (menu: "tools" | "pages", button: HTMLButtonElement) => {
+    clearTimeout(hover.current.timer);
     opener.current = button;
     const opened = hover.current.opened; // a mouse over the button has just opened it: the click keeps it open
     hover.current.opened = false;
@@ -50,6 +54,7 @@ export function Header({ route, tool, theme, onTheme, accounts = true }: {
     if (event.pointerType !== "mouse") return;
     clearTimeout(hover.current.timer);
     hover.current.timer = window.setTimeout(() => {
+      if (!inside && document.activeElement?.closest("#tools-menu")) return; // someone is in it with the keyboard
       hover.current.opened = inside && open !== "tools";
       setOpen(inside ? "tools" : null);
     }, inside ? 90 : 220);
@@ -63,7 +68,7 @@ export function Header({ route, tool, theme, onTheme, accounts = true }: {
   return (
     <header className="site-head" ref={head}>
       <div className="row">
-        <a className="brand" href="#/"><img src="/icon.svg" alt="" width="32" height="32" />CodeDNA</a>
+        <a className="brand" href="#/" onClick={close}><img src="/icon.svg" alt="" width="32" height="32" />CodeDNA</a>
         <nav className="pages" aria-label="Main">
           <div className="tools-drop" onPointerEnter={(e) => over(e, true)} onPointerLeave={(e) => over(e, false)}
                onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && close()}>
@@ -91,7 +96,7 @@ export function Header({ route, tool, theme, onTheme, accounts = true }: {
             <button type="button" className="log-in" onClick={() => setAsking("log in")}>Log in</button>
             <button type="button" className="main sign-up" onClick={() => setAsking("sign up")}>Sign up<span>&nbsp;free</span></button>
           </>
-        ) : <a className="button main" href="#/tools/similarity">Start free</a>}
+        ) : <a className="button main" href="#/tools/similarity" onClick={close}>Start free</a>}
         <div className="phone-menu">
           <button type="button" className="icon" aria-label="Menu" aria-expanded={open === "pages"} aria-controls="pages-menu"
                   onClick={(e) => press("pages", e.currentTarget)}><Menu size={20} /></button>
@@ -106,7 +111,7 @@ export function Header({ route, tool, theme, onTheme, accounts = true }: {
               {pages}
               <hr />
               <button type="button" onClick={onTheme}>{themeIcon}{themeName}</button>
-              {offered && <button type="button" onClick={() => { close(); setAsking("log in"); }}>Log in</button>}
+              {offered && <button type="button" onClick={() => { opener.current?.focus(); close(); setAsking("log in"); }}>Log in</button>}
             </nav>
           )}
         </div>

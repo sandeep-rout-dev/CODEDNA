@@ -26,7 +26,7 @@ const NUMBERS = [
   { number: "86%", what: "Translations found, across five languages",
     when: "Of 1,991 programs rewritten in another language, with 1 false flag among 1,991 unrelated pairs." },
   { number: "42% → 9%", what: "Fewer honest pairs listed",
-    when: "On held-out tiny assignments, once a pair is judged against its class. The price: about half of the copies are then listed." },
+    when: "On held-out tiny assignments, once a pair is judged against its class. The drawback: about half of the copies are then listed." },
 ];
 /** The same measure for the three tools. Its bars start at 0.5, which is guessing. */
 const BESIDE = [["CodeDNA", "0.958"], ["JPlag", "0.928"], ["Dolos", "0.908"]];
@@ -34,7 +34,7 @@ const BESIDE = [["CodeDNA", "0.958"], ["JPlag", "0.928"], ["Dolos", "0.908"]];
 const QUESTIONS: [string, string][] = [
   ["Is my students' code uploaded?", "No. The engine is downloaded to your browser and runs there. There is no server that could receive code, and the site's own security policy blocks every other address."],
   ["Does a high score mean that one was taken from the other?", "No. It means they are built alike. Short tasks have few sensible answers, so honest programs can look the same. CodeDNA shows you what matches; you decide what it means."],
-  ["Which languages can it read?", "C, C++, Java, JavaScript and Python, in any combination. Only Python programs can also be run on your tests, because only Python runs safely inside a browser."],
+  ["Which languages can it read?", "C, C++, Java, JavaScript and Python, in any combination. Only Python programs can also be run on your tests, because the sealed part of the browser that runs them is built for Python."],
   ["How is it different from MOSS, JPlag or Dolos?", "Those compare programs within one language. CodeDNA reads all five into one neutral form, so it can also set a C++ program beside its Python translation. On tiny tasks every tool is much less certain, including this one."],
   ["Can it say who wrote the code first?", "No. An estimate was built and tested, and it did no better than the submission times. So CodeDNA shows the times and leaves it there."],
   ["What does it cost?", "Nothing. There are no payments, and you don't need an account."],
@@ -104,7 +104,7 @@ export function Landing() {
         </div>
         <div className="stage violet" aria-hidden="true">
           <div className="sheet-of back"><b>C++</b><StaticCode text={CROSS[0].text} marks={region.a} only={[11, 15]} /></div>
-          <div className="sheet-of front moves"><b>Python, linked to lines 11–17</b><StaticCode text={CROSS[1].text} marks={region.b} only={[4, 10]} /></div>
+          <div className="sheet-of front moves"><b>Python, linked to lines 11–15</b><StaticCode text={CROSS[1].text} marks={region.b} only={[4, 10]} /></div>
         </div>
       </Rise>
 
@@ -146,7 +146,7 @@ export function Landing() {
         <section className="numbers-section" aria-labelledby="numbers">
           <div className="wide-row">
             <h2 id="numbers">Measured, with the conditions</h2>
-            <p className="sub">Every number comes with how it was measured, and what it costs.</p>
+            <p className="sub">Every number comes with how it was measured.</p>
             <ul className="numbers">
               {NUMBERS.map((n, i) => (
                 <li key={n.number}>
@@ -157,7 +157,7 @@ export function Landing() {
                 </li>
               ))}
             </ul>
-            <p><a href="#/benchmarks">All results, and where it does badly<Right size={16} /></a></p>
+            <p><a href="#/benchmarks">More results, and where it does badly<Right size={16} /></a></p>
           </div>
         </section>
 
@@ -174,7 +174,7 @@ export function Landing() {
 
       <section className="last" aria-labelledby="last">
         <h2 id="last">Two programs. A few seconds. <br className="on-wide" />See what they share.</h2>
-        <p className="big-buttons"><a className="button main" href="#/tools/similarity">Compare two programs</a></p>
+        <p className="big-buttons"><a className="button main" href="#/tools/similarity">Compare your own programs</a></p>
       </section>
     </div>
   );

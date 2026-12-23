@@ -32,7 +32,7 @@ The "cleaned" step is what makes it hard to fool:
 - **Dead / no-effect code is removed** (conservatively, so live code is never deleted).
 - **Starter code is stripped** — by exact tokens, and by shape for large pieces, so renamed or translated starter code is removed too.
 
-The score blends **0.50 reorder-proof structure + 0.35 fingerprints + 0.15 in-order tiling**, fitted on training data only. Matching message text or comments can add a little. In a class, pairs are ranked by how far they **stand out** from what their files usually score, because on short tasks honest answers look alike. Groups of related submissions ("rings") are surfaced for a whole class at once.
+The score blends **0.50 reorder-proof structure + 0.35 fingerprints + 0.15 in-order tiling**, fitted on training data only. Matching message text or comments can raise it. In a class, pairs are ranked by how far they **stand out** from what their files usually score, because on short tasks honest answers look alike. Groups of related submissions ("rings") are surfaced for a whole class at once.
 
 ## Architecture
 
@@ -103,7 +103,7 @@ Seven tools share one engine, which runs inside the browser, so **student code n
 | Batch Check | A whole class from a zip: a ranked review list, a heatmap, filters. 200 Java submissions take about 4 to 20 seconds |
 | Copy Graph | Groups of linked submissions, and which came in earlier |
 | Code Tester | Runs Python programs on your tests, each in a sealed part of the browser, and lists pairs that share a rare wrong answer |
-| Explain Match | Why a pair was flagged, your marks and notes, and a printable report |
+| Explain Match | Why a pair got its score, your marks and notes, and a printable report |
 | Templates | Starter code to leave out of every comparison |
 
 Its front page compares two programs right under the headline, and a sample class is ready to look at.

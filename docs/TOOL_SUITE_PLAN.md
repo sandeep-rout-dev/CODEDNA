@@ -1,7 +1,5 @@
 # Tool Suite Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Rebuild the website's front as the brief's tool suite (seven tool pages with one two-panel layout, a landing page and plain pages) in direction B, over the unchanged engine and store.
 
 **Architecture:** A new app shell (top navigation, tool tabs, theme) and a small UI kit (tool layout, score rings, legend, code editor) wrap the existing engine pool, store, intake and tester. Two new engine calls serve the two-file tools. Old addresses keep working.

@@ -28,7 +28,7 @@ export const TOOLS: Tool[] = [
     blurb: "Run Python programs on your tests, in a sealed part of the browser.",
     icon: svg(<path d="M8 5l-5 7 5 7M16 5l5 7-5 7" />) },
   { id: "explain", path: "/tools/explain", tint: "amber", label: "Explain Match", short: "Explain",
-    blurb: "Why two programs were flagged, in plain words.",
+    blurb: "Why two programs got their score, in plain words.",
     icon: svg(<path d="M4 5h16v11H9l-5 4z" />) },
   { id: "templates", path: "/tools/templates", tint: "coral", label: "Templates", short: "Templates",
     blurb: "Starter code you gave the class, left out of every comparison.",

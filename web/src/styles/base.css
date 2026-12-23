@@ -39,11 +39,11 @@ button, .button {
   font-size: 0.95rem; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer;
   transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, color 0.15s;
 }
-button:hover:not(:disabled), .button:hover { border-color: var(--link); color: var(--link); }
+button:hover:not(:disabled, [aria-disabled="true"]), .button:hover { border-color: var(--link); color: var(--link); }
 button.main, .button.main { background: var(--go) border-box; border-color: transparent; color: #fff; box-shadow: 0 8px 18px -8px rgba(91, 71, 214, 0.65); }
-button.main:hover:not(:disabled), .button.main:hover { border-color: transparent; color: #fff; transform: translateY(-1px); box-shadow: 0 14px 26px -10px rgba(91, 71, 214, 0.75); }
+button.main:hover:not(:disabled, [aria-disabled="true"]), .button.main:hover { border-color: transparent; color: #fff; transform: translateY(-1px); box-shadow: 0 14px 26px -10px rgba(91, 71, 214, 0.75); }
 button.danger { border-color: var(--bad); color: var(--bad); }
-button:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
+button:disabled, button[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
 button.small { min-height: 1.9rem; padding: 0.1rem 0.65rem; font-size: 0.85rem; border-radius: 8px; }
 button.link { min-height: 0; border: 0; background: none; padding: 0; color: var(--link); text-decoration: underline; text-underline-offset: 0.18em; }
 .button svg, button svg { flex: none; }

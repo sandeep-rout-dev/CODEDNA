@@ -38,7 +38,7 @@ Set `CODEDNA_BENCH_DATA` to the benchmark data folder to include the timing test
 | `src/ui/` | What the tools share: shell, themes, score rings, code editor, heatmap, graph |
 | `src/tester/` | The Code Tester and its sealed area |
 | `src/pages/`, `src/components/` | The front page, class pages, pairs, reports and text pages; the header, the footer and the account window |
-| `src/styles/` | One file for each area. `tokens.css` holds every colour, for both themes |
+| `src/styles/` | One file for each area. `tokens.css` holds the colours of both themes |
 | `sample/` | The invented sample class |
 | `scripts/` | Copies the engine and parsers into the site; builds the sample and the score test |
 
@@ -49,7 +49,7 @@ Scoring, ranking, grouping and the wording of reasons live in `engine/codedna/`,
 ```bash
 python web/scripts/build_parity.py   # expected scores for the browser test
 python web/scripts/build_sample.py   # the sample class
-python web/scripts/build_landing.py  # what the landing page shows of the engine
+python web/scripts/build_landing.py  # what the front page shows of the engine
 ```
 
 If scores change, raise `__version__` in `engine/codedna/__init__.py` (and in `pyproject.toml` and `src/engine/version.ts`), so that saved classes offer to compare again.

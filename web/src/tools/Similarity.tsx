@@ -9,7 +9,7 @@ import type { Behaviour } from "../ui/ScoreRings";
 import { State, ToolPage } from "../ui/ToolPage";
 import { BehaviourPanel } from "./Behaviour";
 import { CROSS, SAME } from "./examples";
-import { LinkedBlocks, NothingYet, PairResult, Working } from "./PairResult";
+import { LinkedBlocks, NothingYet, PairResult, Progress, Working } from "./PairResult";
 import { ProgramEditors, UploadAndExample, useComparison, useTwoPrograms } from "./TwoPrograms";
 
 export function Similarity({ mode }: { mode: "same" | "cross" }) {
@@ -29,7 +29,7 @@ export function Similarity({ mode }: { mode: "same" | "cross" }) {
       <ProgramEditors programs={programs} marks={marks} warnings={warnings} active={active} onPick={pick} />
       {mode === "cross" && !old && <LinkedBlocks regions={regions} />}
       <div className="actions">
-        <button type="button" className="main" disabled={blocked !== null || busy} onClick={() => void run()}
+        <button type="button" className="main" disabled={blocked !== null} aria-disabled={busy} onClick={() => busy || void run()}
                 aria-describedby={blocked ? why : undefined}>Compare</button>
         <UploadAndExample programs={programs} example={mode === "cross" ? CROSS : SAME} />
         {blocked && (
@@ -58,6 +58,6 @@ export function Similarity({ mode }: { mode: "same" | "cross" }) {
       subtitle={mode === "cross"
         ? "Is one program a translation of the other? Matching blocks are linked across both languages."
         : "Compare two programs by how they are built, not how they look. Nothing is uploaded."}
-      left={left} right={right} flush />
+      left={left} right={<><Progress busy={busy} found={result} />{right}</>} flush />
   );
 }

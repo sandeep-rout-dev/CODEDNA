@@ -6,7 +6,7 @@
  *
  * The editor lives in a shadow root of its own: there CodeMirror styles itself with a
  * constructed stylesheet, which the site's security policy allows, instead of a <style> element,
- * which it blocks. So all of its look is in `frame` below, not in styles.css.
+ * which it blocks. So all of its look is in `frame` below, not in styles/.
  */
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { cpp } from "@codemirror/lang-cpp";

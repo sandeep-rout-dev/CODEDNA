@@ -5,6 +5,7 @@ import { useReducedMotion } from "../../ui/motion";
 import { TOOLS } from "../../ui/tools";
 import { ART } from "./art";
 
+// At its end a button is aria-disabled, not disabled: whoever is pressing it keeps the focus.
 export function Cards() {
   const list = useRef<HTMLUListElement>(null);
   const reduced = useReducedMotion();
@@ -29,8 +30,8 @@ export function Cards() {
           <p className="sub">Start with two programs, or check a whole class.</p>
         </div>
         <div className="arrows">
-          <button type="button" aria-label="Previous tools" disabled={at === "start"} onClick={() => move(-1)}><Left size={20} /></button>
-          <button type="button" aria-label="More tools" disabled={at === "end"} onClick={() => move(1)}><Right size={20} /></button>
+          <button type="button" aria-label="Previous tools" aria-disabled={at === "start"} onClick={() => at !== "start" && move(-1)}><Left size={20} /></button>
+          <button type="button" aria-label="More tools" aria-disabled={at === "end"} onClick={() => at !== "end" && move(1)}><Right size={20} /></button>
         </div>
       </div>
       <ul className="cards" ref={list} onScroll={look}>

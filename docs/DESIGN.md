@@ -45,8 +45,8 @@ visit, on a laptop and on a phone.
 | Links and focus | `#4A37C0` | `#B8ADFF` |
 
 **A colour for each tool:** Similarity blue, Cross-Language violet, Batch teal, Copy Graph pink,
-Code Tester green, Explain amber, Templates coral. It marks the tool's icon, tab and card, and
-nothing else, so colour never carries a meaning by itself.
+Code Tester green, Explain amber, Templates coral. It marks the tool's icon, tab and card.
+Elsewhere the same colours are decoration and never carry a meaning by themselves.
 
 **Colours with a meaning, the same everywhere:** structure is violet, token order is teal and
 behaviour is amber. A score is never red: it is a reason to look, not an alarm.

@@ -45,7 +45,8 @@
   .brand { font-size: 1.15rem; gap: 0.45rem; }
   .site-head .main { padding: 0 0.9rem; }
 }
-@media (max-width: 21rem) { .log-in { display: none; } } /* it is in the menu too */
+@media (max-width: 24rem) { .site-head .row { width: calc(100% - 1.5rem); gap: 0.35rem; } .site-head .main { padding: 0 0.75rem; } }
+@media (max-width: 22.4rem) { .log-in { display: none; } } /* it is in the menu too */
 
 /* The seven tools as tabs, under the header on every tool's page. */
 nav.tools { border-bottom: 1px solid var(--line); background: var(--page); }

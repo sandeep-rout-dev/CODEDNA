@@ -8,11 +8,48 @@ test("no page is wider than its window, from a small phone to a large screen", a
   for (const path of PAGES) {
     await page.goto(`/#${path}`);
     await page.getByRole("heading", { level: 1 }).first().waitFor();
-    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
+    for (const width of [320, 360, 390, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await wide(page), `${path} at ${width}`).toBeLessThanOrEqual(0);
     }
   }
+});
+
+test("nothing on the front page is cut off at the side", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    // The page itself cuts off what sticks out, so its width says nothing. These parts scroll, or are drawn to run off.
+    const cut = await page.evaluate(() => [...document.querySelectorAll(".landing :is(h1, h2, h3, p, a, button, li, summary, dt, dd, code)")]
+      .filter((e) => !e.closest(".cards, .static-code, .floating, .stage, [aria-hidden='true']") && e.getClientRects().length)
+      .filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; })
+      .map((e) => e.textContent!.slice(0, 40)));
+    expect(cut, `at ${width}`).toEqual([]);
+  }
+});
+
+test("on a slow connection the demo says at once that it is working, and keeps the focus", async ({ page }) => {
+  let arrive = () => {};
+  const held = new Promise<void>((done) => { arrive = done; });
+  await page.route("**/assets/LiveDemo*.js", async (route) => { await held; await route.continue(); });
+  await page.goto("/");
+  const compare = page.getByRole("button", { name: "Compare", exact: true });
+  await compare.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Comparing. The first time", { exact: false })).toBeVisible();
+  await expect(compare).toBeFocused();
+  arrive();
+  await expect(page.getByRole("status").filter({ hasText: "Done. Moderate similarity: 0.66 out of 1." })).toBeAttached({ timeout: 60_000 });
+  await expect(compare).toBeFocused();
+});
+
+test("on a phone, comparing brings the result into view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Compare two programs" }).click();
+  await expect(page.getByRole("heading", { name: "Why these two?" })).toBeInViewport({ timeout: 60_000 });
 });
 
 test("Log in and Sign up are in the header at every size", async ({ page }) => {
@@ -37,6 +74,20 @@ test("the Tools menu opens under the mouse and stays open for a click", async ({
   await expect(batch).toBeVisible();
   await tools.click();
   await expect(batch).toBeVisible();
+  await tools.click();
+  await expect(batch).toBeHidden();
+  await page.mouse.move(700, 600);
+  await page.waitForTimeout(300);
+  await tools.click(); // at once, before the mouse alone would have opened it
+  await page.waitForTimeout(300);
+  await expect(batch).toBeVisible();
+  await tools.click();
+  await expect(batch).toBeHidden();
+  await tools.press("Enter");
+  await batch.focus(); // not with Tab, which skips links in Safari unless its owner chose otherwise
+  await page.mouse.move(700, 600);
+  await page.waitForTimeout(400);
+  await expect(batch).toBeVisible(); // the mouse leaves, but the keyboard is in the menu
   await batch.click();
   await expect(page.getByRole("heading", { level: 1, name: "Batch Check" })).toBeVisible();
   await expect(batch).toBeHidden();

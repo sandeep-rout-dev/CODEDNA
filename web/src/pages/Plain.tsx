@@ -13,15 +13,15 @@ const HOW: Record<ToolId, string> = {
   batch: "Add a zip or a folder with one folder or file per student. Pairs are ranked by how far they rise above what those two usually score in the class, so a task where everyone writes the same thing doesn't flood the list. The heatmap shows every pair at once, and marks those that were not compared in full.",
   graph: "Submissions that score at least the slider's value are linked, and chains of links make groups. If you added submission times, arrows show which one came in earlier. They don't show who wrote the code.",
   tester: "Write inputs and, if you like, the expected answers. Every student's Python program runs on them in a sealed part of the browser. A rare wrong answer shared by two students is pointed out, because one misunderstanding can cause it too.",
-  explain: "Each reason comes from something the engine measured and names its lines. Your marks and notes are kept beside it, and a report can be printed with either name hidden.",
+  explain: "Each reason comes from something the engine measured, and points to the lines where it can. Your marks and notes are kept beside it, and a report can be printed with either name hidden.",
   templates: "Code you gave everyone is left out before anything is compared. Large pieces are found even where students renamed things or translated them. Save it here once and Batch Check offers it.",
 };
 
 const METHODS: { title: string; picture: ReactNode; says: string }[] = [
   { title: "One neutral form", picture: <OneForm />,
-    says: "Each program is parsed, then rewritten as a tree that is the same for all five languages. Names, layout and literal values are dropped. Loops of every kind become one kind of loop, and code that has no effect is taken out." },
+    says: "Each program is parsed, then rewritten as a tree made of the same few parts for all five languages. Names, layout and literal values are dropped. Loops of every kind become one kind of loop, and code that has no effect is taken out." },
   { title: "Comments and messages", picture: <Apart />,
-    says: "Comments and printed messages are compared apart from the code. Sharing them can add a little to a score and never lowers it, and the page says how much was added." },
+    says: "Comments and printed messages are compared apart from the code. Sharing them can raise a score, by up to about 0.3 when the code itself has little in common. It never lowers a score, and the page says how much was added." },
   { title: "Structure: subtree hashing", picture: <SameShape />,
     says: "Every subtree gets a number worked out from its shape. Equal numbers mean equal shapes, so a function that moved to another place still matches." },
   { title: "Token order: tiling and fingerprints", picture: <SharedRun />,
@@ -31,7 +31,7 @@ const METHODS: { title: string; picture: ReactNode; says: string }[] = [
 ];
 const SECTIONS = [
   { title: "The tools", within: TOOLS.map((t) => t.label) }, { title: "The methods", within: METHODS.map((m) => m.title) },
-  { title: "What it can't do" },
+  { title: "Its limits" },
 ];
 
 export function Docs() {
@@ -57,14 +57,14 @@ export function Docs() {
           </ul>
 
           <section className="candid">
-            <h2 {...place("What it can't do")}>What it can't do</h2>
+            <h2 {...place("Its limits")}>Its limits</h2>
             <ul>
               <li><b>It can miss a match,</b> most of all when the logic itself was rewritten. A pair that isn't listed has not been cleared.</li>
               <li><b>It can list an honest pair,</b> most of all on short tasks.</li>
               <li><b>It can't say who wrote the code,</b> or who wrote it first.</li>
               <li><b>In a browser it can run Python only,</b> and it refuses files over 1 MB or nested more than 410 levels deep.</li>
             </ul>
-            <p>The <a href="#/benchmarks">benchmarks</a> say how often each of these happens.</p>
+            <p>The <a href="#/benchmarks">benchmarks</a> say how often it misses a match or lists an honest pair.</p>
           </section>
         </div>
       </div>
@@ -102,7 +102,7 @@ export function About() {
         </ul>
         <p>Only the parsers come from elsewhere. It was measured against JPlag and Dolos on public sets of programs, and the <a href="#/benchmarks">results</a> include the ones that don't flatter it.</p>
       </Part>
-      <section className="candid verdict">
+      <section className="candid">
         <h2>It never gives a verdict.</h2>
         <p>It shows evidence, says how sure it can be, and leaves the decision to a person.</p>
       </section>

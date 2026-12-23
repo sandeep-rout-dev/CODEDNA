@@ -587,7 +587,7 @@ The tools worked, but the site looked like a student project beside Grammarly's.
 
 | Part | Job |
 |---|---|
-| `web/src/styles/tokens.css` | Every colour, once for the light theme and once for the dark one |
+| `web/src/styles/tokens.css` | The colours of both themes |
 | `web/src/components/Header.tsx` | The menus, for mouse, touch and keyboard |
 | `web/src/pages/landing/` | The front page's demo, cards and pictures |
 | `web/scripts/build_landing.py` | Asks the engine for everything the front page shows of it |
@@ -596,7 +596,7 @@ The tools worked, but the site looked like a student project beside Grammarly's.
 ### Key ideas, simply
 - **One panel, two halves:** what goes in is on the left, what comes out is on the right, on every tool page. Someone who has used one tool can use them all.
 - **A picture first, the tool when needed:** the comparison on the front page is drawn from saved real results. The code editor, 600 KB, is only downloaded when someone presses a button in it.
-- **Colour with and without meaning:** violet, teal and amber always mean the same three parts of a score. The tools' own colours only help you find your way, so nothing is lost if you can't tell them apart.
+- **Colour with and without meaning:** in a score, violet, teal and amber always mean the same three parts. Elsewhere colours only help you find your way, so nothing is lost if you can't tell them apart.
 - **Movement you can stop:** what moves for more than five seconds must have a way to stop it. One button stops everything, and a browser set to "reduce motion" shows a still page.
 
 ### Worked example: a claim that was wrong
@@ -604,7 +604,7 @@ The front page shows the same loop in several languages and says that CodeDNA re
 
 ### Five interview questions
 
-**1. How do you keep two themes in order?** A page never names a colour, only its job. Both themes give every job a colour, in one file. The browser tests then check the contrast of every page in both.
+**1. How do you keep two themes in order?** Text, panels, buttons and scores take their colours by name from one file, which gives each name a value for both themes. A few pictures on the front page have fixed colours. The browser tests then check the contrast of every page in both.
 
 **2. Your front page moves a lot. Is it slow?** What keeps moving only changes its position, which the browser can do without laying out the page again. The heavy parts, the code editor and the engine, wait until they are used.
 
@@ -646,7 +646,7 @@ For a short CV, keep the first, second and fourth.
 
 **2. Walk me through what happens to a file.** Tree-sitter parses it. The tree is lowered to a small shared vocabulary such as `LOOP`, `IF` and `ASSIGN`, without names or literal values. Clean-up unifies loops and removes dead code and starter code. The result is compared as a tree and as a list of tokens, and matches are mapped back to line numbers.
 
-**3. How is the score made?** 0.50 × subtree matching + 0.35 × fingerprints + 0.15 × tiling. Each part is a Dice score: 2 × shared / (size of A + size of B). I scored every weighting in steps of 0.05 on training pairs only, and kept the most balanced one within 0.005 AUC of the best. Shared comments or messages can then add a little, never subtract.
+**3. How is the score made?** 0.50 × subtree matching + 0.35 × fingerprints + 0.15 × tiling. Each part is a Dice score: 2 × shared / (size of A + size of B). I scored every weighting in steps of 0.05 on training pairs only, and kept the most balanced one within 0.005 AUC of the best. Shared comments or messages can then add to it (at most about 0.3), never subtract.
 
 **4. What was the hardest part?** Honest answers to tiny tasks. There are few ways to write five lines, so a raw score flagged 42% of honest pairs. The fix was to ask how far a pair rises above what its two files usually score in that class. Honest pairs flagged fell to 9%, but flagged copies fell from 87% to 48%.
 
