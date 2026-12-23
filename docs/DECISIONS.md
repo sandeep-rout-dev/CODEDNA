@@ -70,3 +70,8 @@
 | 66 | What shared comments and messages add to a score is shown beside its parts | Three shared comment lines can lift a score by 0.2, which the rings alone couldn't explain | Done |
 | 67 | Tab leaves the code editor instead of indenting | Keyboard users could not get out of it | Done |
 | 68 | The sealed area loads Python's loader from a `data:` address, not `blob:`, and the browser tests also run in WebKit | Safari's engine refuses `blob:` in a frame without an origin, so the Code Tester did not start there | Done |
+| 69 | The site is light first and colourful: one colour for each tool, besides the three that mark the parts of a score. Dark stays one press away. Replaces "dark first" in decision 57 | Picked from moving samples for a worldwide launch; light also reads better in a video and on a projector. See DESIGN.md | Done |
+| 70 | Headings are set in Figtree instead of Space Grotesk | Rounder and friendlier at large sizes, and free to use | Done |
+| 71 | Signing up and logging in are designed, but the published site doesn't offer them until they really work | A button that does nothing costs trust. They need a server and a new Privacy page; decision 39 stands until then | Open |
+| 72 | The front page's comparison is a picture made from real results; when it is used, the tool itself takes its place | The page opens fast, and nothing on it is made up | Done |
+| 73 | The examples under "One idea, many languages" are checked by the engine whenever the page's facts are written | The first draft had a C loop in the row, and the engine does not read that one like the others: C has to pass the length along | Done |

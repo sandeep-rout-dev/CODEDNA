@@ -1,5 +1,5 @@
 /** The bar at the top of every page: all tools in a menu, the other pages, the theme and the account. */
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { Down, Menu, Moon, Right, Sun } from "../ui/icons";
 import type { Theme } from "../ui/theme";
 import { type Tool, TOOLS } from "../ui/tools";
@@ -7,11 +7,12 @@ import { AccountWindow, type Asking } from "./Account";
 
 export const PAGES = ["Benchmarks", "Docs", "About", "Privacy"].map((name) => ({ name, path: `/${name.toLowerCase()}` }));
 
-export function Header({ route, tool, theme, onTheme, accounts = __ACCOUNTS__ }: {
+export function Header({ route, tool, theme, onTheme, accounts = true }: {
   route: string; tool: Tool | undefined; theme: Theme; onTheme(): void;
-  /** Whether people can sign up here. */
+  /** For tests: what a site without accounts shows. */
   accounts?: boolean;
 }) {
+  const offered = __ACCOUNTS__ && accounts; // where it is off, the build leaves the whole window out
   const [open, setOpen] = useState<"tools" | "pages" | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const head = useRef<HTMLElement>(null);
@@ -23,9 +24,16 @@ export function Header({ route, tool, theme, onTheme, accounts = __ACCOUNTS__ }:
   useEffect(() => {
     if (!open) return;
     const outside = (event: Event) => !head.current!.contains(event.target as Node) && close();
+    const escape = (event: KeyboardEvent) => { // also when the mouse opened it, and the focus is elsewhere
+      if (event.key !== "Escape") return;
+      if (head.current!.contains(document.activeElement)) opener.current?.focus();
+      close();
+    };
+    document.addEventListener("keydown", escape);
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     return () => {
+      document.removeEventListener("keydown", escape);
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
@@ -46,11 +54,6 @@ export function Header({ route, tool, theme, onTheme, accounts = __ACCOUNTS__ }:
       setOpen(inside ? "tools" : null);
     }, inside ? 90 : 220);
   };
-  const keys = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || !open) return;
-    close();
-    opener.current?.focus();
-  };
   const pages = PAGES.map(({ name, path }) => (
     <a key={path} href={`#${path}`} aria-current={route === path ? "page" : undefined} onClick={close}>{name}</a>
   ));
@@ -58,7 +61,7 @@ export function Header({ route, tool, theme, onTheme, accounts = __ACCOUNTS__ }:
   const themeIcon = theme === "dark" ? <Sun /> : <Moon />;
 
   return (
-    <header className="site-head" ref={head} onKeyDown={keys}>
+    <header className="site-head" ref={head}>
       <div className="row">
         <a className="brand" href="#/"><img src="/icon.svg" alt="" width="32" height="32" />CodeDNA</a>
         <nav className="pages" aria-label="Main">
@@ -83,7 +86,7 @@ export function Header({ route, tool, theme, onTheme, accounts = __ACCOUNTS__ }:
         </nav>
         <span className="grow" />
         <button type="button" className="icon theme" onClick={onTheme} aria-label={themeName}>{themeIcon}</button>
-        {accounts ? (
+        {offered ? (
           <>
             <button type="button" className="log-in" onClick={() => setAsking("log in")}>Log in</button>
             <button type="button" className="main sign-up" onClick={() => setAsking("sign up")}>Sign up<span>&nbsp;free</span></button>
@@ -103,12 +106,12 @@ export function Header({ route, tool, theme, onTheme, accounts = __ACCOUNTS__ }:
               {pages}
               <hr />
               <button type="button" onClick={onTheme}>{themeIcon}{themeName}</button>
-              {accounts && <button type="button" onClick={() => { close(); setAsking("log in"); }}>Log in</button>}
+              {offered && <button type="button" onClick={() => { close(); setAsking("log in"); }}>Log in</button>}
             </nav>
           )}
         </div>
       </div>
-      {accounts && <AccountWindow asking={asking} onAsk={setAsking} onClose={() => setAsking(null)} />}
+      {offered && <AccountWindow asking={asking} onAsk={setAsking} onClose={() => setAsking(null)} />}
     </header>
   );
 }

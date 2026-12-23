@@ -14,9 +14,10 @@ type Change = (change: (old: Side) => Side) => void;
 export const filesOf = (stem: string, side: Side): SourceFile[] => [{ path: fileName(stem, side.language), text: side.text }];
 const blank = (language: Language): Side => ({ text: "", language, chosen: false });
 
-export function useTwoPrograms(first: Language = "python", second: Language = "python") {
-  const [a, setA] = useState<Side>(() => blank(first));
-  const [b, setB] = useState<Side>(() => blank(second));
+/** Empty at first, or filled with an example. */
+export function useTwoPrograms(first: Language = "python", second: Language = "python", example?: [Example, Example]) {
+  const [a, setA] = useState<Side>(() => (example ? { ...example[0], chosen: true } : blank(first)));
+  const [b, setB] = useState<Side>(() => (example ? { ...example[1], chosen: true } : blank(second)));
   const fill = ([one, two]: [Example, Example]) => {
     setA({ ...one, chosen: true });
     setB({ ...two, chosen: true });
@@ -37,11 +38,11 @@ export type TwoPrograms = ReturnType<typeof useTwoPrograms>;
 const NONE: Mark[] = [];
 const NO_REGIONS: PairDetail["regions"] = [];
 
-/** The engine's comparison of the two, which grows old when either program changes. */
-export function useComparison({ a, b }: TwoPrograms) {
+/** The engine's comparison of the two, which grows old when either program changes. `known`: what it said about them before. */
+export function useComparison({ a, b }: TwoPrograms, known?: PairComparison) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
-  const [found, setFound] = useState<{ result: PairComparison; a: Side; b: Side } | null>(null);
+  const [found, setFound] = useState<{ result: PairComparison; a: Side; b: Side } | null>(known ? { result: known, a, b } : null);
   const [active, setActive] = useState<number | null>(null);
   const old = found !== null && (found.a.text !== a.text || found.b.text !== b.text
     || found.a.language !== a.language || found.b.language !== b.language);
@@ -69,9 +70,11 @@ export function useComparison({ a, b }: TwoPrograms) {
            pick: (id: number) => setActive((now) => (now === id ? null : id)) };
 }
 
-export function ProgramEditors({ programs, marks, warnings = {}, active = null, focus, onPick }: {
+export function ProgramEditors({ programs, marks, warnings = {}, active = null, focus, onPick, startIn = false }: {
   programs: TwoPrograms; marks?: { a: Mark[]; b: Mark[] }; warnings?: { a?: string; b?: string };
   active?: number | null; focus?: { a: Lines[]; b: Lines[] }; onPick?(id: number): void;
+  /** Put the cursor in the first program at once. */
+  startIn?: boolean;
 }) {
   const one = (side: "a" | "b", value: Side, set: Change) => {
     const name = side.toUpperCase();
@@ -84,7 +87,7 @@ export function ProgramEditors({ programs, marks, warnings = {}, active = null, 
                         hint={value.chosen || !value.text.trim() ? undefined : detectLanguage(value.text) ? "detected" : "check the language"} />
         </div>
         <CodeEditor label={`Program ${name}`} language={value.language} value={value.text} marks={marks?.[side] ?? NONE}
-                    active={active} focus={focus?.[side]} onPick={onPick}
+                    active={active} focus={focus?.[side]} onPick={onPick} startIn={startIn && side === "a"}
                     onChange={(text) => set((old) => ({ ...old, text, language: old.chosen ? old.language : detectLanguage(text) ?? old.language }))} />
         {warnings[side] && <p className="warn">{warnings[side]}</p>}
       </div>

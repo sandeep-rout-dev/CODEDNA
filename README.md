@@ -106,7 +106,7 @@ Seven tools share one engine, which runs inside the browser, so **student code n
 | Explain Match | Why a pair was flagged, your marks and notes, and a printable report |
 | Templates | Starter code to leave out of every comparison |
 
-It opens with a sample class and a live demo.
+Its front page compares two programs right under the headline, and a sample class is ready to look at.
 
 **Browsers:** the full browser tests run in Chrome, Edge, Firefox and WebKit, the engine behind Safari. Safari itself, on a Mac or an iPhone, has not been tried.
 
@@ -116,7 +116,7 @@ npm install
 npm run build && npm run serve       # then open http://127.0.0.1:4817
 ```
 
-More in [`web/README.md`](web/README.md), [`docs/TOOL_SUITE.md`](docs/TOOL_SUITE.md) and [`docs/WEBSITE.md`](docs/WEBSITE.md).
+More in [`web/README.md`](web/README.md), [`docs/TOOL_SUITE.md`](docs/TOOL_SUITE.md), [`docs/DESIGN.md`](docs/DESIGN.md) and [`docs/WEBSITE.md`](docs/WEBSITE.md).
 
 ## Tech stack
 
@@ -190,7 +190,7 @@ engine/codedna/     the engine (parsing, lowering, similarity, direction, rings,
 engine/tests/       unit and property-based tests
 web/                the website
 bench/              benchmark against JPlag and Dolos
-docs/               RESEARCH · BENCHMARKS · DECISIONS · SECURITY · WEBSITE · TOOL_SUITE · LEARN · DEMO_SCRIPT (.md)
+docs/               RESEARCH · BENCHMARKS · DECISIONS · SECURITY · WEBSITE · TOOL_SUITE · DESIGN · LEARN · DEMO_SCRIPT (.md)
 ```
 
 ## Design notes

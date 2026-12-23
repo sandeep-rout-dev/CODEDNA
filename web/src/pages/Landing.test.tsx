@@ -4,16 +4,23 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App";
+import { comparePair } from "../engine/analyse";
+import type { PairComparison } from "../engine/types";
 import { TOOLS } from "../ui/tools";
 import facts from "./landing.json";
 
 vi.mock("../ui/CodeEditor", async () => ({ CodeEditor: (await import("../ui/FakeEditor")).FakeEditor }));
 vi.mock("../engine/pool", () => ({ warmUp: vi.fn(), Pool: {}, workerCount: () => 1 }));
+vi.mock("../engine/analyse", async (original) => ({
+  ...(await original<typeof import("../engine/analyse")>()), comparePair: vi.fn(),
+}));
+const compare = vi.mocked(comparePair);
 const user = userEvent.setup();
 function reduced(on: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: on && query.includes("reduce"), media: query, addEventListener() {}, removeEventListener() {} }));
 }
 beforeEach(() => {
+  compare.mockReset().mockResolvedValue(facts.demo as unknown as PairComparison);
   reduced(true);
   window.location.hash = "#/";
 });
@@ -31,13 +38,42 @@ test("the landing page leads to a class, the demo and every tool", async () => {
   expect(screen.getByText(/Your students' code never leaves this computer\./)).toBeVisible();
 });
 
-test("the demo shows the engine's own score, then can be changed and run", async () => {
+test("the demo shows the engine's own score, then can be changed", async () => {
   await open();
   const { score, signals } = facts.demo;
   expect(screen.getAllByRole("img", { name: `Similarity ${score.toFixed(2)}. Structure ${signals.structure.toFixed(2)}, token order ${signals.tokens.toFixed(2)}, behaviour not tested.` })).toHaveLength(2); // beside the title, and at the end of the pipeline
-  await user.click(screen.getByRole("button", { name: "Try the live demo" }));
-  await waitFor(() => expect((screen.getByRole("textbox", { name: "Program A" }) as HTMLTextAreaElement).value).toContain("#include <iostream>"));
-  expect(screen.getByRole("button", { name: "Compare" })).toBeEnabled();
+  expect(within(screen.getByRole("list", { name: "Linked blocks" })).getByRole("listitem")).toHaveTextContent("A line 9, lines 11–17 ↔ B line 2, lines 4–10, lines 12–13");
+  await user.click(screen.getByRole("button", { name: "Change the code" }));
+  const program = await screen.findByRole("textbox", { name: "Program A" });
+  expect(program).toHaveFocus();
+  expect((program as HTMLTextAreaElement).value).toContain("#include <iostream>");
+  expect(compare).not.toHaveBeenCalled(); // the result shown still belongs to these two programs
+  expect(screen.getByRole("list", { name: "Linked blocks" })).toBeVisible();
+  await user.type(program, "// more");
+  expect(screen.getByText("The programs have changed since. Compare again.")).toBeVisible();
+});
+
+test("Compare two programs runs the real engine on the two shown", async () => {
+  await open();
+  await user.click(screen.getByRole("button", { name: "Compare two programs" }));
+  await waitFor(() => expect(compare).toHaveBeenCalledOnce());
+  expect(compare.mock.calls[0].slice(0, 2).map((s) => (s as { files: { path: string }[] }).files[0].path)).toEqual(["a.cpp", "b.py"]);
+  expect(screen.getByRole("button", { name: "Compare" })).toHaveFocus();
+});
+
+test("the tools' cards can be moved with two buttons, and everything that keeps moving can be stopped", async () => {
+  await open();
+  expect(screen.getByRole("button", { name: "Previous tools" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "More tools" })).toBeEnabled();
+  await user.click(screen.getAllByRole("button", { name: "Stop the movement" })[0]);
+  expect(screen.getAllByRole("button", { name: "Start the movement again" })).toHaveLength(2);
+  expect(document.querySelector(".landing")).toHaveClass("still");
+});
+
+test("an idea is read out once for each language, however often it slides past", async () => {
+  await open();
+  const ideas = screen.getByRole("region", { name: "One idea, many languages" });
+  expect(within(ideas).getAllByRole("listitem").map((li) => li.textContent)).toEqual(facts.ideas.flat().map((words) => words.join(" ")));
 });
 
 test("the pipeline has five steps; with reduced motion it starts at the last and never moves", async () => {

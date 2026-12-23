@@ -4,17 +4,13 @@
  * matching blocks across them. Two Python programs can also be run on the same inputs.
  */
 import { useId, useState } from "react";
-import type { Lines } from "../engine/types";
 import { languageLabel } from "../ui/detect";
 import type { Behaviour } from "../ui/ScoreRings";
 import { State, ToolPage } from "../ui/ToolPage";
 import { BehaviourPanel } from "./Behaviour";
 import { CROSS, SAME } from "./examples";
-import { NothingYet, PairResult, Working } from "./PairResult";
+import { LinkedBlocks, NothingYet, PairResult, Working } from "./PairResult";
 import { ProgramEditors, UploadAndExample, useComparison, useTwoPrograms } from "./TwoPrograms";
-
-const range = ([first, last]: Lines) => (first === last ? `line ${first}` : `lines ${first}–${last}`);
-const ranges = (lines: Lines[]) => lines.map(range).join(", ");
 
 export function Similarity({ mode }: { mode: "same" | "cross" }) {
   const programs = useTwoPrograms("python", mode === "cross" ? "java" : "python");
@@ -31,16 +27,7 @@ export function Similarity({ mode }: { mode: "same" | "cross" }) {
   const left = (
     <>
       <ProgramEditors programs={programs} marks={marks} warnings={warnings} active={active} onPick={pick} />
-      {mode === "cross" && !old && regions.length > 0 && (
-        <div className="linked-blocks">
-          <h2 id={`${why}-linked`}>Linked blocks</h2>
-          <ul className="linked" aria-labelledby={`${why}-linked`}>
-            {regions.map((r, i) => (
-              <li key={i} className={`r${i % 6}`}><span className="number-tag" aria-hidden="true">{i + 1}</span>A {ranges(r.a)} ↔ B {ranges(r.b)}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {mode === "cross" && !old && <LinkedBlocks regions={regions} />}
       <div className="actions">
         <button type="button" className="main" disabled={blocked !== null || busy} onClick={() => void run()}
                 aria-describedby={blocked ? why : undefined}>Compare</button>

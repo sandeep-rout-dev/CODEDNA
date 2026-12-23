@@ -1,4 +1,10 @@
 /* Colours and type, for both themes. Light unless <html data-theme="dark">. See docs/DESIGN.md. */
+
+/* What is shown until our fonts arrive: a font of the computer's own, made as wide as ours, so that nothing moves then. */
+@font-face { font-family: "Figtree until loaded"; font-weight: 100 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"); size-adjust: 97%; }
+@font-face { font-family: "Inter until loaded"; font-weight: 100 500; src: local("Arial"), local("ArialMT"), local("Roboto"); size-adjust: 106%; }
+@font-face { font-family: "Inter until loaded"; font-weight: 600 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"); size-adjust: 101%; }
+
 :root {
   color-scheme: light;
   --page: #ffffff; --mist: #f5f8fb; --sheet: #ffffff; --raised: #f2f5f9; --ink: #0e1620; --soft: #4d5b68;
@@ -29,8 +35,8 @@
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%234d5b68' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 
   --code: "IBM Plex Mono", ui-monospace, Consolas, monospace;
-  --heading: "Figtree Variable", Inter, system-ui, sans-serif;
-  --text: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+  --heading: "Figtree Variable", "Figtree until loaded", Inter, system-ui, sans-serif;
+  --text: Inter, "Inter until loaded", system-ui, "Segoe UI", Roboto, sans-serif;
   --wide: 77.5rem; /* the widest a page gets */
 }
 

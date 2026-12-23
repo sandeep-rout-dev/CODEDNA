@@ -9,15 +9,29 @@ async function problems(page: Page) {
 
 test.setTimeout(240_000);
 
-for (const colorScheme of ["light", "dark"] as const)
-  test(`no accessibility problem on any page, ${colorScheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+for (const theme of ["light", "dark"])
+  test(`no accessibility problem on any page, ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript((t) => localStorage.setItem("codedna-theme", t), theme);
     const check = async (hash: string, ready: () => Promise<unknown>) => {
       await page.goto(`/#${hash}`);
       await ready();
       expect(await problems(page), hash).toEqual([]);
     };
-    await check("/", () => page.getByRole("heading", { name: "See it work" }).waitFor());
+    await check("/", () => page.getByRole("heading", { name: "Seven tools, one engine" }).waitFor());
+    await page.getByRole("button", { name: "Tools", exact: true }).click();
+    expect(await problems(page), "the Tools menu").toEqual([]);
+    await page.getByRole("button", { name: "Log in" }).click();
+    expect(await problems(page), "logging in").toEqual([]);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Change the code" }).click();
+    await page.getByRole("textbox", { name: "Program A" }).waitFor();
+    expect(await problems(page), "the demo, once it is used").toEqual([]);
+    const { width, height } = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Menu" }).click();
+    expect(await problems(page), "the menu on a phone").toEqual([]);
+    await page.setViewportSize({ width, height });
     for (const path of ["/docs", "/about", "/privacy", "/tools/batch", "/tools/templates"])
       await check(path, () => page.getByRole("heading", { level: 1 }).waitFor());
     await check("/tools/graph", () => page.getByRole("img", { name: /A graph of/ }).waitFor());

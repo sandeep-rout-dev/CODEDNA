@@ -1,7 +1,7 @@
 /** What comparing two programs found, for every tool that does it: the level in words, the rings, their parts and why. */
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { fillNames } from "../engine/names";
-import type { PairDetail, Signals } from "../engine/types";
+import type { Lines, PairDetail, Signals } from "../engine/types";
 import { NoParts, Parts } from "../ui/Legend";
 import { type Behaviour, EmptyRings, ScoreRings } from "../ui/ScoreRings";
 import { State } from "../ui/ToolPage";
@@ -13,6 +13,25 @@ export const levelOf = (summary: string) => summary.split(" (")[0];
 
 export function ResultHead({ summary }: { summary?: string }) {
   return <p className="result-head">Result {summary && <span className="level">{levelOf(summary)}</span>}</p>;
+}
+
+const range = ([first, last]: Lines) => (first === last ? `line ${first}` : `lines ${first}–${last}`);
+const ranges = (lines: Lines[]) => lines.map(range).join(", ");
+
+/** Which lines of A go with which lines of B, in the colours they have in the code. */
+export function LinkedBlocks({ regions }: { regions: PairDetail["regions"] }) {
+  const id = useId();
+  if (!regions.length) return null;
+  return (
+    <div className="linked-blocks">
+      <h2 id={id}>Linked blocks</h2>
+      <ul className="linked" aria-labelledby={id}>
+        {regions.map((r, i) => (
+          <li key={i} className={`r${i % 6}`}><span className="number-tag" aria-hidden="true">{i + 1}</span>A {ranges(r.a)} ↔ B {ranges(r.b)}</li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 /** Before a comparison. `two`: this page can't test behaviour. */

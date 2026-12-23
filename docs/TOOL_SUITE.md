@@ -1,5 +1,7 @@
 # CodeDNA website as a tool suite: design (Phase 5, second pass)
 
+**The look described here was replaced on 2026-12-23: see [DESIGN.md](DESIGN.md).** The tools, the stack and the rest still hold.
+
 **Status:** direction B ("Sequencer") picked on 2026-12-18. Wireframes and both design systems:
 the design canvas "CodeDNA website: two design directions". Copy Graph arrows and the stack below
 follow the recommendations given with that pick. Built on the `tool-suite` branch; plan in [TOOL_SUITE_PLAN.md](TOOL_SUITE_PLAN.md).

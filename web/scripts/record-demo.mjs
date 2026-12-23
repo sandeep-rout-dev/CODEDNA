@@ -21,22 +21,23 @@ await new Promise((ready, failed) => {
 const folder = mkdtempSync(join(tmpdir(), "codedna-demo-"));
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: "dark" });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.setDefaultTimeout(60_000);
   const wait = (ms) => page.waitForTimeout(ms);
   const show = (hash) => page.evaluate((h) => void (location.hash = h), hash);
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const rings = page.getByRole("img", { name: /^Similarity \d/ });
+  const result = page.getByRole("region", { name: "Result" }).getByRole("img", { name: /^Similarity \d/ });
 
-  // The first downloads (engine, graph) are waited out before recording.
-  await page.goto(`http://127.0.0.1:${PORT}/#/tools/cross-language`);
-  await button("Use an example").click();
-  await button("Compare").click();
-  await rings.waitFor();
+  // The first downloads (engine, editor, graph) are waited out before recording.
+  await page.goto(`http://127.0.0.1:${PORT}/`);
+  await button("Compare two programs").click();
+  await result.waitFor();
   await show("#/tools/graph");
   await page.getByRole("img", { name: /A graph of/ }).waitFor();
   await show("#/");
   await page.getByRole("heading", { level: 1, name: /^Code compared/ }).waitFor();
+  await button("Stop the movement").first().click(); // small things that never rest would make the file many times larger
+  await page.evaluate(() => scrollTo(0, 0));
   await wait(1500);
 
   // Pictures are taken as fast as the page allows; each is shown for as long as it really lasted.
@@ -52,16 +53,11 @@ try {
   })();
 
   await wait(1800);
-  await show("#/tools/cross-language");
-  await button("Use an example").waitFor();
-  await wait(500);
-  await button("Use an example").click();
-  await wait(900);
-  await button("Compare").evaluate((b) => b.click()); // a normal click would scroll the page
-  await rings.waitFor();
-  await wait(1800);
-  await page.getByRole("group", { name: "Matches in Program A" }).getByRole("button").first().click();
-  await wait(1900);
+  await button("Compare two programs").click();
+  await result.waitFor();
+  await wait(2800);
+  await page.getByRole("group", { name: "Matches in Program A" }).getByRole("button").first().evaluate((b) => b.click()); // a normal click would scroll the page
+  await wait(1700);
 
   await show("#/class/sample");
   const map = page.getByRole("application", { name: /Class heatmap/ });

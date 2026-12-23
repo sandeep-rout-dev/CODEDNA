@@ -1,6 +1,6 @@
 # CodeDNA website
 
-Seven tools for comparing programs, entirely inside the visitor's browser. The design is in [`docs/TOOL_SUITE.md`](../docs/TOOL_SUITE.md) and [`docs/WEBSITE.md`](../docs/WEBSITE.md).
+Seven tools for comparing programs, entirely inside the visitor's browser. How it looks is in [`docs/DESIGN.md`](../docs/DESIGN.md); how it works is in [`docs/TOOL_SUITE.md`](../docs/TOOL_SUITE.md) and [`docs/WEBSITE.md`](../docs/WEBSITE.md).
 
 ## Run it
 
@@ -37,7 +37,8 @@ Set `CODEDNA_BENCH_DATA` to the benchmark data folder to include the timing test
 | `src/tools/` | One page per tool |
 | `src/ui/` | What the tools share: shell, themes, score rings, code editor, heatmap, graph |
 | `src/tester/` | The Code Tester and its sealed area |
-| `src/pages/`, `src/components/` | The landing page, class pages, pairs, reports and plain pages |
+| `src/pages/`, `src/components/` | The front page, class pages, pairs, reports and text pages; the header, the footer and the account window |
+| `src/styles/` | One file for each area. `tokens.css` holds every colour, for both themes |
 | `sample/` | The invented sample class |
 | `scripts/` | Copies the engine and parsers into the site; builds the sample and the score test |
 
@@ -52,6 +53,17 @@ python web/scripts/build_landing.py  # what the landing page shows of the engine
 ```
 
 If scores change, raise `__version__` in `engine/codedna/__init__.py` (and in `pyproject.toml` and `src/engine/version.ts`), so that saved classes offer to compare again.
+
+## After changing the look
+
+```bash
+npm run build && node scripts/build_social.mjs   # the picture shown when someone shares the address, and the phone icon
+npm run build && node scripts/record-demo.mjs    # the tour in the README; needs ffmpeg
+```
+
+## Signing up and logging in
+
+The buttons and their window show in development and in the tests, not on the published site: there is no server yet that could sign anyone in. `__ACCOUNTS__` in `vite.config.ts` decides.
 
 ## Publishing
 

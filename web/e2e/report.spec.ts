@@ -17,7 +17,7 @@ test("no code is cut off when a report is printed", async ({ page, browserName }
   await page.setViewportSize({ width: 690, height: 1000 }); // A4 without its margins
   await page.emulateMedia({ media: "print" });
   for (const name of ["Main", "Tools"]) await expect(page.getByRole("navigation", { name })).toBeHidden();
-  // Made in the dark theme, which is the default here, and printed dark on white all the same.
+  // Made in the dark theme, and printed dark on white all the same.
   const colours = await page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body).color]);
   expect(colours).toEqual(["dark", "rgb(255, 255, 255)", "rgb(0, 0, 0)"]);
   const cut = await page.evaluate(() => {

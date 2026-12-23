@@ -18,8 +18,9 @@ const STEPS: { name: string; says: ReactNode; shows: ReactNode }[] = [
   { name: "Fingerprints", says: `${facts.pieces} overlapping pieces are turned into numbers, and ${facts.fingerprints.length} are kept. Two programs with the same fingerprints share those pieces, and very large classes are searched by them.`,
     shows: chips(facts.fingerprints) },
   { name: "Score", says: "Structure and token order make the score; shared comments or messages can add a little. Here, a C++ program and its Python translation. A person decides what it means.",
-    shows: <ScoreRings score={demo.score} structure={demo.signals.structure} tokens={demo.signals.tokens} behaviour={null} size={176} /> },
+    shows: <ScoreRings score={demo.score} structure={demo.signals.structure} tokens={demo.signals.tokens} behaviour={null} size={190} two /> },
 ];
+const TINTS = ["violet", "blue", "pink", "amber", "green"];
 const SHOWN_FOR = 2400; // ms for each step, once
 
 export function Pipeline() {
@@ -64,7 +65,7 @@ export function Pipeline() {
       <div className="steps" role="tablist" aria-label="From code to score" ref={tabs} onKeyDown={move}>
         {STEPS.map((s, i) => (
           <button key={s.name} type="button" role="tab" id={`step-${i}`} aria-selected={i === at} aria-controls="step-panel"
-                  tabIndex={i === at ? 0 : -1} className={i < at ? "done" : ""} onClick={() => pick(i)}>
+                  tabIndex={i === at ? 0 : -1} className={`tint-${TINTS[i]}`} onClick={() => pick(i)}>
             <b aria-hidden="true">{i + 1}</b>{s.name}
           </button>
         ))}

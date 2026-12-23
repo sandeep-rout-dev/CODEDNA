@@ -76,11 +76,13 @@ function decorate(state: EditorState, { marks, active, focus = [] }: { marks: Ma
 
 const NONE: Mark[] = [];
 
-export function CodeEditor({ label, language, value, onChange, readOnly = false, marks = NONE, active = null, focus, onPick, minLines = 12 }: {
+export function CodeEditor({ label, language, value, onChange, readOnly = false, marks = NONE, active = null, focus, onPick, minLines = 12, startIn = false }: {
   label: string; language: Language; value: string; onChange?(text: string): void; readOnly?: boolean;
   marks?: Mark[]; active?: number | null;
   /** Lines to point out besides the marks, such as those a reason is about. */
   focus?: Lines[]; onPick?(id: number): void; minLines?: number;
+  /** Put the cursor here at once. */
+  startIn?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -118,6 +120,7 @@ export function CodeEditor({ label, language, value, onChange, readOnly = false,
       }),
     });
     view.current = editor;
+    if (startIn) editor.focus();
     return () => editor.destroy();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

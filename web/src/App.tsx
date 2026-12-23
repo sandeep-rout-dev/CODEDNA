@@ -3,6 +3,7 @@ import { Broken } from "./components/Broken";
 import { Footer } from "./components/Footer";
 import { Header, PAGES } from "./components/Header";
 import { Landing } from "./pages/Landing";
+import { NotFound } from "./pages/NotFound";
 import { useRoute } from "./route";
 import { unsavedWork } from "./store/db";
 import { useTheme } from "./ui/theme";
@@ -47,12 +48,7 @@ function page(route: string) {
     return <Pair key={id} id={id} index={Number(rest[1])} />;
   if (kind === "class" && id && rest[0] === "pair" && rest[2] === "report" && rest.length === 3)
     return <Report key={route} id={id} index={Number(rest[1])} />;
-  return (
-    <>
-      <h1>Page not found</h1>
-      <p><a href="#/">Go to the start page</a></p>
-    </>
-  );
+  return <NotFound />;
 }
 
 /** A class's own pages belong to Batch Check, and its pairs to Explain Match. */

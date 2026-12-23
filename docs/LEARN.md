@@ -580,6 +580,49 @@ A heatmap of 400 students has 400 × 400 cells. As page elements that would be 1
 - Classes saved before this version show the score without its parts, until they are compared again.
 - Safari was not tested.
 
+## Phase 5, third pass: The new look
+
+### What we built and why
+The tools worked, but the site looked like a student project beside Grammarly's. For a worldwide launch it was redrawn: light first, colourful, with a comparison to try right under the headline. No score, rule or feature changed. The design is in [DESIGN.md](DESIGN.md).
+
+| Part | Job |
+|---|---|
+| `web/src/styles/tokens.css` | Every colour, once for the light theme and once for the dark one |
+| `web/src/components/Header.tsx` | The menus, for mouse, touch and keyboard |
+| `web/src/pages/landing/` | The front page's demo, cards and pictures |
+| `web/scripts/build_landing.py` | Asks the engine for everything the front page shows of it |
+| `web/e2e/shell.spec.ts` | Checks widths, menus, movement and themes in real browsers |
+
+### Key ideas, simply
+- **One panel, two halves:** what goes in is on the left, what comes out is on the right, on every tool page. Someone who has used one tool can use them all.
+- **A picture first, the tool when needed:** the comparison on the front page is drawn from saved real results. The code editor, 600 KB, is only downloaded when someone presses a button in it.
+- **Colour with and without meaning:** violet, teal and amber always mean the same three parts of a score. The tools' own colours only help you find your way, so nothing is lost if you can't tell them apart.
+- **Movement you can stop:** what moves for more than five seconds must have a way to stop it. One button stops everything, and a browser set to "reduce motion" shows a still page.
+
+### Worked example: a claim that was wrong
+The front page shows the same loop in several languages and says that CodeDNA reads them alike. The first draft had C in the row: `for (i = 0; i < n; i++)`. Asked, the engine gave that small program 0.53 against the others, not 1.00: C has no list that knows its own length, so the length is passed along, and that is one more part in the tree. C left that row. Now the script that writes the page's facts compares the trees itself, and refuses to write a row that isn't alike.
+
+### Five interview questions
+
+**1. How do you keep two themes in order?** A page never names a colour, only its job. Both themes give every job a colour, in one file. The browser tests then check the contrast of every page in both.
+
+**2. Your front page moves a lot. Is it slow?** What keeps moving only changes its position, which the browser can do without laying out the page again. The heavy parts, the code editor and the engine, wait until they are used.
+
+**3. How do you test a design?** Not taste, but its promises: no page is wider than its window from 320 to 1,920 pixels, the floating labels never touch the headline, the menus work by keyboard, everything stops when asked, and dark mode never flashes white.
+
+**4. A visitor chose dark. Why could the page flash white?** The choice is read by the program, and the program loads after the page's first paint. So a tiny file of its own runs first and sets the theme. The test blocks the main program and checks that the page is dark already.
+
+**5. Why is there a sign-up window that visitors can't see?** It is designed, but signing in needs a server that doesn't exist yet. A button that does nothing costs trust, so the published site leaves it out until it works.
+
+### Trade-offs rejected
+- **Customer logos, reviews and badges,** as other sites have: we have none, and inventing them would be a lie.
+- **Making people sign up first:** every tool works without an account, so asking for one would only cost visitors.
+- **A video as the first picture:** heavy, and it can't be tried out.
+
+### Known limits
+- Real Safari, on a Mac or an iPhone, has not been tried; its engine, WebKit, has.
+- The site is in English only.
+
 ## Final phase: CV and interview sheet
 
 Earlier sections record what was true at that phase. **Where a number differs, use the one here**: it matches `docs/BENCHMARKS.md`.

@@ -54,11 +54,12 @@ test("the two-program tools and the live demo send nothing anywhere", async ({ p
   const sent: string[] = [];
   page.context().on("request", (r) => sent.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`));
   await page.goto("/");
-  await page.getByRole("button", { name: "Try the live demo" }).click();
+  await page.getByRole("button", { name: "Change the code" }).click();
   await page.getByRole("textbox", { name: "Program B" }).click();
   await page.keyboard.insertText("# MARKERDEMO\n");
-  await page.getByRole("button", { name: "Compare" }).click();
-  await page.getByText(/High|Moderate|Low|similarity \(/).first().waitFor({ timeout: 60_000 });
+  await expect(page.getByText("The programs have changed since. Compare again.")).toBeVisible();
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await page.getByRole("region", { name: "Result" }).getByRole("img", { name: /^Similarity/ }).waitFor({ timeout: 60_000 });
   await page.goto("/#/tools/similarity");
   for (const [side, value] of [["A", "1"], ["B", "1"]]) {
     await page.getByRole("textbox", { name: `Program ${side}` }).click();

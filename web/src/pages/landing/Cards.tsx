@@ -1,0 +1,48 @@
+/** The seven tools as a row of cards that slides, by finger, by keyboard or with its two buttons. */
+import { useEffect, useRef, useState } from "react";
+import { Left, Right } from "../../ui/icons";
+import { useReducedMotion } from "../../ui/motion";
+import { TOOLS } from "../../ui/tools";
+import { ART } from "./art";
+
+export function Cards() {
+  const list = useRef<HTMLUListElement>(null);
+  const reduced = useReducedMotion();
+  const [at, setAt] = useState<"start" | "middle" | "end">("start");
+  const look = () => {
+    const { scrollLeft, scrollWidth, clientWidth } = list.current!;
+    setAt(scrollLeft < 8 ? "start" : scrollLeft > scrollWidth - clientWidth - 8 ? "end" : "middle");
+  };
+  useEffect(() => {
+    window.addEventListener("resize", look);
+    return () => window.removeEventListener("resize", look);
+  }, []);
+  const move = (by: number) => {
+    const [first, second] = [...list.current!.children] as HTMLElement[];
+    list.current!.scrollBy({ left: by * (second.offsetLeft - first.offsetLeft), behavior: reduced ? "auto" : "smooth" });
+  };
+  return (
+    <section className="cards-section" aria-labelledby="tools">
+      <div className="wide-row">
+        <div>
+          <h2 id="tools">Seven tools, one engine</h2>
+          <p className="sub">Start with two programs, or check a whole class.</p>
+        </div>
+        <div className="arrows">
+          <button type="button" aria-label="Previous tools" disabled={at === "start"} onClick={() => move(-1)}><Left size={20} /></button>
+          <button type="button" aria-label="More tools" disabled={at === "end"} onClick={() => move(1)}><Right size={20} /></button>
+        </div>
+      </div>
+      <ul className="cards" ref={list} onScroll={look}>
+        {TOOLS.map((t) => (
+          <li key={t.id}>
+            <a href={`#${t.path}`} className={`tool-card tint-${t.tint}`}>
+              <span className="art" aria-hidden="true"><span className="win">{ART[t.id]}</span></span>
+              <b>{t.label}</b> <span className="blurb">{t.blurb}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
