@@ -5,9 +5,13 @@ import { warmUp } from "../engine/pool";
 import { go } from "../route";
 import { type ClassInfo, isUnsaved, listClasses, markBackedUp, needsBackup, OtherTabError, putClass, putReview, putTests } from "../store/db";
 import { fromFile, SaveFileError } from "../store/saveFile";
+import { Right } from "../ui/icons";
+
+const SHOWN = 4; // the newest; the others come when asked for
 
 export function SavedClasses() {
   const [classes, setClasses] = useState<ClassInfo[]>([]);
+  const [all, setAll] = useState(false);
   const [persisted, setPersisted] = useState(true);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -34,13 +38,13 @@ export function SavedClasses() {
   }
 
   return (
-    <section aria-labelledby="saved">
+    <section className="saved" aria-labelledby="saved">
       <h2 id="saved">Saved classes</h2>
       {problem && <p className="notice bad" role="alert">{problem}</p>}
       {classes.length ? (
         <ul className="classes">
-          {classes.map((c) => (
-            <li key={c.id} className="card">
+          {(all ? classes : classes.slice(0, SHOWN)).map((c) => (
+            <li key={c.id}>
               <a href={`#/class/${c.id}`}>{c.title}</a>
               <span className="quiet">{plural(c.count, "submission")}, {day(c.createdAt)}</span>
               {c.unsaved ? <span className="warn">Not saved. It is lost when you close this tab.</span> : needsBackup(c, persisted) && (
@@ -48,15 +52,20 @@ export function SavedClasses() {
                   {c.backedUpAt ? "Changed since your last backup." : "No backup yet, and this browser may clear it."}
                 </span>
               )}
+              <Right size={16} />
             </li>
           ))}
         </ul>
       ) : <p className="quiet">Classes you check are kept here, in this browser only.</p>}
+      {classes.length > SHOWN && !all && <button type="button" className="text" onClick={() => setAll(true)}>Show all {classes.length} classes</button>}
       <label className="button file">Open a .codedna file
         <input type="file" accept=".codedna" onChange={(e) => { open(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
       <p className="quiet">Anyone who uses this browser can open saved classes.</p>
-      <p><a href="#/class/sample">Try a sample class</a>: seventeen invented students, ready to look at.</p>
+      <div className="sample tint-violet">
+        <div><a href="#/class/sample">Try a sample class</a><p>Seventeen invented students, ready to look at.</p></div>
+        <span className="tool-icon"><Right size={20} /></span>
+      </div>
     </section>
   );
 }

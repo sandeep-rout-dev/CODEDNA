@@ -2,6 +2,7 @@ import { useState } from "react";
 import { go } from "../route";
 import { deleteClass, getClass, getReviews, getTests, markBackedUp } from "../store/db";
 import { toFile } from "../store/saveFile";
+import { Bin, Save } from "../ui/classIcons";
 import { Confirm } from "./Confirm";
 
 export async function saveToFile(id: string) {
@@ -28,9 +29,9 @@ export function ClassActions({ id, title }: { id: string; title: string }) {
     });
   };
   return (
-    <div className="actions">
-      <button type="button" onClick={() => attempt(saveToFile(id), "The file could not be made.")}>Save to file</button>
-      <button type="button" onClick={() => setAsking(true)}>Delete class</button>
+    <div className="class-actions">
+      <button type="button" onClick={() => attempt(saveToFile(id), "The file could not be made.")}><Save />Save to file</button>
+      <button type="button" onClick={() => setAsking(true)}><Bin />Delete class</button>
       <p className="quiet">The file contains your students' code. Keep it somewhere private.</p>
       {problem && <p className="notice bad" role="alert">{problem}</p>}
       {asking && (

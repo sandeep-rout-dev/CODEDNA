@@ -41,6 +41,16 @@ test("starter files are saved with a name, renamed and deleted", async () => {
   await waitFor(async () => expect(await listTemplates()).toEqual([]));
 });
 
+test("keeping a template gives the focus back to its button", async () => {
+  await putTemplate(starter);
+  await open("#/tools/templates");
+  await user.click(await screen.findByRole("button", { name: "Delete Lab 4 starter" }));
+  expect(screen.getByRole("button", { name: "Keep it" })).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Keep it" }));
+  expect(screen.getByRole("button", { name: "Delete Lab 4 starter" })).toHaveFocus();
+  expect(await listTemplates()).toHaveLength(1);
+});
+
 test("files without code can't be a template", async () => {
   await open("#/tools/templates");
   await user.upload(screen.getByLabelText("Add starter files"), new File(["hello"], "notes.txt"));

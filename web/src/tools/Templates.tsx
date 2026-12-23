@@ -1,7 +1,8 @@
 /** Starter code the teacher gave the class, kept for reuse and left out of every comparison. */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Confirm } from "../components/Confirm";
-import { plural } from "../components/words";
+import { Papers } from "../components/Papers";
+import { day, plural } from "../components/words";
 import { starterLines } from "../engine/analyse";
 import { isSource } from "../intake/languages";
 import { IntakeError, readUpload } from "../intake/read";
@@ -9,8 +10,10 @@ import { deleteTemplate, listTemplates, putTemplate, type Template } from "../st
 import { CodeEditor, type Mark } from "../ui/CodeEditor";
 import { detectLanguage, fileName, type Language } from "../ui/detect";
 import { LanguageMenu } from "../ui/LanguageMenu";
-import { State, ToolPage } from "../ui/ToolPage";
+import { State, ToolHead } from "../ui/ToolPage";
+import { TOOLS } from "../ui/tools";
 
+const ICON = TOOLS.find((t) => t.id === "templates")!.icon;
 const say = (error: unknown, otherwise: string) => (error instanceof Error && error.message ? error.message : otherwise);
 
 /** Single lines joined into ranges: 1, 2, 5 is 1–2 and 5. */
@@ -24,7 +27,7 @@ const ranges = (lines: number[]) => lines.reduce<[number, number][]>((all, n) =>
 export function Templates() {
   const [templates, setTemplates] = useState<Template[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [asking, setAsking] = useState<Template | null>(null);
+  const [asking, setAsking] = useState<string | null>(null); // the one that may be deleted
   const [chosen, setChosen] = useState<string | null>(null);
   const load = () => listTemplates().then(setTemplates, (e) => { setTemplates([]); setProblem(say(e, "Templates can't be read.")); });
   useEffect(() => void load(), []);
@@ -41,41 +44,57 @@ export function Templates() {
   const add = (files: File[]) => files.length && attempt(async () => {
     const found = (await readUpload(files, { starter: true })).filter((f) => isSource(f.path) && !f.problem);
     if (!found.length) throw new IntakeError("No supported source files were found. Templates can be C, C++, Java, JavaScript or Python.");
-    await putTemplate({ id: crypto.randomUUID(), name: files[0].name.replace(/\.[^.]+$/, ""),
+    const id = crypto.randomUUID();
+    await putTemplate({ id, name: files[0].name.replace(/\.[^.]+$/, ""),
                         files: found.map(({ path, text }) => ({ path, text })), createdAt: new Date().toISOString() });
+    setChosen(id);
   }, "These files could not be added.");
   const template = templates?.find((t) => t.id === chosen) ?? templates?.[0];
 
   return (
-    <ToolPage title="Templates" wideLeft={false}
-      subtitle="Starter code you gave the class is left out of comparisons, so it never makes two students look alike."
-      left={<>
-        <h2>Your starter code</h2>
-        <label className="button file">Add starter files
-          <input type="file" multiple aria-label="Add starter files" onChange={(e) => { void add([...e.target.files!]); e.target.value = ""; }} />
-        </label>
-        {problem && <State kind="error">{problem}</State>}
-        {templates?.length === 0 && <State kind="empty">No templates yet. They are kept in this browser, and Batch Check offers them.</State>}
-        <ul className="templates">
-          {templates?.map((t, i) => (
-            <Row key={t.id} number={i + 1} template={t} onDelete={() => setAsking(t)}
-                 onRename={(name) => void attempt(() => putTemplate({ ...t, name }), "The name could not be saved.")} />
-          ))}
-        </ul>
-        {asking && (
-          <Confirm question={`Delete the template "${asking.name}"? Classes already compared with it don't change.`} yes="Delete" no="Keep it"
-                   onNo={() => setAsking(null)}
-                   onYes={() => { const { id } = asking; setAsking(null); void attempt(() => deleteTemplate(id), "The template could not be deleted."); }} />
-        )}
-      </>}
-      right={template ? <Preview template={template} templates={templates!} onChoose={setChosen} />
-        : <State kind="empty">Add starter files, then see here which lines they remove from a student's program.</State>} />
+    <>
+      <ToolHead title="Templates" subtitle="Starter code you gave the class is left out of comparisons, so it never makes two students look alike." />
+      <div className="workspace side-left">
+        <section aria-label="Input" className="panel flush">
+          <div className="part-head">
+            <h2>Your starter code</h2>
+            <label className={`button file${templates?.length === 0 ? " main" : ""}`}>Add starter files
+              <input type="file" multiple aria-label="Add starter files" onChange={(e) => { void add([...e.target.files!]); e.target.value = ""; }} />
+            </label>
+          </div>
+          {problem && <State kind="error">{problem}</State>}
+          {templates?.length === 0 && <State kind="empty">No templates yet. They are kept in this browser, and Batch Check offers them.</State>}
+          <ul className="templates">
+            {templates?.map((t, i) => (
+              <li key={t.id} className={templates.length > 1 && t === template ? "on" : undefined} onFocus={() => setChosen(t.id)}>
+                <Name number={i + 1} template={t}
+                      onRename={(name) => void attempt(() => putTemplate({ ...t, name }), "The name could not be saved.")} />
+                <span className="quiet">{plural(t.files.length, "file")}, {day(t.createdAt)}</span>
+                <button type="button" className="text" aria-label={`Delete ${t.name}`} onClick={() => setAsking(t.id)}>Delete</button>
+                {asking === t.id && (
+                  <Confirm question={`Delete the template "${t.name}"? Classes already compared with it don't change.`} yes="Delete" no="Keep it"
+                           onNo={() => setAsking(null)}
+                           onYes={() => { setAsking(null); void attempt(() => deleteTemplate(t.id), "The template could not be deleted."); }} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section aria-label="Result" className="panel flush">
+          {template ? <Preview template={template} templates={templates!} onChoose={setChosen} /> : (
+            <div className="empty-side tint-coral">
+              <Papers>{ICON}</Papers>
+              <p>Add starter files, then see here which lines they remove from a student's program.</p>
+            </div>
+          )}
+        </section>
+      </div>
+    </>
   );
 }
 
-function Row({ number, template, onRename, onDelete }: {
-  number: number; template: Template; onRename(name: string): void; onDelete(): void;
-}) {
+/** A template's name, saved shortly after the typing stops. */
+function Name({ number, template, onRename }: { number: number; template: Template; onRename(name: string): void }) {
   const [name, setName] = useState(template.name);
   const timer = useRef(0);
   const save = (text: string) => {
@@ -85,13 +104,9 @@ function Row({ number, template, onRename, onDelete }: {
   };
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
-    <li>
-      <input aria-label={`Name of template ${number}`} value={name} maxLength={80}
-             onChange={(e) => { const text = e.target.value; setName(text); clearTimeout(timer.current); timer.current = window.setTimeout(save, 400, text); }}
-             onBlur={() => (name.trim() ? timer.current && save(name) : setName(template.name))} />
-      <span className="quiet">{plural(template.files.length, "file")}</span>
-      <button type="button" aria-label={`Delete ${template.name}`} onClick={onDelete}>Delete</button>
-    </li>
+    <input aria-label={`Name of template ${number}`} value={name} maxLength={80}
+           onChange={(e) => { const text = e.target.value; setName(text); clearTimeout(timer.current); timer.current = window.setTimeout(save, 400, text); }}
+           onBlur={() => (name.trim() ? timer.current && save(name) : setName(template.name))} />
   );
 }
 
@@ -102,6 +117,7 @@ function Preview({ template, templates, onChoose }: { template: Template; templa
   const [found, setFound] = useState<{ removed: number[]; code: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const why = useId();
   const asked = useRef(0);
   useEffect(() => { asked.current++; setFound(null); setProblem(null); setBusy(false); }, [text, language, template]);
 
@@ -121,29 +137,38 @@ function Preview({ template, templates, onChoose }: { template: Template; templa
     }
   };
   const marks: Mark[] = found?.removed.length ? [{ id: 1, lines: ranges(found.removed), tint: 1 }] : [];
+  const blocked = !text.trim();
   return (
     <>
-      <h2>See what a template removes</h2>
-      <div className="side-head">
+      <div className="part-head">
+        <h2>See what a template removes</h2>
         <label>Template{" "}
-          <select value={template.id} onChange={(e) => onChoose(e.target.value)}>
+          <select className="lang" value={template.id} onChange={(e) => onChoose(e.target.value)}>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
+      </div>
+      <div className="side-head">
+        <b>One student's program</b>
         <LanguageMenu label="Language of the program" value={language} onChange={(l) => { setPicked(true); setLanguage(l); }} />
       </div>
-      <CodeEditor label="One student's program" language={language} value={text} marks={marks}
+      <CodeEditor label="One student's program" language={language} value={text} marks={marks} minLines={14}
                   onChange={(t) => { setText(t); if (!picked) setLanguage(detectLanguage(t) ?? language); }} />
-      <div className="actions"><button type="button" className="main" disabled={!text.trim() || busy} onClick={() => void show()}>Show what it removes</button></div>
-      {busy && <State kind="loading">Reading the program…</State>}
-      {problem && <State kind="error">{problem}</State>}
-      {found && (
-        <p role="status">
-          {found.removed.length ? `${found.removed.length} of ${plural(found.code, "line")} of code come from the template and are left out.`
-            : "Nothing in this program comes from the template."}
-        </p>
-      )}
-      <p className="quiet">Large pieces are recognised even when a student renamed things or translated them.</p>
+      <div className="actions">
+        <button type="button" className="main" disabled={blocked || busy} onClick={() => void show()} aria-describedby={blocked ? why : undefined}>Show what it removes</button>
+        {busy ? <State kind="loading">Reading the program…</State>
+          : problem ? <State kind="error">{problem}</State>
+            : found ? (
+              <p className={`template-says${marks.length ? " r1" : ""}`} role="status">
+                {found.removed.length ? `${found.removed.length} of ${plural(found.code, "line")} of code come from the template and are left out.`
+                  : "Nothing in this program comes from the template."}
+              </p>
+            ) : (
+              <p className="quiet" id={why}>
+                {blocked && "Paste one student's program first. "}Large pieces are recognised even when a student renamed things or translated them.
+              </p>
+            )}
+      </div>
     </>
   );
 }

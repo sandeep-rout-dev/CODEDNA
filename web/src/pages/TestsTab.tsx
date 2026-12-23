@@ -1,11 +1,13 @@
 /** The Tests tab of a class: write tests, run the class's programs on them, see what they did. */
 import { useEffect, useId, useState } from "react";
+import { Nothing } from "../components/Nothing";
 import { TestEditor } from "../components/TestEditor";
 import { TestResults } from "../components/TestResults";
 import type { ClassResult, Submission } from "../engine/types";
 import { startRun, stopRun, useRun, useRunFailure } from "../tester/currentRun";
 import { checkTests, chooseFile } from "../tester/runTests";
-import { State } from "../ui/ToolPage";
+import { Flask } from "../ui/classIcons";
+import { Play } from "../ui/icons";
 import { type SavedTests, sameSettings, type TestResults as Results, type TestSettings } from "../tester/types";
 
 export const NEW_SETTINGS: TestSettings = {
@@ -76,8 +78,8 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
   };
 
   return (
-    <div className="workspace">
-      <div className="panel side tests-panel">
+    <div className="workspace side-left">
+      <div className="panel tests-side">
       <fieldset className="plain" disabled={running}>
         <legend className="sr-text">Tests</legend>
         <TestEditor settings={settings} onChange={change} problems={problems} />
@@ -109,22 +111,22 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
       )}
       {failed && <p className="notice bad" role="alert">{failed}</p>}
       {running ? (
-        <div className="running">
+        <div className="run-bar running">
           <p role="status">{run.total ? `${run.done} of ${run.total} programs tested` : "Starting Python…"}</p>
           <progress max={run.total || 1} value={run.done} aria-hidden="true" />
           <p className="quiet">You can look at other pages meanwhile. Closing this tab stops the run.</p>
           <button type="button" onClick={() => void stopRun()}>Stop</button>
         </div>
       ) : (
-        <div className="actions">
+        <div className="run-bar">
           <button type="button" className="main" disabled={why !== null} aria-describedby={why ? `${base}-why` : undefined}
-                  onClick={() => void press()}>Run tests</button>
+                  onClick={() => void press()}><Play />Run tests</button>
           {why && <p className="quiet" id={`${base}-why`}>{why}</p>}
         </div>
       )}
 
       </div>
-      <div className="panel grow">
+      <div className="panel">
       {results ? (
         <>
           {!sameSettings(results.settings, settings) && (
@@ -132,7 +134,7 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
           )}
           <TestResults id={id} results={results} result={result} />
         </>
-      ) : <State kind="empty">Who passed what, and which pairs share a rare wrong answer, appears here after a run.</State>}
+      ) : <Nothing icon={<Flask />}><p>Who passed what, and which pairs share a rare wrong answer, appears here after a run.</p></Nothing>}
       </div>
     </div>
   );

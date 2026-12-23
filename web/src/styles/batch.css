@@ -1,12 +1,197 @@
-/* Adding a class, the classes kept in this browser, and starter code. */
-.drop { border: 2px dashed var(--edge); border-radius: 16px; padding: 1.75rem 1.25rem; margin: 1.25rem 0 0; text-align: center; background: var(--mist); }
-.drop.over { border-color: var(--teal); border-style: solid; background: var(--teal-bg); }
-.drop p { margin-left: auto; margin-right: auto; }
-.drop .actions { justify-content: center; margin: 1rem 0 0; }
-.classes { list-style: none; padding: 0; margin: 0.75rem 0 1rem; display: grid; gap: 0.6rem; }
-.classes a { font-weight: 600; display: block; overflow-wrap: anywhere; }
-.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 2rem; }
-.found { margin-top: 1.25rem; box-shadow: var(--shadow); }
-.templates { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
-.templates li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.templates input { flex: 1 1 9rem; min-width: 0; }
+/* Adding a class, the classes kept in this browser, starter code, and running two programs. */
+
+/* Batch Check: what goes in, on the left */
+.panel.flush > .adding { flex: 1; display: flex; flex-direction: column; padding: 1.5rem; }
+.adding .field { margin: 0; }
+.adding .field input { width: 100%; }
+.drop { flex: 1; display: grid; place-content: center; justify-items: center; min-height: 25rem; margin-top: 1.25rem; padding: 2rem 1.25rem; text-align: center;
+        border: 2px dashed color-mix(in srgb, var(--c) 45%, var(--sheet)); border-radius: 16px; background: radial-gradient(34rem 19rem at 50% 32%, var(--sheet), transparent), var(--mist); transition: background-color 0.2s, border-color 0.2s; }
+.drop > p { margin: 0; }
+.drop .quiet span { display: inline-block; } /* so that a narrow screen breaks the line between the two sentences */
+.drop > .notice { margin-top: 1.1rem; }
+.panel .drop-title { font: 800 1.55rem/1.2 var(--heading); letter-spacing: -0.03em; margin: 1.75rem 0 0.5rem; }
+.drop .actions { justify-content: center; margin: 1.4rem 0 0; }
+/* The tool's icon, with two sheets of code behind it that move apart when files are held over the area. */
+.papers { position: relative; display: grid; place-items: center; }
+.papers .tool-icon { position: relative; width: 5rem; height: 5rem; border-radius: 20px; box-shadow: var(--lift); }
+.papers .tool-icon svg { width: 2.4rem; height: 2.4rem; }
+.papers .spinner { width: 2.4rem; height: 2.4rem; border-width: 4px; border-color: color-mix(in srgb, var(--c) 22%, transparent); border-top-color: var(--c); }
+.papers > i { position: absolute; width: 4.1rem; height: 5rem; border-radius: 10px; border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform 0.25s;
+              background: linear-gradient(var(--c) 0 0) 0.6rem 0.8rem / 1.7rem 4px, linear-gradient(var(--hair) 0 0) 0.6rem 1.55rem / 2.6rem 4px, linear-gradient(var(--hair) 0 0) 1.1rem 2.3rem / 1.9rem 4px, linear-gradient(var(--hair) 0 0) 0.6rem 3.05rem / 2.2rem 4px, var(--sheet); background-repeat: no-repeat; }
+.papers > :nth-child(1) { transform: translate(-3rem, 0.1rem) rotate(-11deg); }
+.papers > :nth-child(2) { transform: translate(3rem, 0.1rem) rotate(11deg); }
+.drop[aria-busy="true"] .actions { opacity: 0.45; pointer-events: none; }
+.drop.over { border-style: solid; border-color: var(--c); background-color: var(--b); }
+.drop.over > * { pointer-events: none; } /* so that moving over the words doesn't count as leaving the area */
+.drop.over .tool-icon { background: var(--c); color: var(--sheet); }
+.drop.over .papers > :nth-child(1) { transform: translate(-4.3rem, -0.3rem) rotate(-17deg); }
+.drop.over .papers > :nth-child(2) { transform: translate(4.3rem, -0.3rem) rotate(17deg); }
+
+/* The classes kept here, on the right */
+.saved { display: flex; flex-direction: column; align-items: flex-start; height: 100%; }
+.saved h2 { font: 600 1rem/1.6 var(--text); margin: 0 0 0.35rem; }
+.classes { align-self: stretch; list-style: none; padding: 0; margin: 0 0 0.4rem; }
+.classes li { position: relative; padding: 0.8rem 1.75rem 0.8rem 0; border-top: 1px solid var(--line); line-height: 1.45; }
+.classes a { color: var(--ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.classes a::after, .sample a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } /* the whole row can be pressed */
+.classes a:focus-visible, .sample a:focus-visible { outline: none; }
+.classes a:focus-visible::after, .sample a:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+.classes .quiet, .classes .warn { display: block; font-size: 0.87rem; text-wrap: pretty; }
+.classes svg { position: absolute; right: 0.2rem; top: calc(50% - 8px); color: var(--soft); transition: transform 0.15s; }
+.classes li:hover a { color: var(--link); }
+.classes li:hover svg, .sample:hover svg { transform: translateX(3px); }
+.saved > .text { margin-left: -0.6rem; }
+.saved > .button { margin-top: 0.8rem; }
+.saved > .button + .quiet { font-size: 0.87rem; margin: 0.6rem 0 1.25rem; }
+.sample { position: relative; align-self: stretch; display: flex; align-items: center; gap: 0.9rem; margin-top: auto; padding: 1rem 1.1rem; border-radius: 14px; background: var(--b); transition: box-shadow 0.15s; }
+.sample:hover { box-shadow: var(--lift); }
+.sample > div { flex: 1; }
+.sample a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.sample p { margin: 0.1rem 0 0; font-size: 0.9rem; line-height: 1.45; color: var(--soft); }
+.sample .tool-icon { background: var(--sheet); }
+.sample svg { transition: transform 0.15s; }
+
+/* What was found in the files */
+.found { margin-top: 1.5rem; }
+.found h2:focus { outline: none; }
+.found-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.2rem 1.5rem; margin-bottom: 0.9rem; }
+.panel .found-head h2 { font: 800 1.55rem/1.2 var(--heading); letter-spacing: -0.03em; margin: 0; }
+.found-head p { grid-area: 2 / 1 / auto / 3; margin: 0; }
+.tally { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
+.tally li { padding: 0.2rem 0.7rem; border-radius: 99px; background: var(--raised); color: var(--soft); }
+.tally b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.panel > .names { width: calc(100% + 3rem); margin: 0 -1.5rem -1.5rem; } /* its lines reach the edges of the panel */
+.names input { width: 100%; min-height: 2.5rem; padding: 0.35rem 0.75rem; }
+.names button { min-height: 2.5rem; color: var(--soft); }
+.names .warn { font-size: 0.87rem; line-height: 1.45; text-wrap: pretty; }
+.names input + .warn { padding-top: 0.25rem; }
+.names .clash > * { background: var(--warn-bg); }
+@media (min-width: 40.01rem) {
+  .names { table-layout: fixed; }
+  .names th, .names td { padding: 0.45rem 0.75rem; vertical-align: baseline; }
+  .names tr > :first-child { padding-left: 1.5rem; }
+  .names tr > :last-child { padding-right: 1.1rem; text-align: right; }
+  .names th:nth-child(2) { width: 4.6rem; } .names th:nth-child(3) { width: 30%; } .names th:nth-child(4) { width: 7rem; }
+  .names tbody tr:last-child > * { border-bottom: 0; }
+  .names .unit { display: none; }
+}
+.found > .panel :is(input, button, select) { scroll-margin-bottom: 8rem; } /* never under the bar when reached with Tab */
+.skip-names { position: absolute; left: -999rem; }
+.panel > .skip-names:focus { position: static; margin: 0 0 1rem; }
+.extras { position: sticky; top: 6rem; }
+.extras:focus { outline: none; }
+.extra + .extra { margin: 1.5rem -1.5rem 0; padding: 1.4rem 1.5rem 0; border-top: 1px solid var(--line); }
+.extra h3 { font: 600 1rem/1.6 var(--text); letter-spacing: 0; margin: 0; }
+.extra > p { margin: 0.15rem 0 0; }
+.extra .quiet { font-size: 0.9rem; line-height: 1.5; }
+.extra .actions { margin: 0.8rem 0 0; }
+.chosen { display: flex; gap: 0.5rem; margin-top: 0.15rem; font-size: 0.92rem; line-height: 1.5; overflow-wrap: anywhere; }
+.chosen > svg { flex: none; margin-top: 0.15rem; color: var(--good); }
+.chosen p { margin: 0; }
+.chosen button { min-height: 1.75rem; font-size: 0.9rem; }
+.extra ul { list-style: none; margin: 0.8rem 0 0; padding: 0; font-size: 0.87rem; line-height: 1.5; overflow-wrap: anywhere; }
+.from-template { display: block; margin-top: 0.8rem; font-size: 0.92rem; }
+.from-template select { display: block; width: 100%; margin-top: 0.25rem; }
+.found > .actions { grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 1; flex-wrap: nowrap; gap: 0.6rem 1.1rem; margin: 0; padding: 0.95rem 1.5rem; padding-bottom: max(0.95rem, env(safe-area-inset-bottom)); background: var(--sheet); border-top: 1px solid var(--line);
+                    box-shadow: 0 8px 0 var(--sheet); /* nothing may show between it and the edge of the window */ }
+.found > .actions .main { flex: none; }
+.found > .actions .quiet { flex: 1; display: grid; gap: 0.1rem; line-height: 1.45; }
+@media (max-width: 64rem) {
+  .extras { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .extra + .extra { margin: 0 0 0 1.5rem; padding: 0 0 0 1.5rem; border-top: 0; border-left: 1px solid var(--line); }
+  .drop { min-height: 22rem; }
+}
+@media (max-width: 40rem) {
+  .drop { padding: 2rem 0.75rem; }
+  .drop .actions { flex-direction: column; align-items: stretch; width: min(100%, 13rem); }
+  .found-head { display: block; }
+  .found-head p { margin: 0.25rem 0 0.7rem; }
+  .tally { justify-content: flex-start; }
+  .names thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .panel > .names, .names tbody { display: block; }
+  .names tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.3rem 0.6rem; padding: 0.8rem 0.9rem 0.8rem 1.5rem; border-top: 1px solid var(--line); }
+  .names td { display: block; padding: 0; border: 0; }
+  .names td:nth-child(1) { grid-area: 1 / 1 / auto / 3; }
+  .names td:nth-child(2) { grid-area: 2 / 1; color: var(--soft); font-size: 0.87rem; }
+  .names td:nth-child(3) { grid-area: 2 / 2 / auto / 4; color: var(--soft); font-size: 0.87rem; }
+  .names td:nth-child(4) { grid-area: 1 / 3; }
+  .names .clash { background: var(--warn-bg); }
+  .extras { display: block; }
+  .extra + .extra { margin: 1.5rem -1.5rem 0; padding: 1.4rem 1.5rem 0; border-left: 0; border-top: 1px solid var(--line); }
+  .found > .actions { flex-direction: column; align-items: stretch; }
+  .found > .actions .quiet { flex: none; }
+  .found > .actions .quiet:has(.calm) { display: none; }
+}
+
+/* Templates */
+.part-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; min-height: 4.25rem; padding: 0.7rem 1.15rem; border-bottom: 1px solid var(--line); }
+.panel .part-head h2 { margin: 0; }
+.part-head label { font-size: 0.92rem; }
+.part-head select { max-width: 15rem; margin-left: 0.3rem; text-overflow: ellipsis; }
+.panel.flush > .state { margin: 0; padding: 1.1rem 1.15rem; }
+.panel.flush > .state.error { margin: 1.15rem; padding: 0.8rem 1.1rem; }
+.panel.flush > .state.error + .templates { border-top: 1px solid var(--line); }
+.templates { list-style: none; padding: 0; margin: 0; }
+.templates li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 0.75rem; padding: 1.1rem 1.15rem 0.5rem; border-bottom: 1px solid var(--line); }
+.templates li.on { background: var(--mist); box-shadow: inset 3px 0 var(--coral); }
+.templates input, .templates .confirm { grid-column: 1 / -1; }
+.templates .quiet { font-size: 0.87rem; }
+.templates .text { margin-right: -0.6rem; color: var(--soft); }
+.templates .confirm { margin: 0.4rem 0 0.7rem; }
+.confirm p { margin: 0 0 0.9rem; }
+.empty-side { flex: 1; display: grid; place-content: center; justify-items: center; min-height: 25rem; padding: 2rem 1.5rem; text-align: center; }
+.empty-side p { max-width: 25rem; margin: 1.75rem 0 0; color: var(--soft); text-wrap: balance; }
+.panel.flush > .editor { flex: 1; }
+.panel.flush > .actions > .main + p, .panel.flush > .actions > .main + .state { margin-left: 0.4rem; }
+.panel.flush > .actions .state { flex: 1; padding: 0; }
+.panel.flush > .actions .state.error { padding: 0.5rem 1rem; }
+.template-says { flex: 1 1 13rem; margin: 0; font-weight: 600; }
+.template-says[class*=" r"]::before { content: ""; display: inline-block; width: 1.1rem; height: 1.1rem; margin-right: 0.6rem; vertical-align: -0.18rem; border-radius: 4px; background: var(--tint); box-shadow: inset 3px 0 var(--mark); } /* as its lines are marked in the code */
+
+/* Which class a tool is about: a strip that is the top of the panel under it */
+.class-bar { justify-content: flex-start; gap: 0.6rem 1.5rem; margin: 0 0 1.5rem; padding: 0.85rem 1.5rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; }
+.class-bar:has(+ .workspace) { margin-bottom: 0; border-bottom: 0; border-radius: 18px 18px 0 0; }
+.class-bar + .workspace { border-radius: 0 0 18px 18px; }
+.class-picker { display: flex; align-items: center; gap: 0.75rem; font-weight: 600; }
+.class-bar select { min-width: 12rem; margin: 0; font-weight: 400; text-overflow: ellipsis; }
+.class-bar > a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; font-size: 0.95rem; font-weight: 600; text-decoration: none; }
+.class-bar > a:hover { text-decoration: underline; }
+.class-bar ~ .notice { max-width: none; margin: 0 0 1.5rem; }
+.not-saved { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; }
+.not-saved button { flex: none; }
+.instead { min-height: 24rem; }
+@media (max-width: 40rem) {
+  .class-bar { gap: 0.35rem 1.25rem; padding-bottom: 0.6rem; }
+  .class-picker { flex: 1 0 100%; min-width: 0; }
+  .class-bar select { flex: 1; min-width: 0; max-width: none; }
+  .not-saved { flex-direction: column; align-items: flex-start; }
+  .modes { display: grid; grid-template-columns: repeat(2, auto); }
+  .modes button { padding: 0.35rem 0.6rem; }
+}
+@media (max-width: 23rem) { .class-bar { column-gap: 0.8rem; } .class-bar > a { font-size: 0.87rem; } }
+
+/* Two programs beside a result that can be much longer: their buttons stay near, and in view while the result is read. */
+.in-view { display: flex; flex-direction: column; min-height: min(100%, 42rem); }
+.in-view > .actions { margin: 0; padding: 0.9rem 1.15rem; border-top: 1px solid var(--line); }
+.in-view > .actions .quiet { flex: 1 1 13rem; }
+@media (min-width: 64.01rem) and (min-height: 50rem) { .in-view { position: sticky; top: 4.5rem; } }
+
+/* Running two programs on the same inputs */
+.behaviour-panel { container-type: inline-size; }
+.behaviour-panel h2 .dot { display: inline-block; margin-right: 0.6rem; }
+.run-with { display: grid; gap: 1.1rem 2.5rem; align-items: baseline; }
+.run-with fieldset { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 0.9rem; font-size: 0.95rem; }
+.run-with textarea { display: block; width: 100%; margin: 0.35rem 0 0; font: 0.9rem/1.5 var(--code); resize: vertical; }
+.run-with > div > label { display: block; font-size: 0.92rem; font-weight: 500; text-wrap: balance; }
+.run-with button { margin-top: 0.9rem; }
+@container (min-width: 42rem) { .run-with { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+.findings { container-type: inline-size; }
+.behaviour-panel > .findings { margin-top: 1.35rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.same-on { margin: 0; font: 800 1.5rem/1.2 var(--heading); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.findings h3 { font: 600 1rem/1.4 var(--text); letter-spacing: 0; margin: 1.35rem 0 0.6rem; }
+.differing { list-style: none; margin: 0; padding: 0; }
+.differing li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 0.9rem; padding: 0.9rem 0; border-top: 1px solid var(--line); }
+.differing li > :first-child { grid-column: 1 / -1; }
+.differing h4 { margin: 0 0 0.25rem; font: 500 0.85rem/1.4 var(--text); letter-spacing: 0; color: var(--soft); }
+.differing p { margin: 0; font-size: 0.9rem; }
+@container (min-width: 36rem) { .differing li { grid-template-columns: repeat(3, minmax(0, 1fr)); } .differing li > :first-child { grid-column: auto; } }

@@ -53,7 +53,7 @@ export function ReviewForm({ review, onSave }: {
   };
 
   return (
-    <section className="card review" aria-label="Your review">
+    <section className="review" aria-label="Your review">
       <fieldset>
         <legend>Your review</legend>
         {(Object.keys(STATUS) as Review["status"][]).map((value) => (

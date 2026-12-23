@@ -6,16 +6,18 @@ import { type ClassResult, pairKey } from "../engine/types";
 import type { SavedClass } from "../store/db";
 import { type Reviews, useClass } from "../store/useClass";
 import type { SavedTests } from "../tester/types";
+import { Printer } from "../ui/classIcons";
+import { Left } from "../ui/icons";
 import { Parts } from "../ui/Legend";
 import { ScoreRings } from "../ui/ScoreRings";
+import { State } from "../ui/ToolPage";
 import { useDetail } from "./Pair";
-import { NoClass } from "./Results";
+import { NoClass, NoPair } from "./Results";
 
 export function Report({ id, index }: { id: string; index: number }) {
   const { saved, reviews, error, tests } = useClass(id);
   if (!saved) return <NoClass saved={saved} error={error} />;
-  if (!saved.result?.pairs[index])
-    return <><h1>No such pair</h1><p><a href={`#/class/${id}`}>All results for {saved.title}</a></p></>;
+  if (!saved.result?.pairs[index]) return <NoPair saved={saved} />;
   return <Paper saved={saved} result={saved.result} index={index} reviews={reviews} tests={tests} />;
 }
 
@@ -36,22 +38,24 @@ function Paper({ saved, result, index, reviews, tests }: {
   const regions = (side: "a" | "b") => (detail?.regions ?? []).map((r, i) => ({ number: i + 1, lines: r[side] }));
 
   return (
-    <>
+    <div className="report">
       <div className="options">
+        <a className="to-list" href={`#/class/${saved.id}/pair/${index}`}><Left size={16} />Back to the pair</a>
         <h1>Report</h1>
-        <p><a href={`#/class/${saved.id}/pair/${index}`}>Back to the pair</a></p>
         <p>Choose what to include, then print. To get a file, choose "Save as PDF" in the print window.</p>
-        <label><input type="checkbox" checked={hideA} onChange={(e) => setHideA(e.target.checked)} /> Hide {pair.a}'s name</label>
-        <label><input type="checkbox" checked={hideB} onChange={(e) => setHideB(e.target.checked)} /> Hide {pair.b}'s name</label>
-        <label><input type="checkbox" checked={withNotes} onChange={(e) => setWithNotes(e.target.checked)} /> Include my notes</label>
-        {tested && <label><input type="checkbox" checked={withTests} onChange={(e) => setWithTests(e.target.checked)} /> Include what your tests found</label>}
+        <div className="include">
+          <label><input type="checkbox" checked={hideA} onChange={(e) => setHideA(e.target.checked)} /> Hide {pair.a}'s name</label>
+          <label><input type="checkbox" checked={hideB} onChange={(e) => setHideB(e.target.checked)} /> Hide {pair.b}'s name</label>
+          <label><input type="checkbox" checked={withNotes} onChange={(e) => setWithNotes(e.target.checked)} /> Include my notes</label>
+          {tested && <label><input type="checkbox" checked={withTests} onChange={(e) => setWithTests(e.target.checked)} /> Include what your tests found</label>}
+        </div>
         {(hideA || hideB) && <p className="notice">Names inside the code or file names are not hidden.</p>}
-        <button type="button" className="main" disabled={!detail} onClick={() => window.print()}>Print or save as PDF</button>
+        <button type="button" className="main" disabled={!detail} onClick={() => window.print()}><Printer />Print or save as PDF</button>
         {failed && (
-          <div className="notice bad" role="alert">
+          <State kind="error">
             <p>The reasons could not be worked out.</p>
             <button type="button" onClick={retry}>Try again</button>
-          </div>
+          </State>
         )}
       </div>
       <article className="paper">
@@ -62,25 +66,25 @@ function Paper({ saved, result, index, reviews, tests }: {
         )}
         <div className="score-row">
           <ScoreRings key={detail ? "parts" : "score"} score={pair.score} structure={detail?.signals?.structure ?? null}
-                      tokens={detail?.signals?.tokens ?? null} behaviour={null} still />
+                      tokens={detail?.signals?.tokens ?? null} behaviour={null} size={150} two still />
           {detail?.signals && (
             <Parts signals={detail.signals} />
           )}
         </div>
-        {detail ? <Reasons detail={detail} a={a} b={b} tested={withTests ? tested : null} /> : !failed && <p role="status">Working out what matches…</p>}
-        <p className="notice">A score describes similarity in structure. It does not show how the similarity came about, or who wrote the code first. Short solutions to the same task often look alike.</p>
+        {detail ? <Reasons detail={detail} a={a} b={b} tested={withTests ? tested : null} /> : !failed && <State kind="loading">Working out what matches…</State>}
+        <p className="limits">A score describes similarity in structure. It does not show how the similarity came about, or who wrote the code first. Short solutions to the same task often look alike.</p>
         {withNotes && (
-          <section>
+          <section className="notes">
             <h2>Reviewer's notes</h2>
             <p>{STATUS[review?.status ?? "none"]}. <span className="note">{review?.note}</span></p>
           </section>
         )}
-        <p className="quiet">Lines with the same number and colour match each other.</p>
-        <div className="pair">
+        <p className="quiet same-lines">Lines with the same number and colour match each other.</p>
+        <div className="programs">
           <CodeView name={a} files={one.files} spans={detail?.filesA ?? layOut(one.files)} regions={regions("a")} />
           <CodeView name={b} files={two.files} spans={detail?.filesB ?? layOut(two.files)} regions={regions("b")} />
         </div>
       </article>
-    </>
+    </div>
   );
 }

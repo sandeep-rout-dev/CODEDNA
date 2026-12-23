@@ -1,4 +1,4 @@
-import { type RefObject, useMemo } from "react";
+import { type CSSProperties, type RefObject, useMemo } from "react";
 import type { FileSpan, Lines, SourceFile } from "../engine/types";
 
 export type Region = { number: number; lines: Lines[] };
@@ -32,11 +32,12 @@ export function CodeView({ name, files, spans, regions, active, onPick, scroller
     return found;
   }, [regions]);
   const isActive = (n: number) => active?.some(([from, to]) => n >= from && n <= to);
+  const most = Math.max(0, ...[...byLine.values()].map((here) => here.length)); // numbers beside one line
 
   return (
     <section className="code" aria-label={`${name}'s code`}>
       <h2>{name}</h2>
-      <div className="files" ref={scroller} tabIndex={0} role="group" aria-label={`${name}'s files`}>
+      <div className="files" ref={scroller} tabIndex={0} role="group" aria-label={`${name}'s files`} style={{ "--numbers": most } as CSSProperties}>
         {spans.map((span) => (
           <div key={span.path}>
             <h3>{span.path}</h3>

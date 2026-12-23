@@ -315,3 +315,14 @@ test("pairs can be narrowed by language and by score", async () => {
   await user.selectOptions(screen.getByLabelText("Score"), "0.30 or more");
   expect(rows()).toHaveLength(2);
 });
+
+test("an empty list leads back to all pairs", async () => {
+  await putClass({ ...exampleClass(), result: { ...result, pairs: result.pairs.map((p) => ({ ...p, review: false })) } });
+  await open("#/class/c1");
+  await user.click(await screen.findByRole("button", { name: "Show all pairs" }));
+  expect(screen.getByRole("tab", { name: "All pairs (3)" })).toHaveAttribute("aria-selected", "true");
+  await user.type(screen.getByLabelText("Search by name"), "nobody");
+  expect(screen.getByText("No pairs match.")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Show all pairs" }));
+  expect(screen.getAllByRole("row")).toHaveLength(4);
+});

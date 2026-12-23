@@ -1,5 +1,6 @@
 /** Copy Graph and Code Tester as pages of their own, for a class chosen from the saved ones. */
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
+import { Nothing } from "../components/Nothing";
 import { NotSaved } from "../components/NotSaved";
 import { TestsTab } from "../pages/TestsTab";
 import { go } from "../route";
@@ -7,24 +8,26 @@ import type { ClassResult } from "../engine/types";
 import type { SavedClass } from "../store/db";
 import { useClass } from "../store/useClass";
 import { ClassPicker, useChosenClass } from "../ui/ClassPicker";
-import { ScoreRings } from "../ui/ScoreRings";
+import { Plus, Right } from "../ui/icons";
 import { State, ToolHead } from "../ui/ToolPage";
-import { BehaviourControls, BehaviourFindings, useBehaviour } from "./Behaviour";
+import { TOOLS } from "../ui/tools";
+import { BehaviourResult, BehaviourSettings, RunBoth, useBehaviour } from "./Behaviour";
 import { CopyGraph } from "./CopyGraph";
 import { SAME } from "./examples";
+import { ResultHead } from "./PairResult";
 import { ProgramEditors, UploadAndExample, useTwoPrograms } from "./TwoPrograms";
 
 type Loaded = ReturnType<typeof useClass> & { saved: SavedClass; result: ClassResult };
 
 export function WithClass({ asked, path, children }: { asked?: string; path: string; children(loaded: Loaded): ReactNode }) {
   const { classes, id } = useChosenClass(asked);
-  if (!id) return <State kind="loading">Opening…</State>;
+  if (!id) return <Instead><State kind="loading">Opening…</State></Instead>;
   return (
     <>
       <div className="class-bar">
         <ClassPicker classes={classes} id={id} onPick={(next) => go(`${path}/${next}`)} />
-        <a href={`#/class/${id}`}>Open its results</a>
-        <a href="#/tools/batch">Add a class</a>
+        <a href={`#/class/${id}`}>Open its results<Right size={15} /></a>
+        <a href="#/tools/batch"><Plus size={16} />Add a class</a>
       </div>
       <Chosen key={id} id={id}>{children}</Chosen>
     </>
@@ -34,10 +37,10 @@ export function WithClass({ asked, path, children }: { asked?: string; path: str
 function Chosen({ id, children }: { id: string; children(loaded: Loaded): ReactNode }) {
   const loaded = useClass(id);
   const { saved, error } = loaded;
-  if (error && !saved) return <State kind="error">{error}</State>;
-  if (saved === undefined) return <State kind="loading">Opening the class…</State>;
-  if (saved === null) return <State kind="empty">This class isn't saved in this browser. Choose another one above.</State>;
-  if (!saved.result) return <State kind="empty">This class hasn't been compared yet. <a href={`#/class/${id}`}>Open it</a> to compare it.</State>;
+  if (error && !saved) return <Instead><State kind="error">{error}</State></Instead>;
+  if (saved === undefined) return <Instead><State kind="loading">Opening the class…</State></Instead>;
+  if (saved === null) return <Instead><p>This class isn't saved in this browser. Choose another one above.</p></Instead>;
+  if (!saved.result) return <Instead><p>This class hasn't been compared yet. <a href={`#/class/${id}`}>Open it</a> to compare it.</p></Instead>;
   return (
     <>
       {error && <p className="notice bad" role="alert">{error}</p>}
@@ -46,6 +49,11 @@ function Chosen({ id, children }: { id: string; children(loaded: Loaded): ReactN
     </>
   );
 }
+
+/** The panel under the class's name when there is nothing of that class to show in it. */
+export const Instead = ({ children }: { children: ReactNode }) => (
+  <div className="workspace alone"><div className="panel flush instead"><Nothing icon={TOOLS.find((t) => t.id === "batch")!.icon}>{children}</Nothing></div></div>
+);
 
 export function GraphTool({ id }: { id?: string }) {
   return (
@@ -84,17 +92,27 @@ export function TesterTool({ id }: { id?: string }) {
 function TwoTester() {
   const programs = useTwoPrograms();
   const behaviour = useBehaviour(programs.a, programs.b);
+  const why = useId();
+  const blocked = !programs.ready ? "Paste or upload both programs first."
+    : behaviour.cant ? `Only Python programs can run in the browser. ${behaviour.cant}.` : null;
   return (
     <div className="workspace">
-      <section className="panel grow" aria-label="Input">
-        <ProgramEditors programs={programs} />
-        <div className="actions"><UploadAndExample programs={programs} example={SAME} /></div>
-        <BehaviourControls of={behaviour} ready={programs.ready} />
+      <section className="panel flush" aria-label="Input">
+        <div className="in-view">
+          <ProgramEditors programs={programs} />
+          <div className="actions">
+            <RunBoth of={behaviour} main disabled={blocked !== null} why={blocked ? why : undefined} />
+            <UploadAndExample programs={programs} example={SAME} />
+            {blocked && <p className="quiet" id={why}>{blocked}</p>}
+          </div>
+          <div className="behaviour-panel"><BehaviourSettings of={behaviour} /></div>
+        </div>
       </section>
-      <section className="panel side" aria-label="Result">
-        {behaviour.result && <ScoreRings score={behaviour.result.same / behaviour.result.total} structure={null} tokens={null}
-                                         behaviour={behaviour.result} only="behaviour" />}
-        <BehaviourFindings of={behaviour} empty="How many inputs give the same answer, and where the programs differ, appears here." />
+      <section className="panel" aria-label="Result">
+        <div className="result">
+          <ResultHead />
+          <BehaviourResult of={behaviour} />
+        </div>
       </section>
     </div>
   );

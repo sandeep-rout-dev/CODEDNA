@@ -1,6 +1,8 @@
 /** Writing a class's tests: what is run, what is expected, and how answers are compared. */
 import { useEffect, useId, useRef, useState } from "react";
 import { makeInputs } from "../tester/runTests";
+import { Bin } from "../ui/classIcons";
+import { Plus } from "../ui/icons";
 import { type ClassTest, MAX_SECONDS, MAX_TESTS, type TestSettings } from "../tester/types";
 
 export const EXAMPLE_DESCRIPTION = "n: int 1..10\nmarks: int[n] 0..100";
@@ -8,7 +10,7 @@ export const EXAMPLE_DESCRIPTION = "n: int 1..10\nmarks: int[n] 0..100";
 /** An empty expected answer means "use what most of the class gives". */
 const expected = (value: string) => (value === "" ? null : value);
 /** Tall enough to show what was typed, up to a point. */
-const rows = (text: string | null) => Math.min(8, Math.max(2, (text ?? "").replace(/\n$/, "").split("\n").length));
+const rows = (text: string | null) => Math.min(8, Math.max(1, (text ?? "").replace(/\n$/, "").split("\n").length));
 
 export function TestEditor({ settings, onChange, problems }: {
   settings: TestSettings; onChange(next: TestSettings): void; problems: Map<number, string>;
@@ -45,7 +47,9 @@ export function TestEditor({ settings, onChange, problems }: {
             const what = program ? "Input" : "Call";
             return (
               <li key={i} className="test">
-                <span className="number" aria-hidden="true">{i + 1}</span>
+                <b aria-hidden="true">Test {i + 1}</b>
+                <button type="button" className="text" aria-label={`Remove test ${i + 1}`}
+                        onClick={() => setTests(tests.filter((_, j) => j !== i))}><Bin size={15} />Remove</button>
                 <label className="field">
                   <span>{what}</span>
                   {program ? (
@@ -70,8 +74,6 @@ export function TestEditor({ settings, onChange, problems }: {
                            onChange={(e) => setTest(i, { expected: expected(e.target.value) })} />
                   )}
                 </label>
-                <button type="button" className="remove" aria-label={`Remove test ${i + 1}`}
-                        onClick={() => setTests(tests.filter((_, j) => j !== i))}>Remove</button>
                 {problem && <p className="warn" id={`${id}-problem`}>{problem}</p>}
               </li>
             );
@@ -83,7 +85,7 @@ export function TestEditor({ settings, onChange, problems }: {
                 onClick={() => {
                   added.current = true;
                   setTests([...tests, { input: "", expected: null }]);
-                }}>Add a test</button>
+                }}><Plus size={16} />Add a test</button>
         {program && <MakeInputs onMade={(inputs) => setTests([...tests, ...inputs.map((input) => ({ input, expected: null }))]
           .slice(0, MAX_TESTS))} room={MAX_TESTS - tests.length} />}
         {tests.length >= MAX_TESTS && <p className="quiet">{MAX_TESTS} tests is the most a class can have.</p>}
@@ -157,7 +159,7 @@ function MakeInputs({ onMade, room }: { onMade(inputs: string[]): void; room: nu
     }
   };
   return (
-    <div className="card make">
+    <div className="make">
       <label className="field" htmlFor={`${base}-d`}>
         <span>Describe the input, one line for each value read</span>
       </label>

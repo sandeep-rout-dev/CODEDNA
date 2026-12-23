@@ -2,6 +2,8 @@
 import { Fragment, useId, useState } from "react";
 import type { ClassResult } from "../engine/types";
 import type { JudgedCase, TestResults as Results } from "../tester/types";
+import { Bang, Minus } from "../ui/classIcons";
+import { Check, Close, Down } from "../ui/icons";
 import { moment } from "./words";
 
 const SHOWN = 2000;
@@ -25,7 +27,12 @@ export function SharedText({ text }: { text: string }) {
   return <>{parts[1]}<Said text={parts[2]} />{parts[3]}</>;
 }
 
-const symbol = (c: JudgedCase) => (c.passed ? "✓" : c.passed === false ? "✗" : c.status === "ok" ? "–" : "!");
+/** Each result has a shape of its own as well as a colour. */
+const Outcome = ({ of: c }: { of: JudgedCase }) => (
+  <span className={`outcome ${c.passed ? "right" : c.passed === false ? "wrong" : "none"}`} aria-hidden="true">
+    {c.passed ? <Check size={15} /> : c.passed === false ? <Close size={13} /> : c.status === "ok" ? <Minus size={14} /> : <Bang size={15} />}
+  </span>
+);
 const spoken = (c: JudgedCase) =>
   c.message ? <Said text={c.message} /> : c.passed ? "right" : c.passed === false ? "wrong" : "no answer to compare with";
 
@@ -58,7 +65,7 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
 
   return (
     <>
-      <p className="lead">
+      <p className="facts">
         {`${students.length} run · ${notRunList.length} not run`}{stopped > 0 && ` · ${stopped} stopped`}
       </p>
       {!results.complete && (
@@ -66,7 +73,7 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
       )}
       {students.length > 0 && <h2>Results</h2>}
       {students.length > 0 && (
-        <div className="scroll">
+        <div className="scroll results-box">
           <table className="results">
             <caption>Results of the tests, run {moment(results.ranAt)}</caption>
             <thead>
@@ -81,35 +88,44 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
                 const shown = open === student.name;
                 return (
                   <Fragment key={student.name}>
-                    <tr>
+                    <tr className={shown ? "opened" : undefined}>
                       <th scope="row">
                         <button type="button" className="link" aria-expanded={shown}
                                 aria-controls={shown ? `${base}-${row}` : undefined}
-                                onClick={() => setOpen(shown ? null : student.name)}>{student.name}</button>
+                                onClick={() => setOpen(shown ? null : student.name)}>{student.name}<Down size={15} /></button>
                       </th>
                       {student.cases.map((c, i) => (
-                        <td key={i} className={`cell ${c.passed ? "right" : c.passed === false ? "wrong" : "none"}`}>
-                          <span aria-hidden="true">{symbol(c)}</span>
+                        <td key={i} className="cell">
+                          <Outcome of={c} />
                           <span className="sr-text">{student.name}, test {i + 1}: {spoken(c)}</span>
                         </td>
                       ))}
-                      <td className="passed">{references.some((r) => r) ? `${student.passed} of ${tests.length}` : "–"}</td>
+                      <td className="passed">
+                        {references.some((r) => r) ? `${student.passed} of ${tests.length}` : "–"}
+                        {references.some((r) => r) && <i className="bar" aria-hidden="true"><i style={{ width: `${(student.passed / tests.length) * 100}%` }} /></i>}
+                      </td>
                     </tr>
                     {shown && (
-                      <tr>
+                      <tr className="answers">
                         <td colSpan={tests.length + 2}>
                           <div role="group" aria-label={`What ${student.name}'s program did`} id={`${base}-${row}`}
                                className="did">
                             {student.cases.map((c, i) => (
                               <div key={i} className="case">
-                                <h3>Test {i + 1}: {spoken(c)}</h3>
-                                <h4>{settings.kind === "program" ? "Input" : "Call"}</h4>
-                                <Output text={tests[i]?.input ?? ""} />
-                                <h4>{references[i] ? `Expected, ${references[i].from === "teacher" ? "from you" : "the answer most programs gave"}` : "Expected"}</h4>
-                                {references[i] ? <Output text={references[i].text} />
-                                  : <p className="quiet">No expected answer, and no answer most programs gave.</p>}
-                                <h4>Answer</h4>
-                                {c.output ? <Output text={c.output} cut={c.cut} /> : <p className="quiet">Nothing</p>}
+                                <h3><Outcome of={c} /><span>Test {i + 1}: {spoken(c)}</span></h3>
+                                <div>
+                                  <h4>{settings.kind === "program" ? "Input" : "Call"}</h4>
+                                  <Output text={tests[i]?.input ?? ""} />
+                                </div>
+                                <div>
+                                  <h4>{references[i] ? `Expected, ${references[i].from === "teacher" ? "from you" : "the answer most programs gave"}` : "Expected"}</h4>
+                                  {references[i] ? <Output text={references[i].text} />
+                                    : <p className="quiet">No expected answer, and no answer most programs gave.</p>}
+                                </div>
+                                <div>
+                                  <h4>Answer</h4>
+                                  {c.output ? <Output text={c.output} cut={c.cut} /> : <p className="quiet">Nothing</p>}
+                                </div>
                               </div>
                             ))}
                           </div>

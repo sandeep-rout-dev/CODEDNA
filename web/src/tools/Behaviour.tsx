@@ -1,5 +1,5 @@
 /** Run two Python programs on the same inputs, in the sealed area, and show where they differ. */
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { EXAMPLE_DESCRIPTION } from "../components/TestEditor";
 import { Output, Said } from "../components/TestResults";
 import { type BehaviourCase, compareBehaviour } from "../tester/behaviour";
@@ -7,7 +7,7 @@ import { makeInputs } from "../tester/runTests";
 import type { JudgedCase } from "../tester/types";
 import { plural } from "../components/words";
 import { languageLabel } from "../ui/detect";
-import type { Behaviour } from "../ui/ScoreRings";
+import { type Behaviour, ScoreRings } from "../ui/ScoreRings";
 import { State } from "../ui/ToolPage";
 import { filesOf, type Side } from "./TwoPrograms";
 
@@ -69,92 +69,126 @@ export function useBehaviour(a: Side, b: Side) {
 }
 type Behaving = ReturnType<typeof useBehaviour>;
 
+/** The settings, the button and what was found, one under the other: for a page that shows more than behaviour. */
 export function BehaviourPanel({ a, b, onResult }: { a: Side; b: Side; onResult(result: Behaviour): void }) {
   const behaviour = useBehaviour(a, b);
-  const { result } = behaviour;
+  const { result, cant } = behaviour;
   useEffect(() => onResult(result), [result]);
   return (
     <div className="behaviour-panel">
-      <BehaviourControls of={behaviour} ready={a.text.trim() !== "" && b.text.trim() !== ""} />
-      {!behaviour.cant && <BehaviourFindings of={behaviour} />}
+      {cant ? <><Title /><p className="quiet">{`Only Python programs can run in the browser. ${cant}.`}</p></> : (
+        <>
+          <BehaviourSettings of={behaviour}><RunBoth of={behaviour} disabled={a.text.trim() === "" || b.text.trim() === ""} /></BehaviourSettings>
+          <BehaviourFindings of={behaviour} />
+        </>
+      )}
     </div>
   );
 }
 
-export function BehaviourControls({ of: b, ready }: { of: Behaving; ready: boolean }) {
+const Title = () => <h2><span className="dot behaviour" aria-hidden="true" />Behaviour</h2>;
+
+/** Which inputs both programs get. */
+export function BehaviourSettings({ of: b, children }: { of: Behaving; children?: ReactNode }) {
   const id = useId();
-  if (b.cant) return <><h2>Behaviour</h2><p className="quiet">{`Only Python programs can run in the browser. ${b.cant}.`}</p></>;
   return (
-    <>
-      <h2>Behaviour</h2>
-      <p className="quiet">Run both programs on the same inputs, in a sealed part of this browser, and compare what they print.</p>
-      <fieldset className="plain" disabled={b.busy}>
-        <legend className="sr-text">Inputs</legend>
-        <div className="choices">
+    <div className="run-with">
+      <div>
+        <Title />
+        <p className="quiet">Run both programs on the same inputs, in a sealed part of this browser, and compare what they print.</p>
+        <fieldset className="plain" disabled={b.busy}>
+          <legend className="sr-text">Inputs</legend>
           <label><input type="radio" name={id} checked={!b.typedInputs} onChange={() => b.setTyped(false)} /> Make 10 inputs</label>
           <label><input type="radio" name={id} checked={b.typedInputs} onChange={() => b.setTyped(true)} /> Type them myself</label>
-        </div>
+        </fieldset>
+      </div>
+      <div>
         {b.typedInputs ? (
-          <label className="wide">Inputs, with an empty line between one and the next
-            <textarea rows={5} value={b.inputs} spellCheck={false} onChange={(e) => b.setInputs(e.target.value)} />
+          <label>Inputs, with an empty line between one and the next
+            <textarea rows={4} value={b.inputs} disabled={b.busy} spellCheck={false} onChange={(e) => b.setInputs(e.target.value)} />
           </label>
         ) : (
-          <label className="wide">What the programs read, one line for each value
-            <textarea rows={3} value={b.description} spellCheck={false} onChange={(e) => b.setDescription(e.target.value)} />
+          <label>What the programs read, one line for each value
+            <textarea rows={4} value={b.description} disabled={b.busy} spellCheck={false} onChange={(e) => b.setDescription(e.target.value)} />
           </label>
         )}
-      </fieldset>
-      <div className="actions">
-        {b.busy ? <button type="button" onClick={b.stop}>Stop</button>
-          : <button type="button" onClick={() => void b.run()} disabled={!ready}>Run both</button>}
+        {children}
       </div>
+    </div>
+  );
+}
+
+/** The button that runs both, and stops them while they run. */
+export function RunBoth({ of: b, main = false, disabled, why }: { of: Behaving; main?: boolean; disabled: boolean; why?: string }) {
+  if (b.busy) return <button type="button" onClick={b.stop}>Stop</button>;
+  return <button type="button" className={main ? "main" : undefined} onClick={() => void b.run()} disabled={disabled} aria-describedby={why}>Run both</button>;
+}
+
+const SIZE = 190;
+const ROUND = 2 * Math.PI * 67;
+
+/** What a page about behaviour alone found, as one ring, and the ring before there is anything to show. */
+export function BehaviourResult({ of }: { of: Behaving }) {
+  const { busy, problem, found, result } = of;
+  return (
+    <>
+      {result ? <ScoreRings score={result.same / result.total} structure={null} tokens={null} behaviour={result} size={SIZE} only="behaviour" /> : (
+        <div className={`rings roomy empty${busy ? " working" : ""}`} style={{ width: SIZE, height: SIZE, "--size": `${SIZE}px` } as CSSProperties}>
+          <svg aria-hidden="true" width={SIZE} height={SIZE} viewBox="0 0 148 148" fill="none" strokeWidth="10" strokeLinecap="round">
+            <circle className="ring-track" cx="74" cy="74" r="67" />
+            {busy && <circle cx="74" cy="74" r="67" strokeDasharray={`${ROUND / 5} ${ROUND}`} style={{ stroke: "var(--s-behaviour)" }} />}
+          </svg>
+          <div className="rings-score" aria-hidden="true">{busy ? "" : "–"}</div>
+        </div>
+      )}
+      <BehaviourFindings of={of} />
+      {!busy && !problem && !found && <p className="quiet">How many inputs give the same answer, and where the programs differ, appears here.</p>}
+      {result && result.same === result.total && <p className="quiet">Two programs that solve the same task give the same answers, so this says little by itself.</p>}
     </>
   );
 }
 
-export function BehaviourFindings({ of: { busy, problem, found, result, wordsCount, setWordsCount }, empty }: { of: Behaving; empty?: string }) {
+export function BehaviourFindings({ of: { busy, problem, found, result, wordsCount, setWordsCount } }: { of: Behaving }) {
   const id = useId();
   const count = (outcome: BehaviourCase["outcome"]) => found?.filter((c) => c.outcome === outcome).length ?? 0;
   const [words, failed] = [count("words"), count("failed")];
   const different = found?.filter((c) => c.outcome === "different" || (c.outcome === "words" && !wordsCount)) ?? [];
+  if (busy) return <State kind="loading">Running both programs…</State>;
+  if (problem) return <State kind="error">{problem}</State>;
+  if (!found) return null;
+  if (broken(found))
+    return (
+      <p className="notice">
+        Both programs stopped with an error on every input, so this says nothing about them. The inputs probably don't
+        fit what they read. The first error: <Said text={found[0].a.message || found[0].a.detail} />
+      </p>
+    );
   return (
-    <>
-      {empty && !busy && !problem && !found && <State kind="empty">{empty}</State>}
-      {busy && <State kind="loading">Running both programs…</State>}
-      {problem && <State kind="error">{problem}</State>}
-      {found && (broken(found) ? (
-        <p className="notice">
-          Both programs stopped with an error on every input, so this says nothing about them. The inputs probably don't
-          fit what they read. The first error: <Said text={found[0].a.message || found[0].a.detail} />
-        </p>
-      ) : (
+    <div className="findings">
+      <p className="same-on" role="status">{`The same on ${result!.same} of ${result!.total} inputs`}</p>
+      {words > 0 && (
+        <div className="notice">
+          <p>{`On ${plural(words, "input")}, the numbers are the same and only the words differ.`}</p>
+          <label className="check"><input type="checkbox" checked={wordsCount} onChange={(e) => setWordsCount(e.target.checked)} /> Count these as the same</label>
+          <p className="quiet">Look at them before you do: "3 is odd" and "3 is even" differ only in a word.</p>
+        </div>
+      )}
+      {failed > 0 && <p className="quiet">{`On ${plural(failed, "input")}, both programs stopped with an error, which is not counted as the same.`}</p>}
+      {different.length > 0 && (
         <>
-          <p role="status"><b>{`The same on ${result!.same} of ${result!.total} inputs`}</b></p>
-          {words > 0 && (
-            <div className="notice">
-              <p>{`On ${plural(words, "input")}, the numbers are the same and only the words differ.`}</p>
-              <label className="check"><input type="checkbox" checked={wordsCount} onChange={(e) => setWordsCount(e.target.checked)} /> Count these as the same</label>
-              <p className="quiet">Look at them before you do: "3 is odd" and "3 is even" differ only in a word.</p>
-            </div>
-          )}
-          {failed > 0 && <p className="quiet">{`On ${plural(failed, "input")}, both programs stopped with an error, which is not counted as the same.`}</p>}
-          {different.length > 0 && (
-            <>
-              <h3 id={`${id}-d`}>Inputs where they differ</h3>
-              <ul className="differences" aria-labelledby={`${id}-d`}>
-                {different.map((c, i) => (
-                  <li key={i}>
-                    <h4>Input</h4><Output text={c.input} />
-                    <h4>A</h4><Answer of={c.a} />
-                    <h4>B</h4><Answer of={c.b} />
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          <h3 id={`${id}-d`}>Inputs where they differ</h3>
+          <ul className="differing" aria-labelledby={`${id}-d`}>
+            {different.map((c, i) => (
+              <li key={i}>
+                <div><h4>Input</h4><Output text={c.input} /></div>
+                <div><h4>A</h4><Answer of={c.a} /></div>
+                <div><h4>B</h4><Answer of={c.b} /></div>
+              </li>
+            ))}
+          </ul>
         </>
-      ))}
-    </>
+      )}
+    </div>
   );
 }
 

@@ -92,6 +92,10 @@ test("a class that was never compared says what to do", async () => {
 test("the Code Tester compares two programs too", async () => {
   await open("#/tools/tester");
   await user.click(screen.getByRole("button", { name: "Compare two programs" }));
+  expect(screen.getByRole("button", { name: "Run both" })).toHaveAccessibleDescription("Paste or upload both programs first.");
   await user.click(screen.getByRole("button", { name: "Use an example" }));
   expect(screen.getByRole("button", { name: "Run both" })).toBeEnabled();
+  await user.selectOptions(screen.getByLabelText("Language of program A"), "Java");
+  expect(screen.getByRole("button", { name: "Run both" })).toBeDisabled();
+  expect(screen.getByText("Only Python programs can run in the browser. Program A is in Java.")).toBeVisible();
 });
