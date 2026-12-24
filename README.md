@@ -36,7 +36,7 @@ The score blends **0.50 reorder-proof structure + 0.35 fingerprints + 0.15 in-or
 
 ## Architecture
 
-The same Python engine runs as a normal package and inside the browser, through Pyodide. There is no server.
+The same Python engine runs as a normal package and inside the browser, through Pyodide. Comparing needs no server. One small server function handles optional accounts: logging in, and starter-code templates a teacher chooses to keep ([ACCOUNTS.md](docs/ACCOUNTS.md)).
 
 ```mermaid
 flowchart TB
@@ -94,7 +94,7 @@ JPlag and Dolos are built for one language at a time. Method, confidence interva
 
 ## Website
 
-Seven tools share one engine, which runs inside the browser, so **student code never leaves the computer**:
+Seven tools share one engine, which runs inside the browser, so **student code never leaves the computer**. Every tool works without an account:
 
 | Tool | What it does |
 |---|---|

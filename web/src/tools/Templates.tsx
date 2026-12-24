@@ -67,7 +67,7 @@ export function Templates() {
             </label>
           </div>
           {(problem ?? away) && <State kind="error">{problem ?? away}</State>}
-          {templates?.length === 0 && <State kind="empty">No templates yet. They are kept in this browser, and Batch Check offers them.</State>}
+          {templates?.length === 0 && <State kind="empty">No templates yet. They are kept in this browser, and Batch Check offers them.{signedIn && " You can also keep one in your account."}</State>}
           <ul className="templates">
             {templates?.map((t, i) => (
               <li key={t.id} className={templates.length > 1 && t === template ? "on" : undefined} onFocus={() => setChosen(t.id)}>

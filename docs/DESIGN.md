@@ -92,12 +92,11 @@ tests. Reports stay plain black on white when printed.
 
 ## Accounts
 
-The header has **Log in** and **Sign up free**, and a window with Google, GitHub or an email link.
+The header has **Log in** and **Sign up free**, and a window with Google and GitHub. An email link would need a domain of our own.
 Every tool works without an account.
 
-The published site has no server that could sign anyone in yet. So these buttons show in development
-and in the tests, and stay off the published site until signing in really works. Then the Privacy
-page has to say what an account keeps.
+These buttons show in development, in the tests and on Vercel's test addresses. The published site
+gets them once its own database and keys are set up. The Privacy page says what an account keeps.
 
 ## Checks before it goes live
 

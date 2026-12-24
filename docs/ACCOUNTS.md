@@ -143,7 +143,7 @@ These need the owner's own accounts, in step 4. **Keys go only into Vercel's set
 2. **GitHub:** register CodeDNA as an OAuth App.
 3. **Google:** register CodeDNA in the Google Cloud console, asking only for name and email.
 4. **Keys:** paste the keys from steps 2 and 3 into Vercel's settings, with one random secret.
-5. **Contact address:** choose an email address to show publicly on the Privacy page.
+5. **Contact:** the Privacy page links to the project's GitHub page, so no email address is shown.
 
 ## Cost
 
@@ -172,7 +172,7 @@ Each step ends with its tests passing. Everything is built on an `accounts` bran
 
 **To undo it:** one setting hides the buttons again. The tools never depend on the server.
 
-**So far:** steps 1 to 3 are built. The server is `web/api/index.ts`, its tables are in `web/db/tables.sql`, and `web/scripts/stand-in.mjs` stands in for Google and GitHub on a developer's computer. The buttons show there and on Vercel's test addresses, not on the live site.
+**So far:** steps 1 to 3 are built, and step 4 is done for the test address. On 24 December 2026 logging in with Google and with GitHub, logging out and deleting an account were tried there with real accounts. The server is `web/api/index.ts`, its tables are in `web/db/tables.sql`, and `web/scripts/stand-in.mjs` stands in for Google and GitHub on a developer's computer. The buttons show there and on Vercel's test addresses, not on the live site.
 
 ## Not certain yet
 

@@ -40,7 +40,7 @@
 | 36 | Classes of 5 or more are ranked by standout, and the review list needs score and standout of at least 0.30 | Held-out false flags fell from 42% to 9%, at the cost of missing about half of the copies | Done |
 | 37 | Function assignments cover all five languages; types come from the student's signature. Replaces decision 31 | The teacher only supplies arguments and expected results | Done |
 | 38 | IR-Plag cases 2, 4 and 6 are held out from all engine choices | A fair check for tiny tasks | Done |
-| 39 | The website does everything in the browser: no accounts, no server | Student code never leaves the teacher's computer, and there is no student data to protect | Done |
+| 39 | The website compares and runs everything in the browser. Since decision 75, one small server handles optional accounts, and only those | Student code never leaves the teacher's computer, and there is no student data to protect | Done |
 | 40 | The Code Tester waits for the website's second release | It covers only Python in a browser and needs its own pages; teachers get a complete tool sooner | Done |
 | 41 | Scoring, ranking, groups and reasons stay in Python; the browser gets syntax trees from web-tree-sitter | One source of truth. A test compares the browser's whole result with the normal engine's | Done |
 | 42 | Saved classes and backup files hold plain data, never Python objects | Opening someone else's file must not be able to run code | Done |
@@ -72,10 +72,11 @@
 | 68 | The sealed area loads Python's loader from a `data:` address, not `blob:`, and the browser tests also run in WebKit | Safari's engine refuses `blob:` in a frame without an origin, so the Code Tester did not start there | Done |
 | 69 | The site is light first and colourful: one colour for each tool, besides the three that mark the parts of a score. Dark stays one press away. Replaces "dark first" in decision 57 | Picked from moving samples for a worldwide launch; light also reads better in a video and on a projector. See DESIGN.md | Done |
 | 70 | Headings are set in Figtree instead of Space Grotesk | Rounder and friendlier at large sizes, and free to use | Done |
-| 71 | Signing up and logging in are designed, but the published site doesn't offer them until they really work | A button that does nothing costs trust. They need a server and a new Privacy page; decision 39 stands until then | Open |
+| 71 | Signing up and logging in are designed, but the published site doesn't offer them until they really work | A button that does nothing costs trust. They work since decision 75, and go live with the Privacy page's new part | Open |
 | 72 | The front page's comparison is a picture made from real results; when it is used, the tool itself takes its place | The page opens fast, and nothing on it is made up | Done |
 | 73 | The examples under "One idea, many languages" are checked by the engine whenever the page's facts are written | The first draft had a C loop in the row, and the engine does not read that one like the others: C has to pass the length along | Done |
 | 74 | Tailwind CSS is gone. The site's styles are its own, in `web/src/styles/`. Replaces that part of decision 58 | No page used it any more, and its ready-made class names had twice changed the look of ours | Done |
 | 75 | Accounts run on one small server function with the Better Auth library and Postgres; only Google and GitHub, no passwords. See ACCOUNTS.md | A hosted login service would hold people's names and loosen the security policy; our own sign-in code would be the riskiest part of the site | Built, not yet live |
 | 76 | An account holds only the templates a teacher chooses to keep there, as copies. Classes, results and notes stay in the browser | Students' code must never reach the server, and the tools must work when the server doesn't | Built, not yet live |
 | 77 | A browser asks the server who is signed in only after someone has signed in there | Visitors without an account send nothing, as before | Built, not yet live |
+| 78 | The Privacy page gives the project's GitHub page as the contact, not an email address | A private address on a public page draws spam. People can download and delete their own data without writing to anyone | Built, not yet live |

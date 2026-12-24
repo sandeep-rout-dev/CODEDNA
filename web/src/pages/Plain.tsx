@@ -114,9 +114,9 @@ export function About() {
 }
 
 const POINTS: { tint: string; icon: ReactNode; title: string; says: string }[] = [
-  { tint: "violet", icon: <Lock />, title: "Nothing is uploaded", says: "The engine works in your browser. No server takes your code." },
+  { tint: "violet", icon: <Lock />, title: "Students' code stays here", says: "The engine works in your browser. Comparing sends nothing anywhere." },
   { tint: "pink", icon: Unwatched, title: "No analytics", says: "And no outside fonts or scripts. Every other address is blocked." },
-  { tint: "amber", icon: Laptop, title: "Saved only here", says: "Classes and templates are kept in this browser, and you can delete them." },
+  { tint: "amber", icon: Laptop, title: "Saved in this browser", says: "Classes are kept only here. Templates too, unless you put one in an account." },
   { tint: "teal", icon: Sealed, title: "Programs run sealed", says: "Python runs only when you ask, and can't reach your files or the internet." },
 ];
 
@@ -127,8 +127,9 @@ export function Privacy() {
       <ul className="points" aria-label="In short">
         {POINTS.map((p) => <li key={p.title} className={`tint-${p.tint}`}><span className="tool-icon">{p.icon}</span><b>{p.title}</b><span>{p.says}</span></li>)}
       </ul>
-      <Part title="Nothing is sent">
-        <p>The whole engine is downloaded to your browser, once, and works there. The site has no server that takes code, no accounts, no analytics and no outside fonts or scripts. Its security policy tells the browser to block any other address, so even a mistake in this site couldn't send your files elsewhere.</p>
+      <Part title="Comparing sends nothing">
+        <p>The whole engine is downloaded to your browser, once, and works there. Your students' programs, names, results and notes are never sent to our server, with or without an account. The site has no analytics and no outside fonts or scripts, and its security policy tells the browser to block every other address.</p>
+        <p>Like every website, this one is delivered by a host, Vercel, which sees the internet address of each visit.</p>
       </Part>
       <Part title="What is kept in this browser">
         <ul>
@@ -140,7 +141,22 @@ export function Privacy() {
       <Part title="Who else can see it">
         <p>Anyone who uses the same browser profile on this computer can open your saved classes. On a shared computer, save the class to a file, then delete it here.</p>
       </Part>
-      <Part title="Deleting">
+      <Part title="If you make an account">
+        <p>You never need one. An account does one thing: it keeps the templates you choose, so that you find them on another computer. Without one, the site sets no cookies and never asks our server about you.</p>
+        <p>This is all that is stored in it:</p>
+        <ul>
+          <li>Your name and email address, from Google or GitHub, and the number they know you by.</li>
+          <li>Templates for which you pressed <b>Keep in my account</b>.</li>
+          <li>When you logged in, and until when. A login lasts 7 days, and longer while you use it. It needs one cookie.</li>
+        </ul>
+        <p>Your internet address, browser details, photo and password are not stored, and your data is not sold or used for advertising. Put only your own starter code in a template, never a student's work.</p>
+        <p>The data is kept in the United States, in a database run by Neon, and handled by our server at Vercel. Google or GitHub knows that you logged in here.</p>
+      </Part>
+      <Part title="Your account, your data">
+        <p>On your account page you can download everything that is stored, or delete the account. Deleting removes it all at once. The database company can still restore the last 6 hours, and after that it is gone for good.</p>
+        <p>Questions? <a href={`${SOURCE}/issues`}>Write to us on GitHub</a>. Messages there are public, so leave out anything private.</p>
+      </Part>
+      <Part title="Deleting what is in this browser">
         <p>Open a class and choose Delete class, or delete a template on its page. Clearing this site's data in the browser's settings removes everything at once. The browser may also clear it by itself when space runs low, so keep a backup file of anything that matters.</p>
       </Part>
       <Part title="Running programs">

@@ -612,7 +612,7 @@ The front page shows the same loop in several languages and says that CodeDNA re
 
 **4. A visitor chose dark. Why could the page flash white?** The choice is read by the program, and the program loads after the page's first paint. So a tiny file of its own runs first and sets the theme. The test blocks the main program and checks that the page is dark already.
 
-**5. Why is there a sign-up window that visitors can't see?** It is designed, but signing in needs a server that doesn't exist yet. A button that does nothing costs trust, so the published site leaves it out until it works.
+**5. Why did the sign-up buttons come later than the design?** They were drawn first, but signing in needed a server that didn't exist yet. A button that does nothing costs trust, so the published site left them out until signing in had been tried for real.
 
 ### Trade-offs rejected
 - **Customer logos, reviews and badges,** as other sites have: we have none, and inventing them would be a lie.
@@ -682,7 +682,7 @@ For a short CV, keep the first, second and fourth.
 
 #### Engineering
 
-**18. Why run everything in the browser?** Student code is sensitive. Without a server there is nothing to breach, and no accounts or deletion rules to manage. The price is a larger first download, work tied to one computer, and running only Python programs. A test compares the browser's complete result with the normal engine's.
+**18. Why run everything in the browser?** Student code is sensitive. Comparing uses no server, so there is no student data to breach. Accounts are optional and hold only a teacher's starter code. The price is a larger first download, work tied to one computer, and running only Python programs. A test compares the browser's complete result with the normal engine's.
 
 **19. How do you safely run a stranger's program?** In the browser, each student's program gets a new Python inside a sandboxed frame with no origin and no network. It can't read saved classes. The page keeps the time and removes the whole frame when it runs out. Judging happens outside, on plain data. For other languages there is a locked-down Docker runner, but I have only unit-tested its command line, not run it, so the website doesn't offer it.
 

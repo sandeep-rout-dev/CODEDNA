@@ -33,11 +33,24 @@ The website reads submitted code inside the visitor's browser. It runs it only i
 
 | Threat | Control |
 |---|---|
-| Student code or names leave the computer | There is no server to send them to, and the Content-Security-Policy blocks every other address, for the page and its workers. A test puts markers in names, files, code and notes and checks every request |
+| Student code or names leave the computer | Nothing in the comparison calls a server, and the Content-Security-Policy blocks every other address, for the page and its workers. A test puts markers in names, files, code and notes and checks every request, also for someone who is logged in |
 | Submitted code or names act as part of the page | Shown as text only. The policy also blocks inline scripts |
 | A hostile zip | Unpacked size is counted as it unpacks, not read from the zip: 200 MB and 20,000 files at most. Paths are cleaned. The analysis has its own limits (T10) |
 | A hostile backup file | Plain data only. Every field is checked and copied, unknown fields are dropped, and nothing in it is ever unpickled |
 | Someone else uses the same browser | Not prevented: saved classes are open to anyone using that browser profile. The site says so and offers Delete |
+
+### Accounts
+
+One server function (`web/api/index.ts`) handles logging in with Google or GitHub, and the templates people keep. [ACCOUNTS.md](ACCOUNTS.md) has the reasons.
+
+| Threat | Control |
+|---|---|
+| Student code reaches the server | It accepts only a template, in one exact form, and only when the teacher presses **Keep in my account**. It can't tell whose code a template holds, so the Privacy page asks for starter code only |
+| One person reads another's templates | Every query is limited to the logged-in person, and a test tries it with two |
+| Another site acts for someone who is logged in | Requests that change something must come from our own address. The cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and the way back after logging in is fixed |
+| An account is taken over through a matching email | Google and GitHub logins with the same email are never joined |
+| The database leaks | It holds names, emails and templates. No passwords, IP addresses, browser details or keys of Google or GitHub. A session's code is useless without the server's own secret |
+| Someone fills it or floods it | 20 templates of 200 KB for each account, and a limit on requests at the host's firewall, set when accounts go live |
 
 The engine's steps pass pickles between workers of the same run. `codedna.web` must never be given bytes from a file or a saved class.
 
