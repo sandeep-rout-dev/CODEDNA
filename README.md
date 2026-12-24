@@ -106,7 +106,7 @@ Seven tools share one engine, which runs inside the browser, so **student code n
 | Explain Match | Why a pair got its score, your marks and notes, and a printable report |
 | Templates | Starter code to leave out of every comparison |
 
-Its front page compares two programs right under the headline, and a sample class is ready to look at.
+On its front page you can put your own name in a small program and see that its DNA stays the same, and compare two real programs. A sample class is ready to look at.
 
 **Browsers:** the full browser tests run in Chrome, Edge, Firefox and WebKit, the engine behind Safari. Safari itself, on a Mac or an iPhone, has not been tried.
 

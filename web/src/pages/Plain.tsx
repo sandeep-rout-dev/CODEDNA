@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { SOURCE } from "../components/Footer";
 import { Check, Lock, Right } from "../ui/icons";
+import { Pipeline } from "../ui/Pipeline";
 import { ToolHead } from "../ui/ToolPage";
 import { type ToolId, TOOLS } from "../ui/tools";
 import { OnThisPage, place } from "./OnThisPage";
@@ -30,7 +31,7 @@ const METHODS: { title: string; picture: ReactNode; says: string }[] = [
     says: "Links above the chosen score are joined into groups in almost constant time each, which is why the slider answers at once." },
 ];
 const SECTIONS = [
-  { title: "The tools", within: TOOLS.map((t) => t.label) }, { title: "The methods", within: METHODS.map((m) => m.title) },
+  { title: "The tools", within: TOOLS.map((t) => t.label) }, { title: "Step by step" }, { title: "The methods", within: METHODS.map((m) => m.title) },
   { title: "Its limits" },
 ];
 
@@ -50,6 +51,9 @@ export function Docs() {
               </li>
             ))}
           </ul>
+
+          <h2 {...place("Step by step")}>Step by step</h2>
+          <Pipeline />
 
           <h2 {...place("The methods")}>The methods</h2>
           <ul className="methods">
@@ -134,7 +138,7 @@ export function Privacy() {
       <Part title="What is kept in this browser">
         <ul>
           <li>Classes you check, with their code, results, marks, notes and tests.</li>
-          <li>Templates you add, and your choice of a dark or light page.</li>
+          <li>Templates you add, and the theme you chose.</li>
         </ul>
         <p>Programs you paste into the two-program tools are not kept at all. They are gone when you leave the page.</p>
       </Part>

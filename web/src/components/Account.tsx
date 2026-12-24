@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { type Provider, signIn } from "../account/account";
 import { Close, GitHub, Google, Lock } from "../ui/icons";
+import { PageStrand } from "../ui/PageStrand";
 import { anythingWritten } from "../ui/written";
 
 export type Asking = "sign up" | "log in";
@@ -39,6 +40,7 @@ export function AccountWindow({ asking, says = null, onAsk, onClose }: {
   return (
     <dialog className="account" ref={box} aria-labelledby={id} onClose={onClose}
             onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="ribbon flooded tint-amber">{asking && <PageStrand name="CodeDNA" tint="amber" className="lying" />}</div>
       <div className="inside">
         <h2 id={id}>{joining ? "Create your account" : "Welcome back"}</h2>
         <p className="quiet">

@@ -9,7 +9,7 @@ async function problems(page: Page) {
 
 test.setTimeout(240_000);
 
-for (const theme of ["light", "dark"])
+for (const theme of ["light", "dark", "glow"])
   test(`no accessibility problem on any page, ${theme}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript((t) => localStorage.setItem("codedna-theme", t), theme);

@@ -583,13 +583,17 @@ A heatmap of 400 students has 400 × 400 cells. As page elements that would be 1
 ## Phase 5, third pass: The new look
 
 ### What we built and why
-The tools worked, but the site looked like a student project beside Grammarly's. For a worldwide launch it was redrawn: light first, colourful, with a comparison to try right under the headline. No score, rule or feature changed. The design is in [DESIGN.md](DESIGN.md).
+The tools worked, but the site looked like a student project beside Grammarly's. For a worldwide launch it was redrawn, twice. Now the first screen shows what the engine does: a small program changes its language and the names in it, the whole page changes colour with it, and only its DNA stays the same. No score, rule or feature changed. The design is in [DESIGN.md](DESIGN.md).
 
 | Part | Job |
 |---|---|
-| `web/src/styles/tokens.css` | The colours of both themes |
+| `web/src/styles/tokens.css` | The colours of the three themes |
+| `web/src/ui/strand.ts`, `useStrand.ts` | Draws the DNA on a canvas, and keeps it turning |
+| `web/src/ui/world.ts` | The colour that the visitor is in |
+| `web/src/pages/landing/Hero.tsx`, `YourCode.tsx` | The first screen, and your name in the code |
+| `web/src/pages/landing/Story.tsx` | From code to DNA, told by scrolling |
 | `web/src/components/Header.tsx` | The menus, for mouse, touch and keyboard |
-| `web/src/pages/landing/` | The front page's demo, cards and pictures |
+| `web/src/pages/landing/` | The front page's other parts: the demo, the cards, the themes |
 | `web/scripts/build_landing.py` | Asks the engine for everything the front page shows of it |
 | `web/e2e/shell.spec.ts` | Checks widths, menus, movement and themes in real browsers |
 
@@ -597,6 +601,8 @@ The tools worked, but the site looked like a student project beside Grammarly's.
 - **One panel, two halves:** what goes in is on the left, what comes out is on the right, on every tool page. Someone who has used one tool can use them all.
 - **A picture first, the tool when needed:** the comparison on the front page is drawn from saved real results. The code editor, 600 KB, is only downloaded when someone presses a button in it.
 - **Colour with and without meaning:** in a score, violet, teal and amber always mean the same three parts. Elsewhere colours only help you find your way, so nothing is lost if you can't tell them apart.
+- **A tube is four lines:** the strand looks round, but it is flat. Every piece is a dark line, a slightly narrower one in its colour, a lighter one and a thin shine, each moved a little towards the light. Sorting the pieces from back to front does the rest.
+- **Words inside the DNA:** the strand is drawn on two canvases, one behind the headline and one in front of it. Each piece goes to one of them, depending on whether it is behind or in front at that moment.
 - **Movement you can stop:** what moves for more than five seconds must have a way to stop it. One button stops everything, and a browser set to "reduce motion" shows a still page.
 
 ### Worked example: a claim that was wrong
@@ -604,11 +610,11 @@ The front page shows the same loop in several languages and says that CodeDNA re
 
 ### Five interview questions
 
-**1. How do you keep two themes in order?** Text, panels, buttons and scores take their colours by name from one file, which gives each name a value for both themes. A few pictures on the front page have fixed colours. The browser tests then check the contrast of every page in both.
+**1. How do you keep three themes in order?** Text, panels, buttons and scores take their colours by name from one file, which gives each name a value for every theme. Glow only lists what differs from dark. A few pictures on the front page have fixed colours. The browser tests then check the contrast of every page in all three.
 
-**2. Your front page moves a lot. Is it slow?** What keeps moving only changes its position, which the browser can do without laying out the page again. The heavy parts, the code editor and the engine, wait until they are used.
+**2. Your front page moves a lot. Is it slow?** What slides past only changes its position, which the browser can do without laying out the page again. The DNA is drawn on a canvas, only while it can be seen, and rests when it is stopped. The heavy parts, the code editor and the engine, wait until they are used. The first version still blocked a slow phone for a third of a second, because one line asked the browser for a colour and so made it style the whole page too early, and because the long page was laid out at once. Now that line is gone, and the far parts are laid out one by one after the first screen is there: about a tenth of a second.
 
-**3. How do you test a design?** Not taste, but its promises: no page is wider than its window from 320 to 1,920 pixels, the floating labels never touch the headline, the menus work by keyboard, everything stops when asked, and dark mode never flashes white.
+**3. How do you test a design?** Not taste, but its promises: no page is wider than its window from 320 to 1,920 pixels, the DNA stands still when it is stopped, the menus work by keyboard, everything stops when asked, and dark mode never flashes white.
 
 **4. A visitor chose dark. Why could the page flash white?** The choice is read by the program, and the program loads after the page's first paint. So a tiny file of its own runs first and sets the theme. The test blocks the main program and checks that the page is dark already.
 

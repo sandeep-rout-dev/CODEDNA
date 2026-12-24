@@ -1,8 +1,9 @@
+import { type Theme, THEMES } from "../ui/theme";
 import { TOOLS } from "../ui/tools";
 
 export const SOURCE = "https://github.com/sandeep-rout-dev/CODEDNA";
 
-export function Footer() {
+export function Footer({ theme, onTheme }: { theme: Theme; onTheme(chosen: Theme, from: Element): void }) {
   return (
     <footer className="site-foot">
       <nav className="columns" aria-label="Footer">
@@ -31,7 +32,13 @@ export function Footer() {
           </ul>
         </div>
       </nav>
-      <p className="end">Free to use. Your code stays in your browser.</p>
+      <div className="end">
+        <p>Free to use. Your code stays in your browser.</p>
+        <div className="themes" role="group" aria-label="Theme">
+          {THEMES.map((t) => <button key={t} type="button" className={t} aria-pressed={t === theme} onClick={(e) => onTheme(t, e.currentTarget)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+        </div>
+      </div>
+      <span className="wordmark" aria-hidden="true">CodeDNA</span>
     </footer>
   );
 }

@@ -6,6 +6,8 @@ test("comparing a class sends nothing anywhere", async ({ page, baseURL }) => {
   page.context().on("request", (r) => sent.push(`${r.method()} ${r.url()} ${r.postData() ?? ""}`));
   const code = (n: number) => strToU8(`# MARKERCODE\ntotal = 0\nfor i in range(${n}):\n    total += i * i\nprint(total)\n`);
   await page.goto("/");
+  await page.getByLabel("Put your name in the code").fill("MARKERVISITOR");
+  await expect(page.getByRole("group", { name: /^The program in/ })).toContainText("MARKERVISITOR");
   await page.getByRole("link", { name: "Check a class" }).first().click();
   await page.getByLabel("Choose files").setInputFiles({
     name: "MARKERTITLE.zip", mimeType: "application/zip",

@@ -1,13 +1,27 @@
-/* Tool pages: a centred title, then one panel in two parts, what goes in and what comes out. */
-.tool-head { text-align: center; padding: 0.75rem 0 2.25rem; }
-.tool-title { font-size: clamp(2.1rem, 1.3rem + 2.7vw, 3.4rem); line-height: 1.08; letter-spacing: -0.04em; margin: 0 0 0.85rem; }
-.tool-head .sub { font-size: 1.12rem; color: var(--soft); max-width: 43rem; margin: 0 auto; text-wrap: balance; }
+/* Tool pages: a large title, then one panel in two parts, what goes in and what comes out. */
+/* The title stands on a band of the page's own colour, from one side of the window to the other. */
+.tool-head { isolation: isolate; margin: calc(-2.5rem - 1px) 0 2.5rem; padding: 2.5rem 0 3rem; box-shadow: 0 0 0 100vmax var(--flood); clip-path: inset(-9rem -100vmax 0); }
+.page-strand { position: absolute; z-index: -1; inset: -9rem auto 0 50%; width: 100vw; transform: translateX(-50%); touch-action: pan-y pinch-zoom; cursor: grab; }
+.page-strand:active { cursor: grabbing; } .page-strand canvas { display: block; width: 100%; height: 100%; }
+/* What can be used comes up over the band. */
+.tool-head:has(+ :is(.workspace, .class-bar, .tabbed, .points, .panel, .profile, .about-sample)), :is(.benchmarks, .my-account) > .tool-head { margin-bottom: -5rem; padding-bottom: 7.5rem; }
+.tool-head, .tool-head + *, .tool-head ~ * { position: relative; }
+@media (max-width: 74rem) { .page-strand { mask-image: linear-gradient(transparent 9rem, #000 13rem); } } /* the header is full: the strand starts under it */
+@media (max-width: 56rem) { /* the words need the whole width here: the strand lies under them */
+  .tool-head { padding-bottom: 7.25rem; }
+  .tool-head:has(+ :is(.workspace, .class-bar, .tabbed, .points, .panel, .profile, .about-sample)), :is(.benchmarks, .my-account) > .tool-head { padding-bottom: 12rem; }
+  .page-strand { top: auto; bottom: 0.25rem; height: 6.5rem; mask-image: none; }
+  .tool-head:has(+ :is(.workspace, .class-bar, .tabbed, .points, .panel, .profile, .about-sample)) > .page-strand, :is(.benchmarks, .my-account) > .tool-head > .page-strand { bottom: 5rem; }
+}
+.tool-title { font-size: clamp(3.4rem, 1.4rem + 7.6vw, 8rem); font-weight: 900; font-stretch: 75%; line-height: 0.86; letter-spacing: -0.035em; color: var(--on-big); margin: 0 0 1rem; }
+.tool-head .sub { font-size: 1.2rem; font-weight: 500; max-width: 40rem; margin: 0; }
+@media (min-width: 56.01rem) and (max-width: 68rem) { .tool-head .sub { max-width: 54vw; } } /* the strand passes beside it */
 
-.panel { padding: 1.5rem; min-width: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; }
+.panel { padding: 1.5rem; min-width: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 24px; }
 .panel h2 { font: 600 1.02rem/1.4 var(--text); letter-spacing: 0; margin: 1.75rem 0 0.6rem; }
 .panel > :first-child { margin-top: 0; }
 .panel > :last-child { margin-bottom: 0; }
-.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 24.5rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: clip; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 24.5rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); overflow: clip; }
 .workspace.side-left { grid-template-columns: 24.5rem minmax(0, 1fr); }
 .workspace.alone { grid-template-columns: minmax(0, 1fr); }
 .workspace > .panel { background: none; border: 0; border-radius: 0; }
@@ -62,13 +76,13 @@ button.text:hover:not(:disabled), .button.text:hover { border-color: transparent
 
 /* The result */
 .result-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 1.9rem; max-width: none; margin: 0; color: var(--soft); font-weight: 600; }
-.level { padding: 0.25rem 0.75rem; border-radius: 99px; background: var(--violet-bg); color: var(--violet); font-size: 0.82rem; }
+.level { padding: 0.25rem 0.75rem; border-radius: 99px; background: var(--r3); color: var(--c3); font-size: 0.82rem; }
 .rings { position: relative; margin: 1.1rem auto 1rem; }
 .rings svg { display: block; }
 .ring-track { stroke: var(--ring-track); }
 .ring.structure { stroke: var(--s-structure); } .ring.tokens { stroke: var(--s-tokens); } .ring.behaviour { stroke: var(--s-behaviour); }
-.rings-score { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font: 800 calc(var(--size) * 0.155)/1 var(--heading); letter-spacing: -0.04em; }
-.rings.roomy .rings-score { font-size: calc(var(--size) * 0.21); }
+.rings-score { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font: 900 calc(var(--size) * 0.18)/1 var(--heading); font-stretch: 80%; letter-spacing: -0.03em; }
+.rings.roomy .rings-score { font-size: calc(var(--size) * 0.25); }
 .rings-score small { display: block; margin-top: 0.3rem; font: 400 0.78rem/1 var(--text); letter-spacing: 0; color: var(--soft); }
 .rings.empty .rings-score { color: var(--soft); }
 .rings.working svg { animation: spin 1.4s linear infinite; }
@@ -92,5 +106,5 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 /* Choosing between two ways to use a tool */
 .modes { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 1.4rem; padding: 0.3rem; border-radius: 13px; background: var(--sheet); border: 1px solid var(--line); }
-.modes button { min-height: 2.5rem; border-color: transparent; background: none; color: var(--soft); }
-.modes button[aria-pressed="true"] { background: var(--violet-bg); color: var(--violet); }
+.modes button { --high: 3px; min-height: 2.5rem; }
+.modes button[aria-pressed="true"] { transform: translateY(2px); border-color: transparent; background: var(--go); color: var(--on-go); box-shadow: inset 0 3px 5px #0000004d; }

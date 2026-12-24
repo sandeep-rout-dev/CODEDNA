@@ -1,3 +1,4 @@
+import { PageStrand } from "../ui/PageStrand";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CodeView, layOut } from "../components/CodeView";
 import { NotSaved } from "../components/NotSaved";
@@ -96,7 +97,7 @@ export function PairFound({ saved, result, index, tested, children, title = fals
     : <a className="button" href={`#/class/${saved.id}/pair/${to}`}>{text}</a>);
   const Names = title ? "h2" : "h1";
 
-  return (
+  const head = (
     <>
       <nav className="pair-nav" aria-label="Pairs">
         <a className="to-list" href={`#/class/${saved.id}`}><Left size={16} />All results for {saved.title}</a>
@@ -110,6 +111,11 @@ export function PairFound({ saved, result, index, tested, children, title = fals
         Score {pair.score.toFixed(2)}
         {pair.standout !== null && `, ${Math.abs(pair.standout).toFixed(2)} ${pair.standout < 0 ? "below" : "above"} what these two usually score in this class`}
       </p>
+    </>
+  );
+  return (
+    <>
+      {title ? head : <div className="tool-head flooded pair-head"><PageStrand name={pair.a + pair.b} />{head}</div>}
       <div className="workspace side-left">
         <div className="panel pair-side">
           <label className="pair-picker">Pair{" "}

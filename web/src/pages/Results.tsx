@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { PageStrand } from "../ui/PageStrand";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { ClassActions } from "../components/ClassActions";
 import { Compare } from "../components/Compare";
 import { Nothing } from "../components/Nothing";
@@ -19,6 +20,9 @@ import { Check, Person } from "../ui/icons";
 import { MissingPiece } from "./MissingPiece";
 import { TestsTab } from "./TestsTab";
 
+/** CS101_Assignment4_submissions: where a name is too long for its line, it goes on after a _ and not in the middle of a word. */
+const breakable = (name: string) => name.split(/([^_]*_+)/).filter(Boolean).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>);
+
 /** The tab a class showed when one of its pairs was opened, so that coming back returns to it. */
 const lastTab = new Map<string, string>();
 
@@ -30,9 +34,10 @@ export function Results({ id }: { id: string }) {
   const { result } = saved;
   return (
     <>
-      <div className="class-head">
+      <div className="tool-head flooded class-head">
+        <PageStrand name={saved.title} />
         <div>
-          <h1>{saved.title}</h1>
+          <h1>{breakable(saved.title)}</h1>
           {result && !again && (
             <p className="facts">
               {`${result.analysed.length} analysed · ${Object.keys(result.failed).length} skipped · ${plural(result.pairs.filter((p) => p.review).length, "pair")} to review`}

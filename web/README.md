@@ -38,7 +38,7 @@ Set `CODEDNA_BENCH_DATA` to the benchmark data folder to include the timing test
 | `src/ui/` | What the tools share: shell, themes, score rings, code editor, heatmap, graph |
 | `src/tester/` | The Code Tester and its sealed area |
 | `src/pages/`, `src/components/` | The front page, class pages, pairs, reports and text pages; the header, the footer and the account window |
-| `src/styles/` | One file for each area. `tokens.css` holds the colours of both themes |
+| `src/styles/` | One file for each area. `tokens.css` holds the colours of the three themes |
 | `sample/` | The invented sample class |
 | `scripts/` | Copies the engine and parsers into the site; builds the sample and the score test |
 
@@ -59,11 +59,12 @@ If scores change, raise `__version__` in `engine/codedna/__init__.py` (and in `p
 ```bash
 npm run build && node scripts/build_social.mjs   # the picture shown when someone shares the address, and the phone icon
 npm run build && node scripts/record-demo.mjs    # the tour in the README; needs ffmpeg
+python scripts/build_font.py                     # the font of the headings; needs fonttools and brotli
 ```
 
 ## Signing up and logging in
 
-The buttons and their window show in development and in the tests, not on the published site: there is no server yet that could sign anyone in. `__ACCOUNTS__` in `vite.config.ts` decides.
+The published site has them since 24 December 2026, with a database and keys of its own: see [ACCOUNTS.md](../docs/ACCOUNTS.md). In development and in the tests, invented people stand in for Google and GitHub. `__ACCOUNTS__` in `vite.config.ts` can hide the buttons everywhere.
 
 ## Publishing
 

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Left, Right } from "../../ui/icons";
 import { useReducedMotion } from "../../ui/motion";
+import { FloatIn } from "../../ui/Rise";
 import { TOOLS } from "../../ui/tools";
 import { ART } from "./art";
 
@@ -26,8 +27,7 @@ export function Cards() {
     <section className="cards-section" aria-labelledby="tools">
       <div className="wide-row">
         <div>
-          <h2 id="tools">Seven tools, one engine</h2>
-          <p className="sub">Start with two programs, or check a whole class.</p>
+          <FloatIn id="tools" sub="Start with two programs, or check a whole class.">Seven tools, one engine</FloatIn>
         </div>
         <div className="arrows">
           <button type="button" aria-label="Previous tools" aria-disabled={at === "start"} onClick={() => at !== "start" && move(-1)}><Left size={20} /></button>

@@ -35,7 +35,7 @@ try {
   await show("#/tools/graph");
   await page.getByRole("img", { name: /A graph of/ }).waitFor();
   await show("#/");
-  await page.getByRole("heading", { level: 1, name: /^Code compared/ }).waitFor();
+  await page.getByRole("heading", { level: 1, name: /^Names change/ }).waitFor();
   await button("Stop the movement").first().click(); // small things that never rest would make the file many times larger
   await page.evaluate(() => scrollTo(0, 0));
   await wait(1500);

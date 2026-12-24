@@ -1,5 +1,5 @@
 /* Docs, About, Privacy and Benchmarks, and the pages for when something is missing. */
-.part h2, .docs h2, .benchmarks h2, .candid h2 { font: 800 clamp(1.65rem, 1.35rem + 1.1vw, 2.15rem)/1.14 var(--heading); letter-spacing: -0.032em; margin: 0; }
+.part h2, .docs h2, .benchmarks h2, .candid h2 { font: 900 clamp(2.1rem, 1.5rem + 2vw, 3.3rem)/0.92 var(--heading); font-stretch: 76%; letter-spacing: -0.03em; margin: 0; }
 .part p, .part li, .docs p, .benchmarks .panel p { font-size: 1.05rem; line-height: 1.7; max-width: 41rem; }
 
 /* A title on the left, and what belongs to it on the right */
@@ -13,9 +13,8 @@
 .part > div > ul:not(.made-of) li::before { content: ""; position: absolute; left: 0.2rem; top: 1rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--violet); }
 
 /* What a page has to say plainly: its limits, or that it never judges */
-.candid { --deep: radial-gradient(44rem 26rem at 100% 0, #7a2a6a8f 0, #7a2a6a00 75%), linear-gradient(110deg, #251a63, #0b4458); --on: var(--page);
-          padding: 3rem; border-radius: 22px; background: var(--deep); color: var(--on); }
-:root[data-theme="dark"] .candid { --deep: radial-gradient(44rem 26rem at 100% 0, #7a2a6a8f 0, #7a2a6a00 75%), linear-gradient(110deg, #251a63, #0b4458); --on: var(--ink); }
+.candid { --deep: var(--night); --on: #ffffff;
+          padding: 3rem; border-radius: 28px; background: var(--deep); color: var(--on); }
 .candid ul { list-style: none; margin: 1.5rem 0 0; padding: 0; }
 .candid li { padding: 1.1rem 0; border-top: 1px solid color-mix(in srgb, var(--on) 20%, transparent); color: color-mix(in srgb, var(--on) 82%, transparent); line-height: 1.65; }
 .candid b { color: var(--on); font-weight: 600; }
@@ -36,7 +35,7 @@
 .on-page > ul > li > button { color: var(--ink); font-weight: 600; }
 .on-page button[aria-current] { border-color: var(--violet); color: var(--violet); }
 .on-page button:focus-visible { outline-offset: -3px; }
-.tool-rows { list-style: none; margin: 0; padding: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: clip; }
+.tool-rows { list-style: none; margin: 0; padding: 0; background: var(--sheet); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); overflow: clip; }
 .tool-rows li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.25rem; padding: 1.6rem 1.75rem; }
 .tool-rows li + li { border-top: 1px solid var(--line); }
 .tool-rows a { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--ink); text-decoration: none; }
@@ -46,6 +45,26 @@
 .methods li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2rem; align-items: center; }
 .docs .candid { margin-top: 5rem; }
 .docs .candid h2 { margin: 0; }
+
+/* One short program, on its way through the engine */
+.pipeline { box-shadow: var(--shadow); padding: 0; overflow: clip; }
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6rem; padding: 0.9rem 0.9rem 0; }
+.steps button { --high: 5px; min-height: 3.6rem; padding: 0.3rem; border: 0; border-radius: 15px; background: var(--flood); color: var(--on); box-shadow: 0 var(--high) 0 var(--shade); gap: 0.55rem; font: 800 1.05rem/1.1 var(--heading); font-stretch: 84%; }
+.steps button:hover:not(:disabled) { color: var(--on); }
+.steps button:active:not(:disabled), .steps button[aria-selected="true"] { transform: translateY(4px); box-shadow: inset 0 3px 6px #160a3345, 0 1px 0 var(--shade); }
+.steps button[aria-selected="true"] { box-shadow: inset 0 3px 6px #160a3345, 0 0 0 2px var(--sheet), 0 0 0 5px var(--ink); outline-offset: 6px; }
+.steps button b { opacity: 0.8; }
+.step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 1.5rem 2.5rem; align-items: center; padding: 1.75rem; }
+.docs .step > p { margin: 0; text-wrap: pretty; }
+.shows { height: 17rem; overflow: auto; display: grid; align-items: center; padding: 1.1rem 1.35rem; border-radius: 17px; background: var(--raised); }
+.shows .rings { margin: auto; }
+.shows pre { margin: 0; font: 14px/1.7 var(--code); }
+.shows pre.tree { font-size: 12.5px; line-height: 1.5; align-self: start; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; max-width: none; }
+.chips code { padding: 0.25rem 0.6rem; border-radius: 8px; background: var(--sheet); border: 1px solid var(--line); font: 0.82rem/1.5 var(--code); }
+.pipeline > .small { margin: 0 1.75rem 1.5rem; }
+@media (max-width: 60rem) { .step { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; } }
+@media (max-width: 40rem) { .steps { gap: 0.35rem; padding: 0.6rem 0.6rem 0; } .steps button { flex-direction: column; gap: 0.2rem; min-height: 4.2rem; font-size: 0.86rem; font-stretch: 75%; } }
 
 /* The drawings beside the methods */
 .pic { --c: var(--s-structure); --b: var(--violet-bg); display: grid; place-items: center; padding: 0.4rem 0.75rem; border-radius: 16px; background: var(--raised); }
@@ -63,13 +82,13 @@
 .pic .inside { fill: var(--sheet); font-weight: 500; }
 
 /* About */
-.problems { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: clip; }
+.problems { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; background: var(--sheet); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); overflow: clip; }
 .problems li + li { border-left: 1px solid var(--line); }
 .problems h3 { font-size: 1.35rem; margin: 1.75rem 2rem 0.75rem; }
 .problems p { display: flex; gap: 0.6rem; margin: 0 2rem 2rem; color: var(--soft); }
 .problems p svg { flex: none; margin-top: 0.25rem; color: var(--good); }
 .scene { display: grid; place-items: center; height: 19rem; }
-.scene.violet { background: linear-gradient(135deg, #7c5cff, #c9bbff); } .scene.teal { background: linear-gradient(135deg, #067a94, #7fdcea); }
+.scene.violet { background: #a18bff; } .scene.teal { background: #37d3dd; }
 .scene svg { width: min(100% - 2rem, 25rem); }
 .scene rect, .scene circle { fill: var(--sheet); }
 .scene .tie { fill: none; stroke: var(--sheet); stroke-width: 2.5; }
@@ -82,7 +101,7 @@
 .made-of li { display: grid; gap: 0.6rem; align-content: start; font-weight: 500; }
 
 /* Privacy */
-.points { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: clip; }
+.points { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--sheet); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); overflow: clip; }
 .points li { display: grid; gap: 0.35rem; align-content: start; padding: 1.75rem; color: var(--soft); }
 .points li + li { border-left: 1px solid var(--line); }
 .points .tool-icon { margin-bottom: 0.6rem; }
@@ -163,12 +182,19 @@
 }
 @media (max-width: 30rem) { .versus tbody tr::before, .versus tbody tr::after { display: none; } /* no room: the caption says it */ .points { grid-template-columns: minmax(0, 1fr); } .points li:nth-child(n + 2) { border-left: 0; border-top: 1px solid var(--line); } }
 
-/* A person's own account */
-.my-account .panel { max-width: 44rem; margin: 0 auto; }
-.my-account .who { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1.6rem; }
-.my-account .who .initial { width: 3.5rem; height: 3.5rem; font-size: 1.35rem; }
-.my-account .who p { display: grid; margin: 0; overflow-wrap: anywhere; }
-.my-account .who p span { color: var(--soft); font-size: 0.93rem; }
+/* A person's own account: their card on the left, what it keeps on the right */
+.my-account > .panel { max-width: 44rem; margin: 0 auto; box-shadow: var(--shadow); }
+.profile { display: grid; grid-template-columns: 21rem minmax(0, 1fr); align-items: start; gap: 1.5rem; }
+.profile > .panel { padding: 2rem; box-shadow: var(--shadow); }
+.profile .who { position: relative; display: grid; justify-items: center; gap: 1.1rem; padding: 2.5rem 1.5rem 0; border-radius: 28px; overflow: hidden; text-align: center; background: var(--night); color: #fff; box-shadow: var(--shadow); }
+.profile .who .initial { width: 7rem; height: 7rem; font-size: 3.4rem; background: var(--w); color: #160a33; box-shadow: inset 0 4px 5px #ffffff80, 0 7px 0 var(--d); }
+.profile .who p { display: grid; gap: 0.2rem; margin: 0.4rem 0 0; overflow-wrap: anywhere; max-width: 100%; }
+.profile .who p b { font: 800 1.6rem/1.15 var(--heading); letter-spacing: -0.03em; }
+.profile .who p span { color: #d9d3f0; font-size: 0.93rem; }
+.name-strip { display: block; width: calc(100% + 3rem); height: 5.5rem; margin-top: 0.6rem; }
+.band-0 { fill: #8f7bff; } .band-1 { fill: #2fd0b0; } .band-2 { fill: #ff6cae; } .band-3 { fill: #ffb52e; }
 .my-account ul { list-style: none; margin: 0.8rem 0; padding: 0; }
-.my-account li { padding: 0.7rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.my-account li { padding: 0.85rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .my-account .actions { margin-top: 1.6rem; }
+@media (max-width: 60rem) { .profile { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .profile > .panel { padding: 1.4rem 1.2rem; } }

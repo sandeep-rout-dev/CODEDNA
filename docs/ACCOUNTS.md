@@ -20,7 +20,7 @@
 - Passwords. There are none to forget or to leak.
 - Classes, results, notes or tests in the account. They stay in the browser.
 - Sharing between teachers, school accounts, payments.
-- The dark or light choice. It is one click, so it stays in the browser.
+- The choice of theme. It is one click, so it stays in the browser.
 
 ### It has failed if
 - A student's program reaches the server without the teacher having put it in a template and pressed **Keep in my account**.

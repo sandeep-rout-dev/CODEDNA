@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -8,6 +9,7 @@ import { Legend, Parts } from "./Legend";
 import { ScoreRings } from "./ScoreRings";
 import { editor, markedLines } from "./testing";
 import { ToolPage } from "./ToolPage";
+import { enter, PAGE, WORLDS } from "./world";
 
 const user = userEvent.setup();
 function reduced(on: boolean) {
@@ -97,4 +99,21 @@ test("the legend says what shared comments and messages added", () => {
   expect(screen.getByText("Shared comments or messages added 0.23 to the score.")).toBeVisible();
   rerender(<Parts signals={{ structure: 0, tokens: 0.07, added: 0 }} />);
   expect(screen.queryByText(/Shared comments/)).toBeNull();
+});
+
+test("a phone's own bar takes the colour of the page, and the colours kept for it are those of the stylesheet", () => {
+  const css = readFileSync("src/styles/tokens.css", "utf8");
+  for (const [tint, colour] of Object.entries(WORLDS)) expect(css).toContain(`[data-world="${tint}"] { --w: ${colour};`);
+  expect(css).toContain(`--page: ${PAGE.dark};`);
+  expect(css).toContain(`--page: ${PAGE.glow};`);
+  const bar = document.head.appendChild(Object.assign(document.createElement("meta"), { name: "theme-color" }));
+  const root = document.documentElement;
+  root.dataset.theme = "light";
+  enter("green");
+  expect(bar.content).toBe(WORLDS.green);
+  root.dataset.theme = "glow";
+  enter("coral");
+  expect(bar.content).toBe(PAGE.glow);
+  bar.remove();
+  root.dataset.theme = "light";
 });

@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { PAGES } from "./pages";
 
-test("no page breaks the security policy, in either theme", async ({ page }) => {
+test("no page breaks the security policy, in any theme", async ({ page }) => {
   await page.addInitScript(() => {
     (window as unknown as { broken: string[] }).broken = [];
     document.addEventListener("securitypolicyviolation", (e) =>
       (window as unknown as { broken: string[] }).broken.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
-  for (const theme of ["dark", "light"]) {
+  for (const theme of ["dark", "glow", "light"]) {
     for (const path of PAGES) {
       await page.goto(`/#${path}`);
       await page.evaluate((t) => localStorage.setItem("codedna-theme", t), theme);

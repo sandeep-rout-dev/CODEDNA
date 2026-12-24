@@ -6,5 +6,8 @@
 @import "./styles/batch.css";
 @import "./styles/class.css";
 @import "./styles/landing.css";
+@import "./styles/hero.css";
+@import "./styles/story.css";
 @import "./styles/pages.css";
+@import "./styles/forced.css";
 @import "./styles/print.css";

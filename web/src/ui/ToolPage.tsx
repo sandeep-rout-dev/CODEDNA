@@ -1,9 +1,11 @@
-/** The layout every tool shares: a centred title, then one panel with the input and the result side by side. */
+/** The layout every tool shares: a large title, then one panel with the input and the result side by side. */
 import type { ReactNode } from "react";
+import { PageStrand } from "./PageStrand";
 
 export function ToolHead({ title, subtitle, children }: { title: string; subtitle: ReactNode; children?: ReactNode }) {
   return (
-    <div className="tool-head">
+    <div className="tool-head flooded">
+      <PageStrand name={title} />
       <h1 className="tool-title">{title}</h1>
       <p className="sub">{subtitle}</p>
       {children}

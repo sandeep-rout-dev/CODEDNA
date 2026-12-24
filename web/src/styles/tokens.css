@@ -1,20 +1,24 @@
-/* Colours and type, for both themes. Light unless <html data-theme="dark">. See docs/DESIGN.md. */
+/* Colours and type, for the three themes. Light unless <html data-theme> says dark or glow. See docs/DESIGN.md. */
 
 /* What is shown until our fonts arrive: a font of the computer's own, made as wide as ours, so that nothing moves then. */
-@font-face { font-family: "Figtree until loaded"; font-weight: 100 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"); size-adjust: 97%; }
+@font-face { font-family: "CodeDNA Display"; font-weight: 600 900; font-stretch: 75% 100%; font-display: swap; src: url("../fonts/codedna-display.woff2") format("woff2"); } /* scripts/build_font.py */
+@font-face { font-family: "Display until loaded"; font-weight: 100 900; font-stretch: 100% 125%; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"); size-adjust: 97%; }
+@font-face { font-family: "Display until loaded"; font-weight: 100 900; font-stretch: 75% 99%; src: local("Arial Narrow Bold"), local("ArialNarrow-Bold"), local("Roboto Condensed Bold"), local("Arial Bold"); size-adjust: 94%; }
 @font-face { font-family: "Inter until loaded"; font-weight: 100 500; src: local("Arial"), local("ArialMT"), local("Roboto"); size-adjust: 106%; }
 @font-face { font-family: "Inter until loaded"; font-weight: 600 900; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"); size-adjust: 101%; }
 
 :root {
   color-scheme: light;
-  --page: #ffffff; --mist: #f5f8fb; --sheet: #ffffff; --raised: #f2f5f9; --ink: #0e1620; --soft: #4d5b68;
-  --line: #e1e7ec; /* between parts of a panel */ --hair: #cbd5dd; /* around buttons */ --edge: #7f8c99; /* around fields */
-  --brand: #0a7a96; --link: #4a37c0; --focus: #5b47d6;
-  --go: linear-gradient(95deg, #5b47d6, #0a7a96); /* main buttons, with white text, in both themes */
+  --page: #ffffff; --mist: #f7f5fc; --sheet: #ffffff; --raised: #f3f0fa; --ink: #160a33; --soft: #574d70;
+  --line: #e6e1f0; /* between parts of a panel */ --hair: #d0c8e2; /* around buttons */ --edge: #857b9c; /* around fields */
+  --brand: #0a7a96; --link: #4a2fd0; --focus: #5b3df0;
+  --go: #160a33; --go-edge: #6a4dff; --on-go: #ffffff; /* main buttons: their top, their side and their words */
+  --key: #ffffff; --key-edge: #cbc2e4; /* the other buttons */
+  --night: #160a33; /* the parts of a page that are dark in every theme */
   --warn: #985500; --warn-bg: #fff2df; --bad: #9b2c22; --bad-bg: #fcecea; --good: #0f7a52; --good-bg: #e4f6ee;
 
   /* One colour for each tool, and its pale background. They mark a tool and never carry a meaning. */
-  --violet: #5b47d6; --violet-bg: #efecfd; --teal: #086f89; --teal-bg: #e2f4f9; --pink: #bf2c77; --pink-bg: #fdebf4;
+  --violet: #5b3df0; --violet-bg: #efecfd; --teal: #086f89; --teal-bg: #e2f4f9; --pink: #bf2c77; --pink-bg: #fdebf4;
   --green: #0f7a52; --green-bg: #e4f6ee; --blue: #1f5fd0; --blue-bg: #e8f0fe; --amber: #985500; --amber-bg: #fff2df;
   --coral: #b93d0a; --coral-bg: #ffeee6;
 
@@ -28,45 +32,71 @@
   --hl-keyword: #5b47d6; --hl-string: #8a4f00; --hl-number: #0a6680; --hl-call: #126b4e; --hl-type: #a8326b;
   --select: rgba(91, 71, 214, 0.18);
 
-  --shadow: 0 1px 2px rgba(14, 22, 32, 0.06), 0 30px 60px -28px rgba(14, 56, 80, 0.28);
-  --lift: 0 26px 44px -26px rgba(27, 31, 90, 0.45);
-  --wash: radial-gradient(38rem 26rem at 6% 78%, #c9eef8 0, #c9eef800 72%), radial-gradient(40rem 28rem at 96% 72%, #e0d8ff 0, #e0d8ff00 72%),
-    radial-gradient(35rem 21rem at 86% 4%, #ffe6cc 0, #ffe6cc00 72%), radial-gradient(33rem 20rem at 12% 2%, #fde0ef 0, #fde0ef00 72%);
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%234d5b68' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  --shadow: 0 9px 0 var(--base); /* panels stand on an edge of the page's own colour */
+  --lift: 0 26px 44px -26px rgba(22, 10, 51, 0.5);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23574d70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 
   --code: "IBM Plex Mono", ui-monospace, Consolas, monospace;
-  --heading: "Figtree Variable", "Figtree until loaded", Inter, system-ui, sans-serif;
+  --heading: "CodeDNA Display", "Hubot Sans Variable", "Display until loaded", Inter, system-ui, sans-serif;
   --text: Inter, "Inter until loaded", system-ui, "Segoe UI", Roboto, sans-serif;
   --wide: 77.5rem; /* the widest a page gets */
 }
 
-:root[data-theme="dark"] {
+:root:is([data-theme="dark"], [data-theme="glow"]) {
   color-scheme: dark;
-  --page: #0b0f14; --mist: #10161d; --sheet: #131a22; --raised: #1a232d; --ink: #e8eef3; --soft: #a3b0bc;
-  --line: #253141; --hair: #3a4858; --edge: #6f7f8f;
+  --page: #0c0a14; --mist: #12101d; --sheet: #171424; --raised: #211d33; --ink: #f1eef9; --soft: #aea6c4;
+  --line: #2c2742; --hair: #443d61; --edge: #7d7599;
   --brand: #45c6e6; --link: #b8adff; --focus: #a99bff;
+  --go: #ffffff; --go-edge: #7c66f5; --on-go: #160a33; --key: #28233d; --key-edge: #06050c;
+  --night: #07050f;
   --warn: #ffc069; --warn-bg: #35260f; --bad: #f3a299; --bad-bg: #3a1c19; --good: #74dcab; --good-bg: #123225;
 
   --violet: #b3a7ff; --violet-bg: #241f45; --teal: #62d0ea; --teal-bg: #10303b; --pink: #ff92c6; --pink-bg: #3b1b2d;
   --green: #74dcab; --green-bg: #123225; --blue: #8db8ff; --blue-bg: #16294b; --amber: #ffc069; --amber-bg: #35260f;
   --coral: #ffa17c; --coral-bg: #3b2015;
 
-  --s-structure: #9d8cff; --s-tokens: #45c6e6; --s-behaviour: #f2a33a; --ring-track: #243040;
+  --s-structure: #9d8cff; --s-tokens: #45c6e6; --s-behaviour: #f2a33a; --ring-track: #2c2742;
   --r0: #123845; --r1: #43310f; --r2: #173a29; --r3: #302a5c; --r4: #4a2136; --r5: #1b3158;
   --c0: #45c6e6; --c1: #f2a33a; --c2: #74dcab; --c3: #9d8cff; --c4: #ff92c6; --c5: #8db8ff;
   --heat-0: #17232d; --heat-1: #1d5c78; --heat-2: #4b86e0; --heat-3: #c0b2ff; /* here each step is lighter */
   --hl-keyword: #c3b6ff; --hl-string: #f5c27a; --hl-number: #7fd8ee; --hl-call: #8fe3c4; --hl-type: #f0a6c8;
   --select: rgba(157, 140, 255, 0.28);
 
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 30px 60px -28px rgba(0, 0, 0, 0.7);
   --lift: 0 26px 44px -24px rgba(0, 0, 0, 0.8);
-  --wash: radial-gradient(38rem 26rem at 6% 78%, #0d3543 0, #0d354300 72%), radial-gradient(40rem 28rem at 96% 72%, #271f57 0, #271f5700 72%),
-    radial-gradient(35rem 21rem at 86% 4%, #35210d 0, #35210d00 72%), radial-gradient(33rem 20rem at 12% 2%, #35162a 0, #35162a00 72%);
-  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23a3b0bc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23aea6c4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 }
 
-/* What a tool's icon, tab and card are drawn in: --c is the colour, --b its background. */
+/* Glow: plum, with coral light. What it doesn't name is as in the dark theme. */
+:root[data-theme="glow"] {
+  --page: #1c0b2b; --mist: #240f37; --sheet: #2b1341; --raised: #3a1d55; --ink: #fbf1f3; --soft: #cdb9d3;
+  --line: #452861; --hair: #60407f; --edge: #a286bb;
+  --brand: #ff9f85; --link: #ffb29d; --focus: #ffd0c2;
+  --go: #ff8a6b; --go-edge: #b8452c; --on-go: #260a1c; --key: #432362; --key-edge: #12051d; --night: #12051d;
+  --violet: #ff9f85; --violet-bg: #54203f; --teal-bg: #1b3350; --pink-bg: #551c48; --green-bg: #1c3a3c; --blue-bg: #28305f; --amber-bg: #4b2b2a; --coral-bg: #552634;
+  --s-structure: #b79bff; --ring-track: #452861; --c3: #b79bff; --r3: #43297a; --r0: #1d3a55;
+  --heat-0: #32174b; --heat-1: #5f3a96; --heat-2: #a77bea; --heat-3: #f3e6ff;
+  --hl-keyword: #ffb29d; --select: rgba(255, 138, 107, 0.3);
+}
+
+/* What a tool's icon is drawn in: --c is the colour, --b its background. */
 .tint-violet { --c: var(--violet); --b: var(--violet-bg); } .tint-teal { --c: var(--teal); --b: var(--teal-bg); }
 .tint-pink { --c: var(--pink); --b: var(--pink-bg); } .tint-green { --c: var(--green); --b: var(--green-bg); }
 .tint-blue { --c: var(--blue); --b: var(--blue-bg); } .tint-amber { --c: var(--amber); --b: var(--amber-bg); }
 .tint-coral { --c: var(--coral); --b: var(--coral-bg); }
+
+/* Worlds. Each tool, page and language has a bright colour that fills whole parts of the page: --w, and --d, a darker
+   one of the same hue. <html data-world> is the one the visitor is in; a tint- class starts another inside it. */
+.tint-violet, [data-world="violet"] { --w: #a18bff; --d: #8066f2; } .tint-teal, [data-world="teal"] { --w: #37d3dd; --d: #11b1bf; }
+.tint-pink, [data-world="pink"] { --w: #ff86c0; --d: #f05aa3; } .tint-green, [data-world="green"] { --w: #34dd9a; --d: #14bd78; }
+.tint-blue, [data-world="blue"] { --w: #58b4ff; --d: #2f96ec; } .tint-amber, [data-world="amber"] { --w: #ffd23f; --d: #efb70c; }
+.tint-coral, [data-world="coral"] { --w: #ff7d5c; --d: #ea5834; }
+/* What it fills, the flat shadow on it, the words on it, and its large words. */
+[class*="tint-"], [data-world], [data-theme="light"][class*="tint-"] { --flood: var(--w); --shade: var(--d); --base: var(--d); --on: #160a33; --on-big: #160a33; --tube: #ffffff; --step: #160a33; --chip: #ffffff; }
+[data-theme="dark"] [class*="tint-"]:not([data-theme="light"], [data-theme="glow"]), [data-theme="dark"]:is([data-world], [class*="tint-"]) { --flood: color-mix(in srgb, var(--w) 14%, #0f0b1c); --shade: color-mix(in srgb, var(--w) 6%, #06050c); --base: color-mix(in srgb, var(--w) 42%, #0c0a14); --on: #ffffff; --on-big: var(--w); --tube: #f1eef9; --step: #6d6390; --chip: var(--w); }
+[data-theme="glow"] [class*="tint-"]:not([data-theme="light"], [data-theme="dark"]), [data-theme="glow"]:is([data-world], [class*="tint-"]) { --flood: color-mix(in srgb, var(--w) 17%, #3b1057); --shade: color-mix(in srgb, var(--w) 8%, #1c0b2b); --base: color-mix(in srgb, var(--w) 42%, #3b1057); --on: #fff1ea; --on-big: color-mix(in srgb, var(--w) 62%, #ffffff); --tube: #ffe9df; --step: #8c5fb3; --chip: var(--w); }
+.flooded { --focus: var(--on); --link: var(--on); --hair: transparent; --key-edge: color-mix(in srgb, var(--d) 72%, #160a33); --go-edge: color-mix(in srgb, var(--d) 72%, #160a33); color: var(--on); background: var(--flood); }
+[data-theme="dark"] .flooded { --go: var(--w); --key-edge: #06050c; } [data-theme="glow"] .flooded { --go: var(--w); --key-edge: #12051d; }
+/* Panels and windows on such a part go back to what the rest of the page has. */
+:root { --page-hair: var(--hair); --page-link: var(--link); --page-focus: var(--focus); --page-key-edge: var(--key-edge); --page-go: var(--go); --page-go-edge: var(--go-edge); }
+.flooded :is(.your-code, .sheet, .mega, .account, .mine-menu, .sheet-of, .confirm) { --hair: var(--page-hair); --link: var(--page-link); --focus: var(--page-focus); --key-edge: var(--page-key-edge); --go: var(--page-go); --go-edge: var(--page-go-edge); color: var(--ink); }
+.look { position: absolute; visibility: hidden; border: 1px solid var(--shade); outline: 1px solid var(--step); background: var(--flood); color: var(--tube); } /* read by world.ts */

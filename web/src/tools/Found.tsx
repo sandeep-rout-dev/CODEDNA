@@ -1,5 +1,5 @@
 /** What was found in the files: the names to check, two things that can be added, and the button that compares. */
-import { type FocusEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type FocusEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { plural } from "../components/words";
 import type { SourceFile } from "../engine/types";
 import { type Draft, nameProblems } from "../intake/group";
@@ -33,7 +33,7 @@ export function Found({ title, drafts, added, onChange }: {
   const heading = useRef<HTMLHeadingElement>(null);
   const extras = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  useEffect(() => {
+  useLayoutEffect(() => { // at once: a name typed as soon as the list is there must not lose the focus on the way
     heading.current!.focus({ preventScroll: true });
     panel.current!.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "start" });
   }, [added]);

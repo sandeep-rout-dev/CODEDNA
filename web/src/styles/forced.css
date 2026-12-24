@@ -1,0 +1,9 @@
+/* Windows high contrast: the browser draws the page in the few colours that the reader chose, and takes away backgrounds and
+   shadows. What is open, chosen or marked still has to stand out. */
+@media (forced-colors: active) {
+  .hero h1, .float-in h2 { forced-color-adjust: none; color: CanvasText !important; } /* each word would get a background of its own, which covers the line above it */
+  .tiny mark, nav.tools a[aria-current], .way[aria-current], .tools-button.here, .tabs button[aria-selected="true"], .steps button[aria-selected="true"], button[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  :is(.way[aria-current], button[aria-pressed="true"], .steps button[aria-selected="true"]) :is(b, span) { background: none; color: HighlightText; }
+  .mega, .sheet, .mine-menu, .account, .your-code, .panel, .workspace, .tabbed, .sheet-of, .tool-card, .worlds button { border: 1px solid CanvasText; }
+  .class-head { border-image: none; }
+}

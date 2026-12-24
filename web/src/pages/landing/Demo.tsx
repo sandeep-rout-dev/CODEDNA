@@ -1,5 +1,5 @@
 /**
- * The comparison under the headline. At first it is a picture made of real results, so that the page
+ * The comparison below the first screen. At first it is a picture made of real results, so that the page
  * opens fast; pressing one of its buttons puts the tool itself, with the same two programs, in its place.
  */
 import { useEffect, useState } from "react";

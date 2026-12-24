@@ -151,9 +151,9 @@
 .template-says[class*=" r"]::before { content: ""; display: inline-block; width: 1.1rem; height: 1.1rem; margin-right: 0.6rem; vertical-align: -0.18rem; border-radius: 4px; background: var(--tint); box-shadow: inset 3px 0 var(--mark); } /* as its lines are marked in the code */
 
 /* Which class a tool is about: a strip that is the top of the panel under it */
-.class-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin: 0 0 1.5rem; padding: 0.85rem 1.5rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; }
-.class-bar:has(+ .workspace) { margin-bottom: 0; border-bottom: 0; border-radius: 18px 18px 0 0; }
-.class-bar + .workspace { border-radius: 0 0 18px 18px; }
+.class-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; margin: 0 0 1.5rem; padding: 0.85rem 1.5rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 24px; }
+.class-bar:has(+ .workspace) { margin-bottom: 0; border-bottom: 0; border-radius: 24px 24px 0 0; }
+.class-bar + .workspace { border-radius: 0 0 24px 24px; }
 .class-picker { display: flex; align-items: center; gap: 0.75rem; font-weight: 600; }
 .class-bar select { min-width: 12rem; margin: 0; font-weight: 400; text-overflow: ellipsis; }
 .class-bar > a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; font-size: 0.95rem; font-weight: 600; text-decoration: none; }

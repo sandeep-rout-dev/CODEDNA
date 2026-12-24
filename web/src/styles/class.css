@@ -1,11 +1,20 @@
 /* A class: its results, its pairs, its graph and its tests. */
 
-/* Its title, what was found, and what can be done with it */
-.class-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2.5rem; margin-bottom: 1.75rem; }
-.class-head > :first-child { flex: 1 1 24rem; min-width: 0; }
-.class-head h1 { margin-top: 0; }
-.facts { width: fit-content; margin: 0; padding: 0.3rem 0.85rem; border-radius: 1rem; background: var(--violet-bg); color: var(--violet); font-size: 0.92rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Its title, what was found, and what can be done with it. The question about deleting may hang out of the band. */
+.class-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2.5rem; margin-bottom: 1.75rem; padding: 2rem 0 2.25rem; box-shadow: none; clip-path: none; border-image: conic-gradient(var(--flood) 0 0) fill 0 // 9rem 100vmax 0; }
+.class-head :is(.confirm, .confirm p) { color: var(--ink); } .class-head .facts { background: var(--sheet); }
+@media (max-width: 56rem) { .class-head { padding-bottom: 7.25rem; } }
+/* The question lies over what comes next. Nothing comes up over the band meanwhile, and nothing on the page moves. */
+.class-head:has(.confirm) { z-index: 2; }
+.class-head:has(.confirm):has(+ :is(.tabbed, .workspace, .panel)) { margin-bottom: 0.25rem; padding-bottom: 2.25rem; }
+@media (max-width: 56rem) { .class-head:has(.confirm):has(+ :is(.tabbed, .workspace, .panel)) { margin-bottom: -0.25rem; padding-bottom: 7.25rem; } .class-head:has(.confirm):has(+ *) > .page-strand { bottom: 0.25rem; } }
+.class-head .quiet:not(.confirm *) { width: fit-content; margin-left: auto; padding: 0.1rem 0.7rem; border-radius: 1rem; background: var(--flood); color: inherit; }
+@media (max-width: 56rem) { .class-head .quiet:not(.confirm *) { margin-left: 0; padding: 0; } }
+.class-head > .page-strand + div { flex: 1 1 24rem; min-width: 0; }
+.class-head h1, .pair-head .pair-names { margin: 0 0 0.9rem; font: 900 clamp(2.8rem, 1.6rem + 4.4vw, 5.6rem)/0.88 var(--heading); font-stretch: 75%; letter-spacing: -0.035em; color: var(--on-big); overflow-wrap: anywhere; }
+.facts { width: fit-content; margin: 0; padding: 0.4rem 1rem; border-radius: 1.2rem; background: var(--raised); color: var(--ink); font-size: 0.92rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .class-actions { position: relative; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
+@media (min-width: 56.01rem) { .class-head > .class-actions { flex: 0 1 27rem; } } /* the rest is for the title */
 .class-actions > p { flex-basis: 100%; margin: 0; }
 .class-actions > .quiet { font-size: 0.85rem; text-align: right; }
 .class-actions .confirm { position: absolute; z-index: 5; top: 3.35rem; right: 0; width: min(26rem, 100vw - 2rem); background: var(--sheet); border: 1px solid var(--line); box-shadow: inset 4px 0 var(--bad), var(--lift); }
@@ -18,20 +27,20 @@
 @keyframes appear { from { opacity: 0; } }
 
 /* What the sample class is for */
-.about-sample { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.5rem; border-radius: 18px; background: linear-gradient(100deg, var(--violet-bg), var(--teal-bg)); }
+.about-sample { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.5rem; border-radius: 24px; background: var(--sheet); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .about-sample > div { display: flex; gap: 0.95rem; padding: 1.35rem 1.4rem; }
-.about-sample > div + div { border-left: 1px solid color-mix(in srgb, var(--violet) 16%, transparent); }
-.about-sample .tool-icon { background: var(--sheet); }
+.about-sample > div + div { border-left: 1px solid var(--line); }
+.about-sample .tool-icon { background: var(--w); color: #160a33; }
 .about-sample p { max-width: none; margin: 0; font-size: 0.94rem; line-height: 1.55; }
 .about-sample b { font-weight: 600; }
 @media (max-width: 64rem) {
   .about-sample { grid-template-columns: minmax(0, 1fr); }
   .about-sample > div { padding: 1.1rem 1.25rem; }
-  .about-sample > div + div { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--violet) 16%, transparent); }
+  .about-sample > div + div { border-left: 0; border-top: 1px solid var(--line); }
 }
 
 /* One panel with its tabs along the top */
-.tabbed { background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: clip; }
+.tabbed { background: var(--sheet); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); overflow: clip; }
 .tabbed .workspace { border: 0; border-radius: 0; box-shadow: none; }
 .tabs { position: relative; display: flex; gap: 0.35rem; padding: 0 0.75rem; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs button { flex: none; min-height: 3.6rem; padding: 0.2rem 0.75rem 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; font-weight: 500; color: var(--soft); }
@@ -150,8 +159,9 @@
 .to-list svg { flex: none; }
 .place { margin-right: 0.6rem; color: var(--soft); font-size: 0.94rem; font-variant-numeric: tabular-nums; }
 .button.off { background: none; border-color: var(--line); color: var(--soft); font-weight: 500; pointer-events: none; }
-.pair-names { margin: 1.1rem 0 0.35rem; font: 800 clamp(1.9rem, 1.4rem + 1.9vw, 2.75rem)/1.15 var(--heading); letter-spacing: -0.035em; overflow-wrap: anywhere; }
-.pair-names span { color: var(--soft); font-weight: 600; }
+.pair-names { margin: 1.3rem 0 0.5rem; font: 900 clamp(2.3rem, 1.5rem + 2.8vw, 3.9rem)/0.92 var(--heading); font-stretch: 76%; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.pair-names span { color: var(--soft); font-weight: 600; } .pair-head .pair-names span { color: inherit; opacity: 0.72; }
+.pair-head { padding-top: 1.75rem; } .pair-head .place, .pair-head .to-list { color: inherit; font-weight: 600; } .pair-head .place { padding: 0.35rem 0.9rem; border-radius: 99px; background: var(--flood); } .pair-head .pair-names { margin-top: 1.4rem; } .pair-head .pair-score { color: inherit; margin: 0; font-weight: 500; }
 .pair-score { margin: 0 0 1.75rem; color: var(--soft); }
 .pair-picker { display: block; font-size: 0.92rem; font-weight: 600; }
 .pair-picker select { display: block; width: 100%; margin-top: 0.35rem; font-size: 1rem; font-weight: 400; }
@@ -195,7 +205,7 @@
 }
 
 /* The two programs in one panel, small enough to be seen whole under the page's header */
-.programs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1.5rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: clip; scroll-margin-bottom: 1rem; }
+.programs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1.5rem; background: var(--sheet); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); overflow: clip; scroll-margin-bottom: 1rem; }
 .code { min-width: 0; }
 .code + .code { border-left: 1px solid var(--line); }
 .code h2 { display: flex; align-items: center; min-height: 3.5rem; margin: 0; padding: 0.5rem 1.15rem; border-bottom: 1px solid var(--line); font: 600 1rem/1.4 var(--text); letter-spacing: 0; overflow-wrap: anywhere; }

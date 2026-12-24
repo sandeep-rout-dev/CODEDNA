@@ -1,0 +1,25 @@
+/* From code to DNA: the words pass by, and the picture beside them stays and changes. Dark in every theme. */
+.story { --focus: #ffffff; padding: 6rem 0 0; margin-top: 5rem; background: #160a33; color: #ffffff; }
+.story .sub { color: #cfc6e8; }
+.telling { display: grid; grid-template-columns: minmax(0, min(25rem, 45%)) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); }
+.telling ol { list-style: none; margin: 0; padding: 0 0 12svh; counter-reset: step; }
+.telling li { display: grid; align-content: center; min-height: 82svh; counter-increment: step; color: #ffffffb0; transition: color 0.4s; }
+.telling li::before { content: counter(step); content: counter(step) / ""; justify-self: start; font: 900 5.5rem/0.8 var(--heading); font-stretch: 75%; letter-spacing: -0.04em; margin-bottom: 1.2rem; transition: color 0.4s; }
+.telling li.now { color: #fff; } .telling li.now::before { color: #ffd23f; }
+.telling h3 { font: 900 clamp(1.9rem, 1.2rem + 1.7vw, 2.9rem)/0.95 var(--heading); font-stretch: 78%; letter-spacing: -0.025em; margin: 0 0 0.8rem; text-wrap: balance; }
+.telling p { font-size: 1.15rem; margin: 0; } .telling p + p { margin-top: 1.6rem; }
+.telling b { font-weight: 700; color: #ffd23f; }
+.picture { position: sticky; top: 4.5rem; height: calc(100svh - 4.5rem); align-self: start; }
+.picture canvas { display: block; width: calc(100% + max(1.5rem, (100vw - var(--wide)) / 2)); height: 100%; } /* to the edge of the window: the second strand comes from there */
+.story .button.main { --top: #ffffff; --side: #6a4dff; color: #160a33; } .story .button.main:hover { color: #160a33; background: #efeaff; }
+@media (max-width: 60rem) { .story { padding-top: 4rem; } }
+@media (max-height: 30rem) { .telling li::before { font-size: 2.6rem; margin-bottom: 0.5rem; } }
+/* The picture stays above the words. On a phone held sideways there is no room for that, and it stays beside them. */
+@media (max-width: 60rem) and (min-height: 30.01rem), (max-width: 34.99rem) {
+  .telling { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .picture { grid-row: 1; z-index: 1; height: 50svh; margin: 0 -1rem; background: linear-gradient(#160a33 94%, #160a3300); } .picture canvas { width: 100%; }
+  .telling ol { padding-bottom: 6svh; } .telling a { scroll-margin-top: calc(50svh + 2rem); } /* never under the picture when it gets the focus */
+  .telling li { min-height: 48svh; } .telling li::before { font-size: 3.4rem; margin-bottom: 0.8rem; }
+}
+/* Hardly any room, as when someone makes the page very large: first the picture, then the words. */
+@media (max-width: 34.99rem) and (max-height: 26rem) { .picture { position: static; height: 12rem; } .telling li { min-height: 0; padding: 1.5rem 0; } .telling a { scroll-margin-top: 0; } }

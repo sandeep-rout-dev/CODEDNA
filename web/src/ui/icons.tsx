@@ -8,6 +8,8 @@ const line = (drawing: ReactNode) => ({ size = 18 }: { size?: number }) => (
 
 export const Sun = line(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></>);
 export const Moon = line(<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />);
+/** A spark: the glow theme. */
+export const Glow = line(<path d="M12 3c.8 5 3 7.6 9 9-6 1.4-8.2 4-9 9-.8-5-3-7.6-9-9 6-1.4 8.2-4 9-9z" />);
 export const Down = line(<path d="M6 9l6 6 6-6" />);
 export const Left = line(<path d="M15 5l-7 7 7 7" />);
 export const Right = line(<path d="M9 5l7 7-7 7" />);
@@ -19,6 +21,9 @@ export const Upload = line(<path d="M12 16V4M7 9l5-5 5 5M4 20h16" />);
 export const Lock = line(<><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>);
 export const Person = line(<><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 5-5 8-5s6.5 1 8 5" /></>);
 export const Code = line(<path d="M8 5l-5 7 5 7M16 5l5 7-5 7" />);
+export const Bars = line(<path d="M5 20v-8M12 20V4M19 20v-5" />);
+export const Book = line(<path d="M12 6.5C10 5 7 4.5 3.5 4.5v14c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-14c-3.5 0-6.5.5-8.5 2zM12 6.5v14" />);
+export const Dna = line(<path d="M7 3c0 9 10 9 10 18M17 3C17 12 7 12 7 21M8.2 6.5h7.6M8.2 17.5h7.6" />);
 export const Pause = line(<path d="M9 6v12M15 6v12" />);
 export const Play = line(<path d="M8 5.5v13l10-6.5z" />);
 

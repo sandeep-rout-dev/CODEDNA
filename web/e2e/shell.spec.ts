@@ -1,6 +1,15 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { PAGES } from "./pages";
 
+/** Down the page as a reader goes, with the wheel, until this is well in view. */
+async function scrollTo(page: Page, what: Locator) {
+  await page.mouse.move(640, 360);
+  await expect(async () => {
+    await page.mouse.wheel(0, 250);
+    await page.waitForTimeout(80);
+    expect((await what.boundingBox())!.y).toBeLessThan(500);
+  }).toPass({ intervals: [50] });
+}
 const wide = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test("no page is wider than its window, from a small phone to a large screen", async ({ page }) => {
@@ -8,7 +17,7 @@ test("no page is wider than its window, from a small phone to a large screen", a
   for (const path of PAGES) {
     await page.goto(`/#${path}`);
     await page.getByRole("heading", { level: 1 }).first().waitFor();
-    for (const width of [320, 360, 390, 768, 1024, 1440, 1920]) {
+    for (const width of [320, 360, 390, 586, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await wide(page), `${path} at ${width}`).toBeLessThanOrEqual(0);
     }
@@ -19,11 +28,11 @@ test("nothing on the front page is cut off at the side", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("heading", { level: 1 }).waitFor();
-  for (const width of [320, 360, 390, 768, 1024, 1440]) {
+  for (const width of [320, 360, 390, 586, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     // The page itself cuts off what sticks out, so its width says nothing. These parts scroll, or are drawn to run off.
     const cut = await page.evaluate(() => [...document.querySelectorAll(".landing :is(h1, h2, h3, p, a, button, li, summary, dt, dd, code)")]
-      .filter((e) => !e.closest(".cards, .static-code, .floating, .stage, [aria-hidden='true']") && e.getClientRects().length)
+      .filter((e) => !e.closest(".cards, .static-code, .stage, [aria-hidden='true']") && e.getClientRects().length)
       .filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; })
       .map((e) => e.textContent!.slice(0, 40)));
     expect(cut, `at ${width}`).toEqual([]);
@@ -115,10 +124,13 @@ test("the page is light on a dark computer, and a visitor who chose dark never s
   const colour = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(await colour()).toBe("rgb(255, 255, 255)");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
-  expect(await colour()).toBe("rgb(11, 15, 20)");
+  expect(await colour()).toBe("rgb(12, 10, 20)");
   await page.route("**/assets/*.js", (route) => route.abort()); // so only what comes before the page itself has run
   await page.reload();
-  expect(await colour()).toBe("rgb(11, 15, 20)");
+  expect(await colour()).toBe("rgb(12, 10, 20)");
+  await page.evaluate(() => localStorage.setItem("codedna-theme", "glow"));
+  await page.reload();
+  expect(await colour()).toBe("rgb(28, 11, 43)");
 });
 
 test("nothing moves by itself for people who asked for less, and one press stops it for everyone", async ({ page }) => {
@@ -137,32 +149,202 @@ test("nothing moves by itself for people who asked for less, and one press stops
   await expect(page.getByRole("button", { name: "Stop the movement" }).first()).toBeHidden();
 });
 
-test("the floating bits of code never touch the headline", async ({ page }) => {
+const picture = (page: Page, canvas: string) => page.locator(canvas).first().evaluate((c: HTMLCanvasElement) => c.toDataURL());
+
+test("the DNA turns, can be spun, and stands still when it is stopped", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  await page.getByRole("heading", { level: 1 }).waitFor();
-  await page.evaluate(() => document.fonts.ready);
-  for (const width of [1240, 1280, 1366, 1440, 1600, 1920, 2560]) {
-    await page.setViewportSize({ width, height: 800 });
-    const touching = await page.evaluate(() => {
-      const words = document.createRange();
-      words.selectNodeContents(document.querySelector("h1")!);
-      const lines = [...words.getClientRects()];
-      const found = new Set<string>();
-      for (const move of document.getAnimations()) {
-        const label = (move.effect as KeyframeEffect).target as HTMLElement;
-        if (!label?.closest(".floating")) continue;
-        for (const part of [0, 0.25, 0.5, 0.75, 0.999]) {
-          move.pause();
-          move.currentTime = part * (move.effect!.getComputedTiming().duration as number);
-          const box = label.getBoundingClientRect();
-          // a line's box is taller than its letters
-          if (lines.some((l) => box.left < l.right && box.right > l.left && box.top < l.bottom - 14 && box.bottom > l.top + 14)) found.add(label.textContent!);
-        }
-      }
-      return [...found];
-    });
-    expect(touching, `at ${width}`).toEqual([]);
+  const drawn = () => picture(page, ".headline .strand");
+  await expect.poll(async () => (await drawn()).length).toBeGreaterThan(20_000);
+  const first = await drawn();
+  await expect.poll(async () => (await drawn()) !== first).toBe(true);
+  await page.getByRole("button", { name: "Stop the movement" }).first().click();
+  await page.waitForTimeout(200);
+  const stopped = await drawn();
+  await page.waitForTimeout(400);
+  expect(await drawn()).toBe(stopped);
+  const { x, y, width, height } = (await page.locator(".headline").boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + 90, y + height / 2, { steps: 4 });
+  await page.mouse.up();
+  expect(await drawn()).not.toBe(stopped);
+});
+
+const world = (page: Page) => page.evaluate(() => document.documentElement.dataset.world);
+const COLOUR = { violet: "rgb(161, 139, 255)", green: "rgb(52, 221, 154)" };
+
+test("another language fills the first screen with its colour, from the key that was pressed", async ({ page }) => {
+  await page.goto("/");
+  const screen = page.locator(".hero");
+  await expect(screen).toHaveCSS("background-color", COLOUR.violet);
+  await page.getByLabel("Put your name in the code").fill("Asha Rao");
+  await page.getByRole("group", { name: "Write it in" }).getByRole("button", { name: "Python" }).click();
+  await expect(page.getByRole("group", { name: "The program in Python" })).toHaveText("Asha_Rao = 0\nwhile Asha_Rao < 10:\n    Asha_Rao = Asha_Rao + 1");
+  expect(await world(page)).toBe("green");
+  await expect(screen).toHaveCSS("background-color", COLOUR.green);
+  await page.waitForTimeout(5000); // someone uses it, so it no longer goes on by itself
+  expect(await world(page)).toBe("green");
+});
+
+test("the first screen goes through the languages by itself until it is stopped", async ({ page }) => {
+  await page.goto("/");
+  await expect.poll(() => world(page)).toBe("green");
+  await page.getByRole("button", { name: "Stop the movement" }).first().click();
+  await page.waitForTimeout(5000);
+  expect(await world(page)).toBe("green");
+});
+
+test("the story goes on as the page is scrolled, and shows every step at once where nothing may move", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const steps = page.getByRole("region", { name: "From code to DNA" }).getByRole("listitem");
+  const middle = (n: number) => steps.nth(n).evaluate((li) => { const { top, height } = li.getBoundingClientRect(); window.scrollBy({ top: top + height / 2 - innerHeight * 0.54, behavior: "instant" }); });
+  const seen = new Set<string>();
+  for (let n = 0; n < 5; n++) {
+    await middle(n);
+    await expect(steps.nth(n)).toHaveClass("now");
+    await page.waitForTimeout(900);
+    seen.add(await picture(page, ".picture canvas"));
   }
+  expect(seen.size).toBe(5);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await middle(2);
+  await expect(steps.nth(2)).toHaveClass("now");
+  await page.waitForTimeout(200);
+  const still = await picture(page, ".picture canvas");
+  await page.waitForTimeout(400);
+  expect(await picture(page, ".picture canvas")).toBe(still);
+});
+
+test("a theme chosen on the front page spreads over it, and is remembered", async ({ page }) => {
+  await page.goto("/");
+  const looks = page.getByRole("region", { name: "Three ways to look at it" });
+  await looks.getByRole("button", { name: /^Dark/ }).click();
+  await expect(looks.getByRole("button", { name: /^Dark/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(12, 10, 20)");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("the theme keys at the foot of a page can be pressed on a large screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await page.goto("/#/about");
+  const dark = page.getByRole("contentinfo").getByRole("button", { name: "Dark" });
+  await dark.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await dark.boundingBox())!;
+  await page.mouse.click(x + width / 2, y + height / 2); // where a person would press, whatever lies over it
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("whatever gets the focus on the front page can be seen, on the way down and on the way back", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height] of [[1280, 800], [590, 610]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    await page.waitForTimeout(1500);
+    const hidden = await page.evaluate(async () => {
+      const all = [...document.querySelectorAll<HTMLElement>("main :is(a, button, input, summary):not([tabindex='-1'])")].filter((e) => e.getClientRects().length);
+      const bad: string[] = [];
+      for (const [way, list] of [["down", all], ["back", all.toReversed()]] as const)
+        for (const e of list) {
+          e.focus();
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          const { left, top, width: w, height: h } = e.getBoundingClientRect();
+          const [x, y] = [left + w / 2, top + Math.min(h / 2, 30)];
+          const there = document.elementFromPoint(x, y);
+          if (!there || !(e.contains(there) || there.contains(e))) bad.push(`${way}: ${(e.getAttribute("aria-label") ?? e.textContent ?? e.id).trim().slice(0, 40)} at ${Math.round(y)} of ${innerHeight}, behind ${there?.closest("section, header")?.className ?? "nothing"}`);
+        }
+      return bad;
+    });
+    expect(hidden, `${width} by ${height}`).toEqual([]);
+  }
+});
+
+test("the strand never passes behind a word in the header", async ({ page }) => {
+  for (const [width, path] of [[1024, "/docs"], [1280, "/benchmarks"], [1280, "/tools/similarity"], [1440, "/class/sample/pair/1"], [1920, "/privacy"], [1280, "/"]] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/#${path}`);
+    await page.locator(path === "/" ? ".headline .strand" : ".page-strand canvas").first().waitFor();
+    for (const wait of [1500, 500, 500]) { // it turns meanwhile
+      await page.waitForTimeout(wait);
+      const behind = await page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>(".headline .strand, .page-strand canvas")].flatMap((canvas) => {
+        const at = canvas.getBoundingClientRect();
+        const sharp = canvas.width / at.width;
+        const clear = parseFloat(/(?:transparent|rgba\(0, 0, 0, 0\)) ([\d.]+)px/.exec(getComputedStyle(canvas.parentElement!).maskImage)?.[1] ?? "-1"); // left out down to here
+        return [...document.querySelectorAll(".site-head :is(.pages > a, .tools-button, .log-in, .brand)")].filter((word) => {
+          const { left, top, bottom, width: wide, height } = word.getBoundingClientRect();
+          if (!wide || bottom - at.top < clear) return false;
+          const { data } = canvas.getContext("2d")!.getImageData((left - at.left) * sharp, Math.max(0, (top - at.top) * sharp), wide * sharp, height * sharp);
+          return data.filter((v, i) => i % 4 === 3 && v > 40).length > 30;
+        }).map((word) => word.textContent);
+      }));
+      expect(behind, `${path} at ${width}`).toEqual([]);
+    }
+  }
+});
+
+test("leaving a page while it moves leaves no error behind", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  for (const path of ["/docs", "/", "/tools/graph", "/", "/about", "/", "/class/sample"]) {
+    await page.waitForTimeout(250);
+    if (path === "/docs") await page.evaluate(() => document.querySelector(".worlds")!.scrollIntoView());
+    await page.evaluate((to) => { location.hash = `#${to}`; }, path);
+  }
+  await page.getByRole("heading", { level: 1, name: "Sample class: marks report" }).waitFor();
+  await page.waitForTimeout(300);
+  expect(errors).toEqual([]);
+});
+
+test("covering the names leaves the structure to be seen", async ({ page }) => {
+  await page.goto("/");
+  const name = page.locator(".sheet-of .hl-name").first();
+  await scrollTo(page, page.getByRole("checkbox", { name: "Cover the names" }));
+  await page.getByRole("checkbox", { name: "Cover the names" }).check();
+  await expect(name).toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await page.getByRole("checkbox", { name: "Cover the names" }).uncheck();
+  await expect(name).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
+});
+
+test("the next page shifts in, but not for people who asked for less movement", async ({ page }) => {
+  await page.goto("/#/docs");
+  await page.getByRole("heading", { level: 1, name: "How it works" }).waitFor();
+  await page.evaluate(() => { // counts what is asked to shift, however soon it is over
+    const seen = window as unknown as { shifts: number };
+    seen.shifts = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...how) { if (this.parentElement?.id === "content") seen.shifts++; return animate.apply(this, how); };
+  });
+  const shifts = () => page.evaluate(() => (window as unknown as { shifts: number }).shifts);
+  await page.evaluate(() => { location.hash = "#/about"; });
+  await page.getByRole("heading", { level: 1, name: "About CodeDNA" }).waitFor();
+  await expect.poll(shifts).toBe(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => { location.hash = "#/privacy"; });
+  await page.getByRole("heading", { level: 1, name: "Privacy" }).waitFor();
+  expect(await shifts()).toBe(1);
+});
+
+test("a heading floats in when it comes into view, but not for people who asked for less movement", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const heading = page.getByRole("heading", { name: "One idea, many languages" });
+  const word = heading.locator("span").last();
+  const line = page.getByText("Every version in a row has the same structure");
+  await expect(word).toHaveCSS("opacity", "0");
+  await expect(line).toHaveCSS("opacity", "0");
+  await scrollTo(page, heading);
+  for (const part of [word, line]) {
+    await expect(part).toHaveCSS("opacity", "1");
+    await expect(part).toHaveCSS("transform", /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(word).toHaveCSS("opacity", "1");
+  await expect(line).toHaveCSS("opacity", "1");
 });
 
 test("the seven cards slide with the buttons, to the end and back", async ({ page }) => {

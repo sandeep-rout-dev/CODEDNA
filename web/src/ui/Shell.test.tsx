@@ -85,7 +85,7 @@ test("on a phone one menu holds the tools, the pages and the theme", async () =>
   await user.click(screen.getByRole("button", { name: "Menu" }));
   const menu = screen.getByRole("navigation", { name: "All pages" });
   expect(within(menu).getAllByRole("link").map((a) => a.textContent)).toEqual(
-    [...TOOLS.map((t) => t.label), "Benchmarks", "Docs", "About", "Privacy"]);
+    [...TOOLS.map((t) => t.label), "Try a sample class", "Benchmarks", "Docs", "About", "Privacy"]);
   await user.click(within(menu).getByRole("button", { name: "Switch to dark theme" }));
   expect(document.documentElement.dataset.theme).toBe("dark");
   await user.click(within(menu).getByRole("link", { name: "Docs" }));
@@ -116,8 +116,12 @@ test("the page is light until the visitor chooses dark, which is then remembered
   await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
   expect(document.documentElement.dataset.theme).toBe("dark");
   expect(localStorage.getItem("codedna-theme")).toBe("dark");
+  await user.click(screen.getByRole("button", { name: "Switch to glow theme" }));
+  expect(document.documentElement.dataset.theme).toBe("glow");
   await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
   expect(document.documentElement.dataset.theme).toBe("light");
+  await user.click(within(screen.getByRole("group", { name: "Theme" })).getByRole("button", { name: "Glow" })); // in the footer, all three
+  expect(localStorage.getItem("codedna-theme")).toBe("glow");
 });
 
 test("a visitor who chose dark gets dark again", async () => {

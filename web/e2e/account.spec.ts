@@ -126,7 +126,7 @@ test("the tools work while the accounts server is down", async ({ page }) => {
   }
 });
 
-for (const theme of ["light", "dark"])
+for (const theme of ["light", "dark", "glow"])
   test(`the account pages are accessible and fit every size, ${theme}`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript((t) => localStorage.setItem("codedna-theme", t), theme);
@@ -151,7 +151,7 @@ for (const theme of ["light", "dark"])
     }
     await mine(page, "Bilal Khan").hover(); // the letter stays readable under the mouse
     const [letter, behind] = await mine(page, "Bilal Khan").evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
-    expect(letter).toBe(theme === "light" ? "rgb(255, 255, 255)" : "rgb(11, 15, 20)");
+    expect(letter).toBe({ light: "rgb(255, 255, 255)", dark: "rgb(22, 10, 51)", glow: "rgb(22, 10, 51)" }[theme]);
     expect(behind).not.toBe(letter);
     await page.getByRole("button", { name: "Delete my account" }).click();
     expect(await problems(page), "asking before deleting").toEqual([]);

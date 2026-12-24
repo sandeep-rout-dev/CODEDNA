@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { Broken } from "./components/Broken";
 import { Footer } from "./components/Footer";
 import { Header, PAGES } from "./components/Header";
@@ -6,8 +6,11 @@ import { Landing } from "./pages/Landing";
 import { NotFound } from "./pages/NotFound";
 import { useRoute } from "./route";
 import { unsavedWork } from "./store/db";
-import { useTheme } from "./ui/theme";
+import { useReducedMotion } from "./ui/motion";
+import { World } from "./ui/PageStrand";
+import { nextTheme, useTheme } from "./ui/theme";
 import { type Tool, toolAt, TOOLS } from "./ui/tools";
+import { enter, type Tint } from "./ui/world";
 
 // Each page is downloaded when it is first opened, so that the first one shows quickly.
 const Similarity = lazy(() => import("./tools/Similarity").then((m) => ({ default: m.Similarity })));
@@ -58,6 +61,14 @@ const toolOf = (route: string) =>
   toolAt(route === "/new" ? "/tools/batch" : /^\/class\/[^/]+\/pair\//.test(route) ? "/tools/explain"
     : route.startsWith("/class/") ? "/tools/batch" : route);
 
+/** Where a page stands from left to right, so that the next one comes in from its own side. */
+const ORDER = ["/", ...TOOLS.map((t) => t.path), ...PAGES.map((p) => p.path), "/account"];
+const standing = (route: string, tool: Tool | undefined) =>
+  ORDER.indexOf(tool?.path ?? route) + (route.split("/").length - 1) / 10; // a pair is one step to the right of its class
+
+/** The colour of a page's title, for the pages that no tool gives one. */
+const TINT: Record<string, Tint> = Object.fromEntries(PAGES.map((p) => [p.path, p.tint]));
+
 /** The name of the browser's tab. Never a student's or a class's name: tabs are seen, and kept in the history. */
 function titleOf(route: string, tool: Tool | undefined) {
   if (route === "/") return "CodeDNA: code similarity checker, even across languages";
@@ -69,9 +80,13 @@ function titleOf(route: string, tool: Tool | undefined) {
 /** `said`: what to tell someone who has just come back from signing in, if it didn't work. */
 export function App({ said = null }: { said?: string | null }) {
   const route = useRoute();
-  const { theme, toggle } = useTheme();
+  const { theme, choose } = useTheme();
+  const reduced = useReducedMotion();
   const tool = toolOf(route);
+  const tint = tool?.tint ?? TINT[route] ?? "violet";
   const main = useRef<HTMLElement>(null);
+  const shifting = useRef<HTMLDivElement>(null);
+  const place = useRef(0);
   const first = useRef(true);
   const tabs = useRef<HTMLUListElement>(null);
   useEffect(() => {
@@ -81,14 +96,30 @@ export function App({ said = null }: { said?: string | null }) {
       if (!(menu instanceof HTMLSelectElement && main.current?.contains(menu))) {
         window.scrollTo?.(0, 0);
         main.current?.focus({ preventScroll: true });
+        const side = standing(route, tool) < place.current ? -1 : 1;
+        if (!reduced) shifting.current?.animate?.([{ opacity: 0, transform: `translateX(${side * 3.5}rem)` }, { opacity: 1, transform: "none" }],
+          { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
       }
     }
     first.current = false;
+    place.current = standing(route, tool);
     // On a phone the tabs are wider than the page: show the one that is open.
     const here = tabs.current?.querySelector<HTMLElement>("[aria-current]");
     if (here) tabs.current!.scrollLeft = here.offsetLeft - (tabs.current!.clientWidth - here.offsetWidth) / 2;
     document.title = titleOf(route, tool);
-  }, [route, tool]);
+  }, [route, tool]); // not "reduced": a change of that setting is not a new page
+
+  useLayoutEffect(() => { // the front page changes its own
+    if (route !== "/") enter(tint);
+  }, [route, tint]);
+
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => { // at the top of a page the header is clear, so that the strand passes behind it
+    if (typeof IntersectionObserver !== "function") return;
+    const seen = new IntersectionObserver(([entry]) => document.documentElement.toggleAttribute("data-top", entry.isIntersecting));
+    seen.observe(top.current!);
+    return () => seen.disconnect();
+  }, []);
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => unsavedWork() && event.preventDefault();
@@ -98,12 +129,13 @@ export function App({ said = null }: { said?: string | null }) {
 
   return (
     <>
+      <i className="top" ref={top} aria-hidden="true" />
       <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>
         Skip to the content
       </a>
-      <Header route={route} tool={tool} theme={theme} onTheme={toggle} said={said} />
+      <Header route={route} tool={tool} theme={theme} onTheme={(from) => choose(nextTheme(theme), from)} said={said} />
       {tool && (
-        <nav className="tools" aria-label="Tools">
+        <nav className="tools flooded" aria-label="Tools">
           <ul ref={tabs}>
             {TOOLS.map((t) => (
               <li key={t.id}>
@@ -115,14 +147,18 @@ export function App({ said = null }: { said?: string | null }) {
           </ul>
         </nav>
       )}
-      <main id="content" ref={main} tabIndex={-1} className={route === "/" || route.startsWith("/class/") ? undefined : "wash"}>
-        <Broken route={route}>
-          <Suspense fallback={<p role="status" className="page">One moment…</p>}>
-            {route === "/" ? <Landing /> : <div className="page">{page(route)}</div>}
-          </Suspense>
-        </Broken>
+      <World value={tint}>
+      <main id="content" ref={main} tabIndex={-1} className={`tint-${tint}`}>
+        <div ref={shifting}>
+          <Broken route={route}>
+            <Suspense fallback={<p role="status" className="page">One moment…</p>}>
+              {route === "/" ? <Landing theme={theme} onTheme={choose} /> : <div className="page">{page(route)}</div>}
+            </Suspense>
+          </Broken>
+        </div>
       </main>
-      <Footer />
+      </World>
+      <Footer theme={theme} onTheme={choose} />
     </>
   );
 }

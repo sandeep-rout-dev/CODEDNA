@@ -1,18 +1,34 @@
 /** The bar at the top of every page: all tools in a menu, the other pages, the theme and the account. */
-import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { Down, Menu, Moon, Right, Sun } from "../ui/icons";
-import type { Theme } from "../ui/theme";
+import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Bars, Book, Dna, Down, Glow, Lock, Menu, Moon, Right, Sun } from "../ui/icons";
+import { nextTheme, type Theme } from "../ui/theme";
 import { type Tool, TOOLS } from "../ui/tools";
+import type { Tint } from "../ui/world";
 import { type Account, logOut, useAccount } from "../account/account";
 import { initial } from "../ui/initial";
 import { AccountWindow, type Asking } from "./Account";
 
-export const PAGES = ["Benchmarks", "Docs", "About", "Privacy"].map((name) => ({ name, path: `/${name.toLowerCase()}` }));
+export const PAGES: { name: string; path: string; tint: Tint; icon: ReactNode }[] = [
+  { name: "Benchmarks", path: "/benchmarks", tint: "blue", icon: <Bars /> }, { name: "Docs", path: "/docs", tint: "violet", icon: <Book /> },
+  { name: "About", path: "/about", tint: "pink", icon: <Dna /> }, { name: "Privacy", path: "/privacy", tint: "green", icon: <Lock /> },
+];
 
+const THEME_ICON = { light: <Sun />, dark: <Moon />, glow: <Glow /> };
 const NOBODY: Account = { is: "out" };
 
+/** One place to go, as a key in its own colour. They float in one after the other: `turn` says when. */
+function Way({ turn, path, tint, icon, name, says, here = false, onGo }: {
+  turn: number; path: string; tint: Tint; icon: ReactNode; name: string; says?: string; here?: boolean; onGo(): void;
+}) {
+  return (
+    <a href={`#${path}`} className={`way tint-${tint}`} style={{ "--turn": turn } as object} aria-current={here ? "page" : undefined} onClick={onGo}>
+      <span className="tool-icon">{icon}</span><b>{name}</b>{says && <> <span>{says}</span></>}
+    </a>
+  );
+}
+
 export function Header({ route, tool, theme, onTheme, said = null, accounts = true }: {
-  route: string; tool: Tool | undefined; theme: Theme; onTheme(): void; said?: string | null;
+  route: string; tool: Tool | undefined; theme: Theme; onTheme(from: Element): void; said?: string | null;
   /** For tests: what a site without accounts shows. */
   accounts?: boolean;
 }) {
@@ -69,11 +85,17 @@ export function Header({ route, tool, theme, onTheme, said = null, accounts = tr
   const pages = PAGES.map(({ name, path }) => (
     <a key={path} href={`#${path}`} aria-current={route === path ? "page" : undefined} onClick={close}>{name}</a>
   ));
-  const themeName = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
-  const themeIcon = theme === "dark" ? <Sun /> : <Moon />;
+  const tools = (says: boolean) => (
+    <>
+      {TOOLS.map((t, i) => <Way key={t.id} turn={i} path={t.path} tint={t.tint} icon={t.icon} name={t.label} says={says ? t.blurb : undefined} here={t.id === tool?.id && !route.startsWith("/class/")} onGo={close} />)}
+      <Way turn={TOOLS.length} path="/class/sample" tint="violet" icon={<Right />} name="Try a sample class" says={says ? "Seventeen invented students, ready to look at." : undefined} here={route === "/class/sample"} onGo={close} />
+    </>
+  );
+  const themeName = `Switch to ${nextTheme(theme)} theme`;
+  const themeIcon = THEME_ICON[nextTheme(theme)];
 
   return (
-    <header className="site-head" ref={head}>
+    <header className="site-head flooded" ref={head}>
       <div className="row">
         <a className="brand" href="#/" onClick={close}><img src="/icon.svg" alt="" width="32" height="32" />CodeDNA</a>
         <nav className="pages" aria-label="Main">
@@ -82,22 +104,13 @@ export function Header({ route, tool, theme, onTheme, said = null, accounts = tr
             <button type="button" className={`tools-button${tool ? " here" : ""}`} aria-expanded={open === "tools"} aria-controls="tools-menu"
                     onClick={(e) => press("tools", e.currentTarget)}>Tools<Down size={15} /></button>
             {open === "tools" && (
-              <div className="mega" id="tools-menu">
-                {TOOLS.map((t) => (
-                  <a key={t.id} href={`#${t.path}`} className={`tint-${t.tint}`} onClick={close}>
-                    <span className="tool-icon">{t.icon}</span><span><b>{t.label}</b> {t.blurb}</span>
-                  </a>
-                ))}
-                <a href="#/class/sample" className="to-sample tint-violet" onClick={close}>
-                  <span className="tool-icon"><Right /></span><span><b>Try a sample class</b> Seventeen invented students, ready to look at.</span>
-                </a>
-              </div>
+              <div className="mega ways" id="tools-menu">{tools(true)}</div>
             )}
           </div>
           {pages}
         </nav>
         <span className="grow" />
-        <button type="button" className="icon theme" onClick={onTheme} aria-label={themeName}>{themeIcon}</button>
+        <button type="button" className="icon theme" onClick={(e) => onTheme(e.currentTarget)} aria-label={themeName}>{themeIcon}</button>
         {offered && known ? (
           <div className="mine">
             <button type="button" className="initial" aria-label={`Your account, ${known.name}`} aria-expanded={open === "account"} aria-controls="account-menu"
@@ -122,16 +135,14 @@ export function Header({ route, tool, theme, onTheme, said = null, accounts = tr
                   onClick={(e) => press("pages", e.currentTarget)}><Menu size={20} /></button>
           {open === "pages" && (
             <nav className="sheet" id="pages-menu" aria-label="All pages">
-              {TOOLS.map((t) => (
-                <a key={t.id} href={`#${t.path}`} className={`tint-${t.tint}`} aria-current={t.id === tool?.id ? "page" : undefined} onClick={close}>
-                  <span className="tool-icon">{t.icon}</span>{t.label}
-                </a>
-              ))}
-              <hr />
-              {pages}
-              <hr />
-              <button type="button" onClick={onTheme}>{themeIcon}{themeName}</button>
-              {offered && !known && <button type="button" onClick={() => { opener.current?.focus(); close(); setAsking("log in"); }}>Log in</button>}
+              <div className="ways">{tools(false)}</div>
+              <div className="ways pages-too">
+                {PAGES.map((p, i) => <Way key={p.path} {...p} turn={i + TOOLS.length + 1} here={route === p.path} onGo={close} />)}
+              </div>
+              <div className="rest">
+                <button type="button" onClick={(e) => onTheme(e.currentTarget)}>{themeIcon}{themeName}</button>
+                {offered && !known && <button type="button" onClick={() => { opener.current?.focus(); close(); setAsking("log in"); }}>Log in</button>}
+              </div>
             </nav>
           )}
         </div>
