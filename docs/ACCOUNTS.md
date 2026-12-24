@@ -37,7 +37,7 @@
 
 Signing in leaves the page for a moment. If pasted programs would be lost, the window says so first.
 
-**Templates page.** Each template gets a **Keep in my account** button. Nothing is copied by itself. Templates from the account are marked, and appear on every computer where the teacher is signed in.
+**Templates page.** Each template gets a **Keep in my account** button. Nothing is copied by itself, and the copy in this browser stays. Templates from the account are marked, and appear on every computer where the teacher is signed in.
 
 **Account page**
 
@@ -46,8 +46,9 @@ Signing in leaves the page for a moment. If pasted programs would be lost, the w
  Asha Rao · asha@school.edu · signed in with Google
 
  Templates in your account                     3 of 20
-   Week 4 starter      2 files     Remove from account
+   Week 4 starter      2 files
    ...
+   Rename or remove them on the Templates page
 
  [Download my data]   [Log out]   [Delete my account]
 ```
@@ -134,6 +135,8 @@ Privacy law differs between countries. Before accounts are promoted to schools, 
 
 ## What the owner sets up
 
+Step by step in [ACCOUNTS_SETUP.md](ACCOUNTS_SETUP.md).
+
 These need the owner's own accounts, in step 4. **Keys go only into Vercel's settings**, never into a message or a file.
 
 1. **Database:** add Neon to the CodeDNA project in Vercel, on the free plan.
@@ -168,6 +171,8 @@ Each step ends with its tests passing. Everything is built on an `accounts` bran
 | 6 | New wording, the Privacy page, and the buttons on the live site | Building, once the owner approves | All tests pass in five browsers, and signing in works on the live site |
 
 **To undo it:** one setting hides the buttons again. The tools never depend on the server.
+
+**So far:** steps 1 to 3 are built. The server is `web/api/index.ts`, its tables are in `web/db/tables.sql`, and `web/scripts/stand-in.mjs` stands in for Google and GitHub on a developer's computer. The buttons show there and on Vercel's test addresses, not on the live site.
 
 ## Not certain yet
 

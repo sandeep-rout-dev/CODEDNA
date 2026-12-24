@@ -1,8 +1,16 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import config from "../vite.config";
 
-test("the published site never offers the account window, because signing in doesn't work yet", async () => {
-  const made = async (mode: string) => (await config({ mode, command: "build" })).define!.__ACCOUNTS__;
+const made = async (mode: string) => (await config({ mode, command: "build" })).define!.__ACCOUNTS__;
+afterEach(() => vi.unstubAllEnvs());
+
+test("the published site doesn't offer accounts until they have been tried for real", async () => {
+  vi.stubEnv("VERCEL_ENV", "production");
   expect(await made("production")).toBe("false");
-  expect(await made("e2e")).toBe("true"); // so that the browser tests can look at it
+});
+
+test("the browser tests and a private test address do", async () => {
+  expect(await made("e2e")).toBe("true");
+  vi.stubEnv("VERCEL_ENV", "preview");
+  expect(await made("production")).toBe("true");
 });
