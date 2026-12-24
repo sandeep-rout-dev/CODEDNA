@@ -10,6 +10,7 @@ test("search engines may read the site, and are told its one address", () => {
   expect(read("public/robots.txt")).not.toContain("Disallow");
   expect(read("public/sitemap.xml")).toContain(`<loc>${SITE}</loc>`);
   expect(read("index.html")).toContain(`<link rel="canonical" href="${SITE}" />`);
+  expect(read("index.html")).toMatch(/<meta name="google-site-verification" content="[\w-]{40,}" \/>/); // or Google forgets whose site it is
 });
 
 test("the front page has the same title before and after it starts", () => {
