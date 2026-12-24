@@ -58,7 +58,7 @@ const toolOf = (route: string) =>
 
 /** The name of the browser's tab. Never a student's or a class's name: tabs are seen, and kept in the history. */
 function titleOf(route: string, tool: Tool | undefined) {
-  if (route === "/") return "CodeDNA: compare code by its structure, even across languages";
+  if (route === "/") return "CodeDNA: code similarity checker, even across languages";
   const kind = /^\/class\/[^/]+(\/pair\/[^/]+(\/report)?)?$/.exec(route);
   const name = kind ? (kind[2] ? "Report" : kind[1] ? "A pair" : "Class results") : tool?.label ?? PAGES.find((p) => p.path === route)?.name;
   return name ? `${name} · CodeDNA` : "Page not found · CodeDNA";
