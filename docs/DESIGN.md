@@ -95,8 +95,8 @@ tests. Reports stay plain black on white when printed.
 The header has **Log in** and **Sign up free**, and a window with Google and GitHub. An email link would need a domain of our own.
 Every tool works without an account.
 
-These buttons show in development, in the tests and on Vercel's test addresses. The published site
-gets them once its own database and keys are set up. The Privacy page says what an account keeps.
+They have been on the published site since 24 December 2026, with a database and keys of its own.
+The Privacy page says what an account keeps.
 
 ## Checks before it goes live
 

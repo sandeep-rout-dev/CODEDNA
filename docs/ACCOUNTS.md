@@ -1,6 +1,6 @@
 # Log in and sign up: plan
 
-**Status:** approved on 24 December 2026, and being built on the `accounts` branch. The live site keeps **Start free** until the last step.
+**Status:** approved, built and live since 24 December 2026.
 
 ## Why
 
@@ -172,7 +172,7 @@ Each step ends with its tests passing. Everything is built on an `accounts` bran
 
 **To undo it:** one setting hides the buttons again. The tools never depend on the server.
 
-**So far:** steps 1 to 3 are built, and step 4 is done for the test address. On 24 December 2026 logging in with Google and with GitHub, logging out and deleting an account were tried there with real accounts. The server is `web/api/index.ts`, its tables are in `web/db/tables.sql`, and `web/scripts/stand-in.mjs` stands in for Google and GitHub on a developer's computer. The buttons show there and on Vercel's test addresses, not on the live site.
+**Done:** all six steps, on 24 December 2026. Logging in with Google and with GitHub, logging out and deleting an account were tried on the test address with real accounts. The server is `web/api/index.ts`, its tables are in `web/db/tables.sql`, and `web/scripts/stand-in.mjs` stands in for Google and GitHub on a developer's computer.
 
 ## Not certain yet
 

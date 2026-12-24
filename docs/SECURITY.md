@@ -50,7 +50,7 @@ One server function (`web/api/index.ts`) handles logging in with Google or GitHu
 | Another site acts for someone who is logged in | Requests that change something must come from our own address. The cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and the way back after logging in is fixed |
 | An account is taken over through a matching email | Google and GitHub logins with the same email are never joined |
 | The database leaks | It holds names, emails and templates. No passwords, IP addresses, browser details or keys of Google or GitHub. A session's code is useless without the server's own secret |
-| Someone fills it or floods it | 20 templates of 200 KB for each account, and a limit on requests at the host's firewall, set when accounts go live |
+| Someone fills it or floods it | 20 templates of 200 KB for each account, and a limit at the host's firewall of 100 requests a minute from one address |
 
 The engine's steps pass pickles between workers of the same run. `codedna.web` must never be given bytes from a file or a saved class.
 

@@ -26,9 +26,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), accountsHere],
   define: {
     __VENDOR__: JSON.stringify(existsSync(version) ? readFileSync(version, "utf8") : "none"),
-    // The published site doesn't offer signing in until it has been tried for real on a private
-    // test address, which Vercel makes for a branch and calls "preview".
-    __ACCOUNTS__: JSON.stringify(mode !== "production" || process.env.VERCEL_ENV === "preview"),
+    // Whether people can sign up and log in. "false" hides it everywhere: the tools never need it.
+    __ACCOUNTS__: "true",
   },
   worker: { format: "es" },
   build: {
