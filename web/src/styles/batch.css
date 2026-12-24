@@ -137,6 +137,8 @@
 .templates input, .templates .confirm { grid-column: 1 / -1; }
 .templates .quiet { font-size: 0.87rem; }
 .templates .text { margin-right: -0.6rem; color: var(--soft); }
+.templates .quiet:has(+ .keep) { grid-column: 1 / -1; }
+.templates .keep { justify-self: start; margin: 0 0 0 -0.6rem; color: var(--link); }
 .templates .confirm { margin: 0.4rem 0 0.7rem; }
 .confirm p { margin: 0 0 0.9rem; }
 .empty-side { flex: 1; display: grid; place-content: center; justify-items: center; min-height: 25rem; padding: 2rem 1.5rem; text-align: center; }

@@ -3,18 +3,25 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { Down, Menu, Moon, Right, Sun } from "../ui/icons";
 import type { Theme } from "../ui/theme";
 import { type Tool, TOOLS } from "../ui/tools";
+import { type Account, logOut, useAccount } from "../account/account";
+import { initial } from "../ui/initial";
 import { AccountWindow, type Asking } from "./Account";
 
 export const PAGES = ["Benchmarks", "Docs", "About", "Privacy"].map((name) => ({ name, path: `/${name.toLowerCase()}` }));
 
-export function Header({ route, tool, theme, onTheme, accounts = true }: {
-  route: string; tool: Tool | undefined; theme: Theme; onTheme(): void;
+const NOBODY: Account = { is: "out" };
+
+export function Header({ route, tool, theme, onTheme, said = null, accounts = true }: {
+  route: string; tool: Tool | undefined; theme: Theme; onTheme(): void; said?: string | null;
   /** For tests: what a site without accounts shows. */
   accounts?: boolean;
 }) {
   const offered = __ACCOUNTS__ && accounts; // where it is off, the build leaves the whole window out
-  const [open, setOpen] = useState<"tools" | "pages" | null>(null);
-  const [asking, setAsking] = useState<Asking | null>(null);
+  const [open, setOpen] = useState<"tools" | "pages" | "account" | null>(null);
+  const [asking, setAsking] = useState<Asking | null>(said ? "log in" : null);
+  const who = __ACCOUNTS__ ? useAccount() : NOBODY; // the same on every drawing of one build
+  const [failed, setFailed] = useState<string | null>(null);
+  const known = who.is === "in" ? who.person : null;
   const head = useRef<HTMLElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null); // gets the focus back when Escape closes its menu
   const hover = useRef({ timer: 0, opened: false });
@@ -43,7 +50,7 @@ export function Header({ route, tool, theme, onTheme, accounts = true }: {
   }, [open]);
   useEffect(() => () => clearTimeout(hover.current.timer), []);
 
-  const press = (menu: "tools" | "pages", button: HTMLButtonElement) => {
+  const press = (menu: "tools" | "pages" | "account", button: HTMLButtonElement) => {
     clearTimeout(hover.current.timer);
     opener.current = button;
     const opened = hover.current.opened; // a mouse over the button has just opened it: the click keeps it open
@@ -91,7 +98,20 @@ export function Header({ route, tool, theme, onTheme, accounts = true }: {
         </nav>
         <span className="grow" />
         <button type="button" className="icon theme" onClick={onTheme} aria-label={themeName}>{themeIcon}</button>
-        {offered ? (
+        {offered && known ? (
+          <div className="mine">
+            <button type="button" className="initial" aria-label={`Your account, ${known.name}`} aria-expanded={open === "account"} aria-controls="account-menu"
+                    onClick={(e) => { setFailed(null); press("account", e.currentTarget); }}>{initial(known)}</button>
+            {open === "account" && (
+              <div className="mine-menu" id="account-menu">
+                <p><b>{known.name}</b><span>{known.email}</span></p>
+                <a href="#/account" onClick={close}>Account</a>
+                <button type="button" onClick={() => void logOut().then(close, (e: Error) => setFailed(e.message))}>Log out</button>
+                {failed && <p role="alert">{failed}</p>}
+              </div>
+            )}
+          </div>
+        ) : offered && who.is === "asking" ? <span className="initial" aria-hidden="true" /> : offered ? (
           <>
             <button type="button" className="log-in" onClick={() => setAsking("log in")}>Log in</button>
             <button type="button" className="main sign-up" onClick={() => setAsking("sign up")}>Sign up<span>&nbsp;free</span></button>
@@ -111,12 +131,12 @@ export function Header({ route, tool, theme, onTheme, accounts = true }: {
               {pages}
               <hr />
               <button type="button" onClick={onTheme}>{themeIcon}{themeName}</button>
-              {offered && <button type="button" onClick={() => { opener.current?.focus(); close(); setAsking("log in"); }}>Log in</button>}
+              {offered && !known && <button type="button" onClick={() => { opener.current?.focus(); close(); setAsking("log in"); }}>Log in</button>}
             </nav>
           )}
         </div>
       </div>
-      {offered && <AccountWindow asking={asking} onAsk={setAsking} onClose={() => setAsking(null)} />}
+      {offered && <AccountWindow asking={asking} says={said} onAsk={setAsking} onClose={() => setAsking(null)} />}
     </header>
   );
 }

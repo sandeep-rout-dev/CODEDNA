@@ -20,6 +20,7 @@ import { tags } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
 import type { Language } from "./detect";
 import type { Lines } from "../engine/types";
+import { useWritten } from "./written";
 
 export type Mark = { id: number; lines: Lines[]; tint: number };
 
@@ -84,6 +85,7 @@ export function CodeEditor({ label, language, value, onChange, readOnly = false,
   /** Put the cursor here at once. */
   startIn?: boolean;
 }) {
+  useWritten(value, !readOnly && !!onChange);
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const grammar = useRef(new Compartment());

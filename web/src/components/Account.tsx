@@ -1,27 +1,39 @@
-/**
- * Signing up and logging in. The site has no server yet that could do it, so the published site
- * doesn't show this: see `__ACCOUNTS__` in vite.config.ts.
- */
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { Close, GitHub, Google, Lock, Mail } from "../ui/icons";
+/** Signing up and logging in, with Google or GitHub. Where accounts are off, the build leaves this out: see vite.config.ts. */
+import { useEffect, useId, useRef, useState } from "react";
+import { type Provider, signIn } from "../account/account";
+import { Close, GitHub, Google, Lock } from "../ui/icons";
+import { anythingWritten } from "../ui/written";
 
 export type Asking = "sign up" | "log in";
 
-export function AccountWindow({ asking, onAsk, onClose }: {
-  asking: Asking | null; onAsk(next: Asking): void; onClose(): void;
+export function AccountWindow({ asking, says = null, onAsk, onClose }: {
+  asking: Asking | null;
+  /** Why signing in didn't work, for someone who has just come back. */
+  says?: string | null;
+  onAsk(next: Asking): void; onClose(): void;
 }) {
   const box = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const [said, setSaid] = useState("");
+  const [said, setSaid] = useState(says);
+  const [busy, setBusy] = useState(false);
+  const opened = useRef(false);
   useEffect(() => {
     if (asking && !box.current!.open) box.current!.showModal();
     if (!asking && box.current!.open) box.current!.close();
-    setSaid("");
+    if (opened.current || !asking) setSaid(null); // what is said on arrival stays until something is chosen
+    opened.current = true;
   }, [asking]);
 
-  const start = (event?: FormEvent) => {
-    event?.preventDefault();
-    setSaid("Signing in isn't connected yet. Every tool works without an account.");
+  const start = async (provider: Provider) => {
+    setSaid(null);
+    setBusy(true);
+    try {
+      await signIn(provider);
+    } catch (error) {
+      setSaid((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
   };
   const joining = asking !== "log in";
   return (
@@ -35,16 +47,10 @@ export function AccountWindow({ asking, onAsk, onClose }: {
             {joining ? "Log in" : "Create an account"}
           </button>
         </p>
-        <button type="button" onClick={() => start()}><Google />Continue with Google</button>
-        <button type="button" onClick={() => start()}><GitHub />Continue with GitHub</button>
-        <p className="or">or</p>
-        <form onSubmit={start}>
-          <label>Email
-            <input type="email" required autoComplete="email" placeholder="you@school.edu" />
-          </label>
-          <button type="submit" className="main"><Mail />Email me a sign-in link</button>
-        </form>
-        {said && <p className="notice" role="status">{said}</p>}
+        <button type="button" disabled={busy} onClick={() => void start("google")}><Google />Continue with Google</button>
+        <button type="button" disabled={busy} onClick={() => void start("github")}><GitHub />Continue with GitHub</button>
+        <p role="status" className="said">{said ?? (busy ? "One moment…" : "")}</p>
+        {asking && anythingWritten() && <p className="quiet">This leaves the page for a moment. Programs you typed or pasted here will be gone.</p>}
         <p className="safe"><Lock /><span>No password to remember. Your students' code stays in this browser, with or without an account.</span></p>
         <button type="button" className="link without" onClick={onClose}>Continue without an account</button>
         <button type="button" className="close" aria-label="Close" onClick={onClose}><Close /></button>

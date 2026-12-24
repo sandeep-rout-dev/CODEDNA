@@ -6,7 +6,9 @@ import { day, plural } from "../components/words";
 import { starterLines } from "../engine/analyse";
 import { isSource } from "../intake/languages";
 import { IntakeError, readUpload } from "../intake/read";
-import { deleteTemplate, listTemplates, putTemplate, type Template } from "../store/db";
+import { dropTemplate, keepTemplate, useAccount } from "../account/account";
+import { allTemplates, remove, rename, type Row } from "../account/templates";
+import { putTemplate, type Template } from "../store/db";
 import { CodeEditor, type Mark } from "../ui/CodeEditor";
 import { detectLanguage, fileName, type Language } from "../ui/detect";
 import { LanguageMenu } from "../ui/LanguageMenu";
@@ -25,12 +27,14 @@ const ranges = (lines: number[]) => lines.reduce<[number, number][]>((all, n) =>
 }, []);
 
 export function Templates() {
-  const [templates, setTemplates] = useState<Template[] | null>(null);
+  const [templates, setTemplates] = useState<Row[] | null>(null);
+  const [away, setAway] = useState<string | null>(null); // why the account's templates are missing
+  const signedIn = (__ACCOUNTS__ ? useAccount().is : "out") === "in";
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState<string | null>(null); // the one that may be deleted
   const [chosen, setChosen] = useState<string | null>(null);
-  const load = () => listTemplates().then(setTemplates, (e) => { setTemplates([]); setProblem(say(e, "Templates can't be read.")); });
-  useEffect(() => void load(), []);
+  const load = () => allTemplates().then(({ rows, problem: missing }) => { setTemplates(rows); setAway(missing); }, (e) => { setTemplates([]); setProblem(say(e, "Templates can't be read.")); });
+  useEffect(() => void load(), [signedIn]);
 
   const attempt = async (work: () => Promise<unknown>, otherwise: string) => {
     setProblem(null);
@@ -62,19 +66,25 @@ export function Templates() {
               <input type="file" multiple aria-label="Add starter files" onChange={(e) => { void add([...e.target.files!]); e.target.value = ""; }} />
             </label>
           </div>
-          {problem && <State kind="error">{problem}</State>}
+          {(problem ?? away) && <State kind="error">{problem ?? away}</State>}
           {templates?.length === 0 && <State kind="empty">No templates yet. They are kept in this browser, and Batch Check offers them.</State>}
           <ul className="templates">
             {templates?.map((t, i) => (
               <li key={t.id} className={templates.length > 1 && t === template ? "on" : undefined} onFocus={() => setChosen(t.id)}>
                 <Name number={i + 1} template={t}
-                      onRename={(name) => void attempt(() => putTemplate({ ...t, name }), "The name could not be saved.")} />
-                <span className="quiet">{plural(t.files.length, "file")}, {day(t.createdAt)}</span>
+                      onRename={(name) => void attempt(() => rename(t, name), "The name could not be saved.")} />
+                <span className="quiet">{plural(t.files.length, "file")}, {day(t.createdAt)}{t.kept && (t.here ? ", also in your account" : ", from your account")}</span>
+                {signedIn && t.here && (
+                  <button type="button" className="text keep" aria-label={`${t.kept ? "Remove from my account" : "Keep in my account"}: ${t.name}`}
+                          onClick={() => void attempt(() => (t.kept ? dropTemplate(t.id) : keepTemplate(t)), "Your account could not be changed.")}>
+                    {t.kept ? "Remove from my account" : "Keep in my account"}
+                  </button>
+                )}
                 <button type="button" className="text" aria-label={`Delete ${t.name}`} onClick={() => setAsking(t.id)}>Delete</button>
                 {asking === t.id && (
-                  <Confirm question={`Delete the template "${t.name}"? Classes already compared with it don't change.`} yes="Delete" no="Keep it"
+                  <Confirm question={`Delete the template "${t.name}"${t.kept ? (t.here ? ", here and in your account" : " from your account, the only place it is kept") : ""}? Classes already compared with it don't change.`} yes="Delete" no="Keep it"
                            onNo={() => setAsking(null)}
-                           onYes={() => { setAsking(null); void attempt(() => deleteTemplate(t.id), "The template could not be deleted."); }} />
+                           onYes={() => { setAsking(null); void attempt(() => remove(t), "The template could not be deleted."); }} />
                 )}
               </li>
             ))}

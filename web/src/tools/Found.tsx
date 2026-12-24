@@ -7,7 +7,9 @@ import { isSource } from "../intake/languages";
 import { decode, IntakeError, readUpload } from "../intake/read";
 import { readTimes } from "../intake/times";
 import { go } from "../route";
-import { askToPersist, isUnsaved, listTemplates, putClass, type Template } from "../store/db";
+import { useAccount } from "../account/account";
+import { allTemplates } from "../account/templates";
+import { askToPersist, isUnsaved, putClass, type Template } from "../store/db";
 import { Check } from "../ui/icons";
 import { useReducedMotion } from "../ui/motion";
 import { useWork } from "./useWork";
@@ -145,7 +147,8 @@ function Names({ id, drafts, wrong, onChange }: {
 
 function StarterCode({ starter, onChange }: { starter: Starter | null; onChange(starter: Starter | null): void }) {
   const [templates, setTemplates] = useState<Template[]>([]);
-  useEffect(() => void listTemplates().then(setTemplates, () => {}), []); // storage problems are reported beside the saved classes
+  const who = __ACCOUNTS__ ? useAccount().is : "out";
+  useEffect(() => void allTemplates().then(({ rows }) => setTemplates(rows), () => {}), [who]); // storage problems are reported beside the saved classes
   const work = useWork();
   const add = (files: File[]) => files.length && void work.run(async () => {
     const found = (await readUpload(files, { starter: true })).filter((f) => isSource(f.path) && !f.problem);

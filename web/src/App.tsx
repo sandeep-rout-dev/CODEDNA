@@ -19,6 +19,7 @@ const Templates = lazy(() => import("./tools/Templates").then((m) => ({ default:
 const Docs = lazy(() => import("./pages/Plain").then((m) => ({ default: m.Docs })));
 const About = lazy(() => import("./pages/Plain").then((m) => ({ default: m.About })));
 const Privacy = lazy(() => import("./pages/Plain").then((m) => ({ default: m.Privacy })));
+const Account = lazy(() => import("./pages/Account").then((m) => ({ default: m.Account })));
 const Results = lazy(() => import("./pages/Results").then((m) => ({ default: m.Results })));
 const Pair = lazy(() => import("./pages/Pair").then((m) => ({ default: m.Pair })));
 const Report = lazy(() => import("./pages/Report").then((m) => ({ default: m.Report })));
@@ -30,6 +31,7 @@ function page(route: string) {
   if (route === "/privacy") return <Privacy />;
   if (route === "/benchmarks") return <Benchmarks />;
   if (route === "/new") return <Batch />;
+  if (__ACCOUNTS__ && route === "/account") return <Account />;
   const [, kind, id, ...rest] = route.split("/");
   if (kind === "tools" && rest.length < 2) {
     const about = rest[0] || undefined; // the class a tool is about
@@ -60,11 +62,12 @@ const toolOf = (route: string) =>
 function titleOf(route: string, tool: Tool | undefined) {
   if (route === "/") return "CodeDNA: compare code by its structure, even across languages";
   const kind = /^\/class\/[^/]+(\/pair\/[^/]+(\/report)?)?$/.exec(route);
-  const name = kind ? (kind[2] ? "Report" : kind[1] ? "A pair" : "Class results") : tool?.label ?? PAGES.find((p) => p.path === route)?.name;
+  const name = kind ? (kind[2] ? "Report" : kind[1] ? "A pair" : "Class results") : tool?.label ?? PAGES.find((p) => p.path === route)?.name ?? (__ACCOUNTS__ && route === "/account" ? "Your account" : undefined);
   return name ? `${name} · CodeDNA` : "Page not found · CodeDNA";
 }
 
-export function App() {
+/** `said`: what to tell someone who has just come back from signing in, if it didn't work. */
+export function App({ said = null }: { said?: string | null }) {
   const route = useRoute();
   const { theme, toggle } = useTheme();
   const tool = toolOf(route);
@@ -98,7 +101,7 @@ export function App() {
       <a className="skip" href="#content" onClick={(e) => { e.preventDefault(); main.current?.focus(); }}>
         Skip to the content
       </a>
-      <Header route={route} tool={tool} theme={theme} onTheme={toggle} />
+      <Header route={route} tool={tool} theme={theme} onTheme={toggle} said={said} />
       {tool && (
         <nav className="tools" aria-label="Tools">
           <ul ref={tabs}>

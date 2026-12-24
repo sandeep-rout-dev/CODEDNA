@@ -4,16 +4,13 @@ import { deleteClass, getClass, getReviews, getTests, markBackedUp } from "../st
 import { toFile } from "../store/saveFile";
 import { Bin, Save } from "../ui/classIcons";
 import { Confirm } from "./Confirm";
+import { saveAs } from "./saveAs";
 
 export async function saveToFile(id: string) {
   const saved = await getClass(id);
   if (!saved) return;
   const bytes = toFile(saved, await getReviews(id), await getTests(id));
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/gzip" }));
-  link.download = `${saved.title.replace(/[^\p{L}\p{M}\p{N} _-]+/gu, " ").trim() || "class"}.codedna`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+  saveAs(bytes, `${saved.title.replace(/[^\p{L}\p{M}\p{N} _-]+/gu, " ").trim() || "class"}.codedna`, "application/gzip");
   await markBackedUp(id).catch(console.warn); // only a reminder; the file itself was made
 }
 

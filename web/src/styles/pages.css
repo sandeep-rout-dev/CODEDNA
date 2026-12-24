@@ -162,3 +162,13 @@
   .tool-rows li { gap: 1rem; padding: 1.25rem 1.1rem; }
 }
 @media (max-width: 30rem) { .versus tbody tr::before, .versus tbody tr::after { display: none; } /* no room: the caption says it */ .points { grid-template-columns: minmax(0, 1fr); } .points li:nth-child(n + 2) { border-left: 0; border-top: 1px solid var(--line); } }
+
+/* A person's own account */
+.my-account .panel { max-width: 44rem; margin: 0 auto; }
+.my-account .who { display: flex; align-items: center; gap: 1.1rem; margin-bottom: 1.6rem; }
+.my-account .who .initial { width: 3.5rem; height: 3.5rem; font-size: 1.35rem; }
+.my-account .who p { display: grid; margin: 0; overflow-wrap: anywhere; }
+.my-account .who p span { color: var(--soft); font-size: 0.93rem; }
+.my-account ul { list-style: none; margin: 0.8rem 0; padding: 0; }
+.my-account li { padding: 0.7rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.my-account .actions { margin-top: 1.6rem; }

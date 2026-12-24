@@ -19,7 +19,6 @@ export const Upload = line(<path d="M12 16V4M7 9l5-5 5 5M4 20h16" />);
 export const Lock = line(<><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>);
 export const Person = line(<><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 5-5 8-5s6.5 1 8 5" /></>);
 export const Code = line(<path d="M8 5l-5 7 5 7M16 5l5 7-5 7" />);
-export const Mail = line(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M4 7l8 6 8-6" /></>);
 export const Pause = line(<path d="M9 6v12M15 6v12" />);
 export const Play = line(<path d="M8 5.5v13l10-6.5z" />);
 
