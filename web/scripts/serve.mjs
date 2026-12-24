@@ -1,6 +1,7 @@
 // Serves a built site with the real security headers from vercel.json, so that tests and
 // local previews run under the same rules as the published site.
 //   node scripts/serve.mjs dist 4817
+// A test build also gets an accounts server, with invented people instead of Google and GitHub.
 import { createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
@@ -14,9 +15,13 @@ const TYPES = {
   ".svg": "image/svg+xml", ".zip": "application/zip", ".txt": "text/plain; charset=utf-8",
 };
 
+const accounts = folder.includes("e2e") ? await import("./stand-in.mjs") : null;
+const site = `http://127.0.0.1:${port}`;
+const here = await accounts?.standIn(site);
+
 const seen = []; // every address asked for, so that tests can check what left the browser
 
-const server = createServer((request, response) => {
+const server = createServer(async (request, response) => {
   const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
   if (path === "/seen") {
     response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(seen));
@@ -27,6 +32,12 @@ const server = createServer((request, response) => {
   for (const rule of rules)
     if (new RegExp(`^${rule.source}$`).test(path))
       for (const { key, value } of rule.headers) response.setHeader(key, value);
+  if (path === "/stand-in/broken" && here) { // for tests: ?now=yes switches the accounts server off
+    here.broken = request.url.endsWith("=yes");
+    response.end();
+    return;
+  }
+  if (here && (await accounts.handle(here, site, request, response))) return;
   let size;
   try {
     const info = statSync(file);
@@ -47,4 +58,4 @@ server.on("upgrade", (request, socket) => {
   seen.push(request.url);
   socket.destroy();
 });
-server.listen(Number(port), "127.0.0.1", () => console.log(`http://127.0.0.1:${port}`));
+server.listen(Number(port), "127.0.0.1", () => console.log(site));
