@@ -1,5 +1,6 @@
 /* Plain elements, and the small parts used on every page. */
 * { box-sizing: border-box; }
+@media (min-width: 120.01rem) and (min-height: 60rem) { html { font-size: calc(62.5% + 0.3125vw); } } /* 16 px in a window of 1920, 18 px in one of 2560 */
 html { scroll-padding-top: 6rem; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.6 var(--text); -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-family: var(--heading); font-stretch: 84%; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance; }

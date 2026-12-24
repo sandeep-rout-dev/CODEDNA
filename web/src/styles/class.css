@@ -161,7 +161,7 @@
 .button.off { background: none; border-color: var(--line); color: var(--soft); font-weight: 500; pointer-events: none; }
 .pair-names { margin: 1.3rem 0 0.5rem; font: 900 clamp(2.3rem, 1.5rem + 2.8vw, 3.9rem)/0.92 var(--heading); font-stretch: 76%; letter-spacing: -0.03em; overflow-wrap: anywhere; }
 .pair-names span { color: var(--soft); font-weight: 600; } .pair-head .pair-names span { color: inherit; opacity: 0.72; }
-.pair-head { padding-top: 1.75rem; } .pair-head .place, .pair-head .to-list { color: inherit; font-weight: 600; } .pair-head .place { padding: 0.35rem 0.9rem; border-radius: 99px; background: var(--flood); } .pair-head .pair-names { margin-top: 1.4rem; } .pair-head .pair-score { color: inherit; margin: 0; font-weight: 500; }
+.pair-head { padding-top: 1.75rem; } .pair-head .place, .pair-head .to-list { color: inherit; font-weight: 600; } .pair-head .pair-names { margin-top: 1.4rem; } .pair-head .pair-score { color: inherit; margin: 0; font-weight: 500; }
 .pair-score { margin: 0 0 1.75rem; color: var(--soft); }
 .pair-picker { display: block; font-size: 0.92rem; font-weight: 600; }
 .pair-picker select { display: block; width: 100%; margin-top: 0.35rem; font-size: 1rem; font-weight: 400; }

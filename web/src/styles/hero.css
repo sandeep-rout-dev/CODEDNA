@@ -1,5 +1,5 @@
 /* The first screen: one colour from edge to edge, giant words with the DNA through them, and the card to play with. */
-.hero { --big: min(15.6vw, 24.5svh, (50vw + 37rem) / 5.45); position: relative; isolation: isolate; overflow: clip; margin-top: -4.5rem; padding: 4.5rem 0 3.5rem; min-height: 100svh; }
+.hero { --big: min(15.6vw, 24.5svh, (50vw + 37rem) / 5.45); position: relative; isolation: isolate; overflow: clip; display: flex; flex-direction: column; margin-top: -4.5rem; padding: 4.5rem 0 3.5rem; min-height: 100svh; }
 .flood { position: absolute; inset: 0; z-index: -1; background: var(--flood); clip-path: circle(0); }
 .headline { position: relative; display: grid; align-items: center; min-height: calc(var(--big) * 1.68 + 6.5rem); touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; -webkit-user-select: none; }
 .headline:active { cursor: grabbing; }
@@ -11,7 +11,7 @@
 .hero h1 span + span i { animation-delay: 0.1s; } .hero h1 i + i { animation-delay: 0.08s; }
 @keyframes settle { from { transform: translateY(0.16em) rotate(2deg); } }
 .headline .pause { position: absolute; right: 1.5rem; bottom: 0.5rem; z-index: 3; }
-.beginning { position: relative; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 2rem 4rem; align-items: start; }
+.beginning { position: relative; z-index: 3; margin-block: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); gap: 2rem 4rem; align-items: start; }
 .hero .sub { color: var(--on); font-size: 1.2rem; font-weight: 500; line-height: 1.5; max-width: 33rem; text-wrap: pretty; }
 .big-buttons { display: flex; flex-wrap: wrap; gap: 0.95rem; max-width: none; margin: 1.6rem 0 0; }
 .big-buttons > * { --high: 6px; min-height: 3.5rem; padding: 0 1.75rem; border-radius: 17px; font-family: var(--heading); font-size: 1.12rem; font-weight: 800; font-stretch: 88%; }

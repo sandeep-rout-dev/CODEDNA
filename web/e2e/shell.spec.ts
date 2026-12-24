@@ -28,14 +28,16 @@ test("nothing on the front page is cut off at the side", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("heading", { level: 1 }).waitFor();
-  for (const width of [320, 360, 390, 586, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
+  for (const [width, height] of [[320, 800], [360, 800], [390, 800], [586, 800], [680, 800], [768, 800], [1024, 800], [1152, 800], [1440, 800], [1920, 1200], [2560, 1600]]) {
+    await page.setViewportSize({ width, height });
     // The page itself cuts off what sticks out, so its width says nothing. These parts scroll, or are drawn to run off.
     const cut = await page.evaluate(() => [...document.querySelectorAll(".landing :is(h1, h2, h3, p, a, button, li, summary, dt, dd, code)")]
       .filter((e) => !e.closest(".cards, .static-code, .stage, [aria-hidden='true']") && e.getClientRects().length)
       .filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; })
       .map((e) => e.textContent!.slice(0, 40)));
     expect(cut, `at ${width}`).toEqual([]);
+    const code = await page.locator(".linked-code .static-code").evaluateAll((all) => all.map((e) => e.scrollWidth - e.clientWidth)); // the two that are there to be compared
+    expect(Math.max(...code), `the linked programs at ${width}`).toBeLessThanOrEqual(1);
   }
 });
 
@@ -147,6 +149,27 @@ test("nothing moves by itself for people who asked for less, and one press stops
   await page.getByRole("heading", { level: 1 }).waitFor();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await expect(page.getByRole("button", { name: "Stop the movement" }).first()).toBeHidden();
+  await expect.poll(async () => (await picture(page, ".headline .strand")).length).toBeGreaterThan(20_000);
+  const [strand, colour] = [await picture(page, ".headline .strand"), await world(page)];
+  await page.waitForTimeout(5000); // the strand is a drawing and the languages go by a clock: no list of animations knows them
+  expect(await picture(page, ".headline .strand") === strand).toBe(true);
+  expect(await world(page)).toBe(colour);
+});
+
+test("in high contrast, what is open or chosen stands out", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Safari has no such mode");
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  const paints = (all: string) => page.locator(all).evaluateAll((found) => found.map((e) => getComputedStyle(e).backgroundColor));
+  for (const [path, chosen, others] of [
+    ["/", ".keys [aria-pressed='true']", ".keys [aria-pressed='false']"], ["/", ".themes [aria-pressed='true']", ".themes [aria-pressed='false']"],
+    ["/tools/tester", "nav.tools [aria-current]", "nav.tools a:not([aria-current])"], ["/docs", ".steps [aria-selected='true']", ".steps [aria-selected='false']"],
+  ]) {
+    await page.goto(`/#${path}`);
+    await page.locator(chosen).first().waitFor();
+    const [mine, rest] = [await paints(chosen), await paints(others)];
+    expect(rest.length, chosen).toBeGreaterThan(1);
+    expect(rest, chosen).not.toContain(mine[0]);
+  }
 });
 
 const picture = (page: Page, canvas: string) => page.locator(canvas).first().evaluate((c: HTMLCanvasElement) => c.toDataURL());
@@ -187,6 +210,38 @@ test("another language fills the first screen with its colour, from the key that
   expect(await world(page)).toBe("green");
 });
 
+test("the last colour never comes back, neither when the next one has covered the screen nor when another key is pressed meanwhile", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("heading", { level: 1 }).waitFor();
+  const wrong = await page.evaluate(async () => {
+    const [screen, layer] = [".hero", ".flood"].map((s) => document.querySelector<HTMLElement>(s)!);
+    const keys = [...document.querySelectorAll<HTMLElement>(".keys button")];
+    const seen: string[] = [];
+    const watch = async (ms: number) => { // in every picture that is drawn: where nothing spreads, the screen has the colour of its world
+      for (const end = performance.now() + ms; performance.now() < end; await new Promise(requestAnimationFrame)) {
+        const { world } = document.documentElement.dataset;
+        if (!layer.getAnimations().length && !screen.classList.contains(`tint-${world}`)) seen.push(`${screen.className} in ${world}`);
+      }
+    };
+    for (const [key, ms] of [["Python", 500], ["Java", 500], ["JS", 2200], ["C", 2200]] as const) {
+      keys.find((k) => k.textContent!.split(",")[0] === key)!.click();
+      await watch(ms);
+    }
+    return [...seen, ...(screen.classList.contains("tint-blue") ? [] : [`in the end ${screen.className}`])];
+  });
+  expect(wrong).toEqual([]);
+});
+
+test("whoever is in the small program with the keyboard stays there", async ({ page }) => {
+  await page.goto("/");
+  const code = page.getByRole("group", { name: "The program in C++" });
+  await code.focus();
+  await page.waitForTimeout(5000); // by itself it would have gone on to the next language
+  await expect(code).toBeFocused();
+  await page.getByRole("group", { name: "Write it in" }).getByRole("button", { name: "Python" }).press("Enter");
+  await expect(page.getByRole("group", { name: "The program in Python" })).toBeVisible();
+});
+
 test("the first screen goes through the languages by itself until it is stopped", async ({ page }) => {
   await page.goto("/");
   await expect.poll(() => world(page)).toBe("green");
@@ -219,12 +274,33 @@ test("the story goes on as the page is scrolled, and shows every step at once wh
 
 test("a theme chosen on the front page spreads over it, and is remembered", async ({ page }) => {
   await page.goto("/");
+  await page.evaluate(() => { // counts what is asked to spread, however soon it is over
+    const seen = window as unknown as { spreads: number };
+    seen.spreads = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...how) { if (String((how[1] as KeyframeAnimationOptions)?.pseudoElement).includes("view-transition-new")) seen.spreads++; return animate.apply(this, how); };
+  });
   const looks = page.getByRole("region", { name: "Three ways to look at it" });
   await looks.getByRole("button", { name: /^Dark/ }).click();
   await expect(looks.getByRole("button", { name: /^Dark/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(12, 10, 20)");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { spreads: number }).spreads === ("startViewTransition" in document ? 1 : 0))).toBe(true);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("a press while a theme spreads is not lost", async ({ page }) => {
+  await page.goto("/#/docs");
+  const [button, about] = [page.getByRole("button", { name: /^Switch to/ }), page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" })];
+  const middle = async (what: Locator) => { const { x, y, width, height } = (await what.boundingBox())!; return [x + width / 2, y + height / 2] as const; };
+  const [[x, y], [toX, toY]] = [await middle(button), await middle(about)];
+  await page.mouse.click(x, y); // the mouse itself: from light over dark to glow, as fast as someone presses twice
+  await page.waitForTimeout(200);
+  await page.mouse.click(x, y);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "glow");
+  await page.waitForTimeout(200);
+  await page.mouse.click(toX, toY);
+  await expect(page.getByRole("heading", { level: 1, name: "About CodeDNA" })).toBeVisible();
 });
 
 test("the theme keys at the foot of a page can be pressed on a large screen", async ({ page }) => {
@@ -263,7 +339,7 @@ test("whatever gets the focus on the front page can be seen, on the way down and
 });
 
 test("the strand never passes behind a word in the header", async ({ page }) => {
-  for (const [width, path] of [[1024, "/docs"], [1280, "/benchmarks"], [1280, "/tools/similarity"], [1440, "/class/sample/pair/1"], [1920, "/privacy"], [1280, "/"]] as const) {
+  for (const [width, path] of [[1024, "/docs"], [1280, "/benchmarks"], [1280, "/tools/similarity"], [1440, "/class/sample/pair/1"], [1920, "/privacy"], [1280, "/"], [900, "/"], [390, "/"]] as const) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`/#${path}`);
     await page.locator(path === "/" ? ".headline .strand" : ".page-strand canvas").first().waitFor();
@@ -272,7 +348,7 @@ test("the strand never passes behind a word in the header", async ({ page }) => 
       const behind = await page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>(".headline .strand, .page-strand canvas")].flatMap((canvas) => {
         const at = canvas.getBoundingClientRect();
         const sharp = canvas.width / at.width;
-        const clear = parseFloat(/(?:transparent|rgba\(0, 0, 0, 0\)) ([\d.]+)px/.exec(getComputedStyle(canvas.parentElement!).maskImage)?.[1] ?? "-1"); // left out down to here
+        const clear = parseFloat(/(?:transparent|rgba\(0, 0, 0, 0\)) ([\d.]+)px/.exec(getComputedStyle(canvas.classList.contains("strand") ? canvas : canvas.parentElement!).maskImage)?.[1] ?? "-1"); // left out down to here
         return [...document.querySelectorAll(".site-head :is(.pages > a, .tools-button, .log-in, .brand)")].filter((word) => {
           const { left, top, bottom, width: wide, height } = word.getBoundingClientRect();
           if (!wide || bottom - at.top < clear) return false;
@@ -305,6 +381,7 @@ test("covering the names leaves the structure to be seen", async ({ page }) => {
   await scrollTo(page, page.getByRole("checkbox", { name: "Cover the names" }));
   await page.getByRole("checkbox", { name: "Cover the names" }).check();
   await expect(name).toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  await expect(page.locator(".sheet-of .hl-keyword").first()).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
   await page.getByRole("checkbox", { name: "Cover the names" }).uncheck();
   await expect(name).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
 });

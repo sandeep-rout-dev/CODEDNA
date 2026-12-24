@@ -83,6 +83,14 @@ Only menus and windows that open over the page have a soft shadow. Buttons, card
 colour around them, and buttons go down when pressed. The page, tab or language that is open is the key
 that is down. Anything that is on or off is a switch. Panels are never put inside panels.
 
+## Every screen and every reader
+
+- From a phone 320 pixels wide to a 4K screen nothing is cut off. In windows wider than 1,920 pixels everything grows a little.
+- On a phone held sideways the story's picture stays beside the words instead of above them.
+- In the high contrast mode of Windows the strand leaves the large words alone, and what is open, chosen or marked is
+  drawn in the reader's own highlight colour.
+- Names in any alphabet work: letters that join, as in Hindi and Arabic, stay together.
+
 ## Movement
 
 - **The strand** turns, swells towards the mouse, and can be spun with a finger. On the first screen half of
@@ -101,6 +109,7 @@ that is down. Anything that is on or off is a switch. Panels are never put insid
 ## Pages
 
 **Frame.** A header in the colour of the page, clear at the very top so that the strand passes behind it.
+Words on a title's band keep a little of its colour around every letter, so that the strand never touches them.
 Its Tools menu, and the one menu on a phone, show every place as a key in its own colour. The footer is
 dark in every theme and ends in the name, as wide as the window.
 

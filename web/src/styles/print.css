@@ -10,6 +10,7 @@
   }
   @page { margin: 14mm; }
   body { font-size: 10pt; }
+  * { text-shadow: none !important; }
   .site-head, .site-foot, nav.tools, .skip, .options { display: none; }
   .report { display: block; }
   .page, .paper { width: auto; max-width: none; padding: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
