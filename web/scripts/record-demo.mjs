@@ -52,7 +52,11 @@ try {
     }
   })();
 
-  await wait(1800);
+  await wait(1000);
+  await page.getByLabel("Put your name in the code").pressSequentially("Asha", { delay: 160 });
+  await wait(700);
+  await button("Python").click(); // the colour of the page changes, the DNA doesn't
+  await wait(2200);
   await button("Compare two programs").click();
   await result.waitFor();
   await wait(2800);

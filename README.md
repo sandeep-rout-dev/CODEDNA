@@ -6,7 +6,7 @@
 >
 > Scores are evidence for a person to review, not a verdict. Very short programs often look alike by chance: see [the benchmarks](docs/BENCHMARKS.md), including what doesn't work.
 
-![A tour of CodeDNA: a C++ program compared with its Python translation, a class heatmap, the graph of linked submissions, and the reasons for one pair](docs/img/demo.gif)
+![A tour of CodeDNA: a name typed into a small program that is then written in Python while its DNA stays the same, a C++ program compared with its Python translation, a class heatmap, the graph of linked submissions, and the reasons for one pair](docs/img/demo.gif)
 
 ## Why another similarity tool
 

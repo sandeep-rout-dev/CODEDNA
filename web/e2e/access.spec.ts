@@ -27,8 +27,9 @@ for (const theme of ["light", "dark", "glow"])
     await page.getByRole("button", { name: "Menu" }).click();
     expect(await problems(page), "the menu on a phone").toEqual([]);
     await page.setViewportSize({ width, height });
-    for (const path of ["/docs", "/about", "/privacy", "/tools/similarity", "/tools/batch", "/tools/templates", "/nowhere"])
-      await check(path, () => page.getByRole("heading", { level: 1 }).waitFor());
+    for (const [path, name] of [["/docs", "How it works"], ["/about", "About CodeDNA"], ["/privacy", "Privacy"], ["/tools/similarity", "Similarity Check"],
+      ["/tools/batch", "Batch Check"], ["/tools/templates", "Templates"], ["/nowhere", "Page not found"]])
+      await check(path, () => page.getByRole("heading", { level: 1, name }).waitFor()); // its own title: the last page's is still there for a moment
     await check("/tools/graph", () => page.getByRole("img", { name: /A graph of/ }).waitFor());
     await check("/tools/tester", () => page.getByRole("table").waitFor());
     await check("/tools/explain", () => page.getByRole("heading", { name: "Why these two?" }).waitFor());

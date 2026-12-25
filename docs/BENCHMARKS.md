@@ -131,6 +131,8 @@ PROGpedia problem 34, real student submissions, 16 logical cores, single runs in
 In class mode, all 1,316 labelled copies in IR-Plag, Java/C++ and ConPlag are compared; none are skipped.
 
 ## Landing page (Lighthouse)
+**The site as it looks now, 25 December 2026:** performance 95, 98 and 98 in three mobile runs and 100 in three desktop runs; accessibility, best practices and SEO 100 in every run. This was the build to be published, served by the same laptop that measured it, with the live site's headers and compression. That leaves out the way to the real host, so the live site can score lower on mobile.
+
 **The first redesign, 24 December 2026, replaced a day later:** 100 in performance, accessibility, best practices and SEO, in all three desktop and all three mobile runs. This was the build to be published, served by the same laptop that measured it, with the live site's headers and compression. That leaves out the way to the real host, so the live site can score lower on mobile.
 
 **The live site before the redesign,** https://codedna-ochre.vercel.app, on 22 December 2026. Lighthouse 13.9.1 with its default mobile settings and its desktop preset, one run at a time from one laptop.
