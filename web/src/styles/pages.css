@@ -105,7 +105,7 @@
 .points li { display: grid; gap: 0.35rem; align-content: start; padding: 1.75rem; color: var(--soft); }
 .points li + li { border-left: 1px solid var(--line); }
 .points .tool-icon { margin-bottom: 0.6rem; }
-.points b { color: var(--ink); font: 700 1.15rem/1.3 var(--heading); }
+.points b { color: var(--ink); font: 700 1.15rem/1.3 var(--heading); font-stretch: 84%; letter-spacing: -0.015em; }
 
 /* Benchmarks: tables whose cells are bars as well */
 .benchmarks > section + section { margin-top: 2rem; }
@@ -131,7 +131,7 @@
 .measured .main .lane i { background: var(--go); }
 /* Three tools beside each other need long bars: each programs' row has the bars one under the other, and the scale below. */
 .versus tbody tr { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); padding: 1.5rem 0 1.25rem; }
-.versus tbody th { grid-row: 1 / span 3; align-self: start; font: 700 1.15rem/1.35 var(--heading); }
+.versus tbody th { grid-row: 1 / span 3; align-self: start; font: 700 1.15rem/1.35 var(--heading); font-stretch: 84%; letter-spacing: -0.015em; }
 .versus thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .versus td { grid-column: 2; grid-template-columns: 5rem minmax(0, 1fr) 3.4rem; min-height: 2rem; }
 .versus td::before { content: attr(data-name); content: attr(data-name) / ""; color: var(--soft); font-size: 0.92rem; }
@@ -153,15 +153,17 @@
 }
 
 /* Something is missing */
+main:has(.nothing-here) { background: var(--flood); color: var(--on); }
 .nothing-here { text-align: center; padding: 3rem 0; }
-.nothing-here p { text-wrap: balance; margin-left: auto; margin-right: auto; }
+.nothing-here h1 { font-size: clamp(3.4rem, 1.4rem + 7.6vw, 8rem); letter-spacing: -0.035em; color: var(--on-big); }
+.nothing-here p { font-size: 1.2rem; font-weight: 500; text-wrap: balance; margin-left: auto; margin-right: auto; }
 .nothing-here .actions { justify-content: center; }
-.missing-piece { width: min(100%, 27rem); }
+.missing-piece { width: min(100%, 40rem); }
 .missing-piece path { fill: none; stroke-width: 6; stroke-linecap: round; }
 .missing-piece .violet { stroke: var(--violet); } .missing-piece .teal { stroke: var(--teal); } .missing-piece .amber { stroke: var(--amber); }
 .missing-piece .pink { stroke: var(--pink); } .missing-piece .green { stroke: var(--green); } .missing-piece .blue { stroke: var(--blue); }
-.missing-piece .front path { stroke: var(--violet); } .missing-piece .back path { stroke: var(--teal); }
-.missing-piece .gap { stroke: var(--hair); stroke-dasharray: 1 12; }
+.missing-piece :is(.front, .back) path { stroke: var(--tube); stroke-width: 9; }
+.missing-piece :is(.front, .back) .gap { stroke: var(--on); stroke-width: 6; stroke-dasharray: 1 12; }
 
 /* On smaller windows */
 @media (max-width: 64rem) {
@@ -183,13 +185,13 @@
 @media (max-width: 30rem) { .versus tbody tr::before, .versus tbody tr::after { display: none; } /* no room: the caption says it */ .points { grid-template-columns: minmax(0, 1fr); } .points li:nth-child(n + 2) { border-left: 0; border-top: 1px solid var(--line); } }
 
 /* A person's own account: their card on the left, what it keeps on the right */
-.my-account > .panel { max-width: 44rem; margin: 0 auto; box-shadow: var(--shadow); }
+.my-account > .panel { max-width: 44rem; margin: 0; box-shadow: var(--shadow); }
 .profile { display: grid; grid-template-columns: 21rem minmax(0, 1fr); align-items: start; gap: 1.5rem; }
 .profile > .panel { padding: 2rem; box-shadow: var(--shadow); }
 .profile .who { position: relative; display: grid; justify-items: center; gap: 1.1rem; padding: 2.5rem 1.5rem 0; border-radius: 28px; overflow: hidden; text-align: center; background: var(--night); color: #fff; box-shadow: var(--shadow); }
 .profile .who .initial { width: 7rem; height: 7rem; font-size: 3.4rem; background: var(--w); color: #160a33; box-shadow: inset 0 4px 5px #ffffff80, 0 7px 0 var(--d); }
 .profile .who p { display: grid; gap: 0.2rem; margin: 0.4rem 0 0; overflow-wrap: anywhere; max-width: 100%; }
-.profile .who p b { font: 800 1.6rem/1.15 var(--heading); letter-spacing: -0.03em; }
+.profile .who p b { font: 800 1.6rem/1.15 var(--heading); font-stretch: 84%; letter-spacing: -0.015em; }
 .profile .who p span { color: #d9d3f0; font-size: 0.93rem; }
 .name-strip { display: block; width: calc(100% + 3rem); height: 5.5rem; margin-top: 0.6rem; }
 .band-0 { fill: #8f7bff; } .band-1 { fill: #2fd0b0; } .band-2 { fill: #ff6cae; } .band-3 { fill: #ffb52e; }

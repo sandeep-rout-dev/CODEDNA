@@ -10,6 +10,41 @@ const KEY = "codedna-theme"; // also read by public/theme.js, before the page is
 /** What the button in the header changes to. */
 export const nextTheme = (now: Theme) => THEMES[(THEMES.indexOf(now) + 1) % THEMES.length];
 
+/** While the new colours spread, the browser gives every press to <html>. A press then ends the change at once, and goes to what lies under it. */
+function passOn(change: ViewTransition) {
+  const root = document.documentElement;
+  let [over, pressed] = [false, false];
+  const under = ({ clientX, clientY }: MouseEvent) => document.elementFromPoint(clientX, clientY);
+  const down = (e: PointerEvent) => {
+    if (over || !e.isTrusted || e.target !== root) return;
+    pressed = true;
+    e.stopImmediatePropagation(); // an open menu would take it for a press outside
+    change.skipTransition();
+    const { clientX, clientY, pointerId, pointerType, button } = e;
+    void change.finished.then(() => under(e)?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX, clientY, pointerId, pointerType, button })));
+  };
+  const click = (e: MouseEvent) => {
+    if (!pressed) return;
+    pressed = false;
+    if (e.target !== root) return; // it got there by itself
+    e.stopImmediatePropagation();
+    void change.finished.then(() => {
+      const to = under(e)?.closest<HTMLElement>("a, button, summary, label, input, select, textarea");
+      to?.focus({ preventScroll: true });
+      to?.click();
+    });
+  };
+  window.addEventListener("pointerdown", down, true);
+  window.addEventListener("click", click, true);
+  void change.finished.finally(() => {
+    over = true;
+    setTimeout(() => { // the click of the last press comes after the change
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("click", click, true);
+    }, 1000);
+  });
+}
+
 function remembered(): Theme {
   try {
     return THEMES.find((t) => t === localStorage.getItem(KEY)) ?? "light";
@@ -35,13 +70,7 @@ export function useTheme() {
       const change = document.startViewTransition(() => flushSync(() => setTheme(next)));
       change.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
         { duration: 750, easing: "cubic-bezier(0.55, 0, 0.35, 1)", pseudoElement: "::view-transition-new(root)" }), () => {}); // the next press can end it early
-      const pass = ({ target, clientX, clientY }: MouseEvent) => { // the browser gives every press to <html> meanwhile: end the change, and pass it on
-        if (target !== document.documentElement) return;
-        change.skipTransition();
-        void change.finished.then(() => document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("a, button, summary, label, input, select")?.click());
-      };
-      document.addEventListener("click", pass, true);
-      void change.finished.finally(() => setTimeout(() => document.removeEventListener("click", pass, true)));
+      passOn(change);
     } else setTheme(next);
     try {
       localStorage.setItem(KEY, next);

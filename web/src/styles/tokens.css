@@ -85,15 +85,15 @@
 .tint-coral { --c: var(--coral); --b: var(--coral-bg); }
 
 /* Worlds. Each tool, page and language has a bright colour that fills whole parts of the page: --w, and --d, a darker
-   one of the same hue. <html data-world> is the one the visitor is in; a tint- class starts another inside it. */
-.tint-violet, [data-world="violet"] { --w: #a18bff; --d: #8066f2; } .tint-teal, [data-world="teal"] { --w: #37d3dd; --d: #11b1bf; }
-.tint-pink, [data-world="pink"] { --w: #ff86c0; --d: #f05aa3; } .tint-green, [data-world="green"] { --w: #34dd9a; --d: #14bd78; }
-.tint-blue, [data-world="blue"] { --w: #58b4ff; --d: #2f96ec; } .tint-amber, [data-world="amber"] { --w: #ffd23f; --d: #efb70c; }
-.tint-coral, [data-world="coral"] { --w: #ff7d5c; --d: #ea5834; }
+   one of the same hue. In the dark theme it is filled with --deep, in glow with --plum: mixed from the bright one, they would be grey. <html data-world> is the one the visitor is in; a tint- class starts another inside it. */
+.tint-violet, [data-world="violet"] { --w: #a18bff; --d: #8066f2; --deep: #2a1f66; --plum: #552690; } .tint-teal, [data-world="teal"] { --w: #37d3dd; --d: #11b1bf; --deep: #06404a; --plum: #145377; }
+.tint-pink, [data-world="pink"] { --w: #ff86c0; --d: #f05aa3; --deep: #561539; --plum: #84206c; } .tint-green, [data-world="green"] { --w: #34dd9a; --d: #14bd78; --deep: #07422d; --plum: #17595a; }
+.tint-blue, [data-world="blue"] { --w: #58b4ff; --d: #2f96ec; --deep: #0c2f5e; --plum: #313c9a; } .tint-amber, [data-world="amber"] { --w: #ffd23f; --d: #efb70c; --deep: #4a3300; --plum: #803e2e; }
+.tint-coral, [data-world="coral"] { --w: #ff7d5c; --d: #ea5834; --deep: #591e10; --plum: #8a2648; }
 /* What it fills, the flat shadow on it, the words on it, and its large words. */
 [class*="tint-"], [data-world], [data-theme="light"][class*="tint-"] { --flood: var(--w); --shade: var(--d); --base: var(--d); --on: #160a33; --on-big: #160a33; --tube: #ffffff; --step: #160a33; --chip: #ffffff; }
-[data-theme="dark"] [class*="tint-"]:not([data-theme="light"], [data-theme="glow"]), [data-theme="dark"]:is([data-world], [class*="tint-"]) { --flood: color-mix(in srgb, var(--w) 14%, #0f0b1c); --shade: color-mix(in srgb, var(--w) 6%, #06050c); --base: color-mix(in srgb, var(--w) 42%, #0c0a14); --on: #ffffff; --on-big: var(--w); --tube: #f1eef9; --step: #6d6390; --chip: var(--w); }
-[data-theme="glow"] [class*="tint-"]:not([data-theme="light"], [data-theme="dark"]), [data-theme="glow"]:is([data-world], [class*="tint-"]) { --flood: color-mix(in srgb, var(--w) 17%, #3b1057); --shade: color-mix(in srgb, var(--w) 8%, #1c0b2b); --base: color-mix(in srgb, var(--w) 42%, #3b1057); --on: #fff1ea; --on-big: color-mix(in srgb, var(--w) 62%, #ffffff); --tube: #ffe9df; --step: #8c5fb3; --chip: var(--w); }
+[data-theme="dark"] [class*="tint-"]:not([data-theme="light"], [data-theme="glow"]), [data-theme="dark"]:is([data-world], [class*="tint-"]) { --flood: var(--deep); --shade: color-mix(in srgb, var(--deep) 45%, #06050c); --base: color-mix(in srgb, var(--w) 42%, #0c0a14); --on: #ffffff; --on-big: var(--w); --tube: #f1eef9; --step: #6d6390; --chip: var(--w); }
+[data-theme="glow"] [class*="tint-"]:not([data-theme="light"], [data-theme="dark"]), [data-theme="glow"]:is([data-world], [class*="tint-"]) { --flood: var(--plum); --shade: color-mix(in srgb, var(--plum) 45%, #1c0b2b); --base: color-mix(in srgb, var(--w) 42%, #3b1057); --on: #fff1ea; --on-big: color-mix(in srgb, var(--w) 62%, #ffffff); --tube: #ffe9df; --step: #8c5fb3; --chip: var(--w); }
 .flooded { --focus: var(--on); --link: var(--on); --hair: transparent; --key-edge: color-mix(in srgb, var(--d) 72%, #160a33); --go-edge: color-mix(in srgb, var(--d) 72%, #160a33); color: var(--on); background: var(--flood); }
 [data-theme="dark"] .flooded { --go: var(--w); --key-edge: #06050c; } [data-theme="glow"] .flooded { --go: var(--w); --key-edge: #12051d; }
 /* Panels and windows on such a part go back to what the rest of the page has. */

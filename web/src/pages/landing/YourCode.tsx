@@ -21,9 +21,9 @@ export function asName(typed: string) {
 }
 
 let ruler: CanvasRenderingContext2D | null | undefined;
-/** How wide a text is, counted in letters of the code's own font. Names such as 李小龙 and संदीप are measured: that font doesn't have them. */
+/** How wide a text is, counted in letters of the code's own font. Names such as 李小龙 and संदीप are measured: that font doesn't have their letters. */
 export function lettersWide(text: string) {
-  if (/^[ -~]*$/.test(text)) return text.length;
+  if (/^[ -~\p{Script=Latin}\p{Script=Cyrillic}]*$/u.test(text)) return [...text].length;
   ruler ??= document.createElement("canvas").getContext("2d");
   if (!ruler) return [...text].length;
   ruler.font = '500 100px "IBM Plex Mono", ui-monospace, Consolas, monospace';

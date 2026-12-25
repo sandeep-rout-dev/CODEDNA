@@ -225,7 +225,8 @@ export function Story({ you: { name, language, own }, still, end }: { you: You; 
       setAt(Math.round(raw));
       return reduced ? Math.round(raw) : whole + ease((raw - whole - 0.24) / 0.52);
     };
-    const show = () => draw(canvas, now.at, now.turned, language, name);
+    const stays = () => getComputedStyle(canvas.parentElement!).position !== "static"; // else there is no room for it: it shows one step, the DNA
+    const show = () => draw(canvas, stays() ? now.at : 3, now.turned, language, name);
     const step = (time: number) => {
       const ms = Math.min(50, time - last);
       last = time;
@@ -246,7 +247,7 @@ export function Story({ you: { name, language, own }, still, end }: { you: You; 
       frame = requestAnimationFrame(step);
     });
     const sized = new ResizeObserver(show);
-    inView.observe(canvas);
+    inView.observe(list.current!.parentElement!);
     sized.observe(canvas);
     void document.fonts?.load?.('500 20px "IBM Plex Mono"').then(show, () => {});
     return () => {

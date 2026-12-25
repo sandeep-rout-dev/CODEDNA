@@ -28,9 +28,9 @@ function plan(width: number, height: number, letter: number, free: ReturnType<ty
   const down = height * 1.04 - y;
   const widest = Math.min(height * 0.24, width * 0.085, 125);
   const edge = width / 2 + Math.min(38.75 * letter, width / 2 - 1.5 * letter); // where the panel under the title ends
-  const out = width * 0.87 + widest - edge; // how much of the strand would look out beside it: not just a sliver
-  const goal = out > 0 && out < widest * 0.95 ? edge - widest * 1.15 : width * 0.87;
-  const across = Math.min(Math.max(goal - x, height * 0.3), down * 0.95); // towards the lower right-hand corner, but steep
+  const far = Math.min(Math.max(width * 0.87 - x, height * 0.3), down * 0.95); // towards the lower right-hand corner, but steep
+  const out = x + far + widest * 1.15 - edge; // how much of it would look out beside the panel: all of it or nothing, not a piece
+  const across = out > 0 && out < widest * 1.9 ? Math.max(far - out, height * 0.3) : far;
   const lean = across / down; // a leaning strand takes more room from side to side, and moves on while it passes the header's words
   const room = free && free.wide > 220 ? (free.wide / 2 - 16 - 18 * lean) / Math.hypot(1, lean) / 1.18 : Infinity;
   const radius = Math.min(widest, room);

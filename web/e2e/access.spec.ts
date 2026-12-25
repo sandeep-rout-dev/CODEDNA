@@ -1,19 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { problems } from "./contrast";
 import { classZip } from "./example";
-
-/** The drawings are left out meanwhile: axe can't judge words that lie over a picture, and would say nothing about them. */
-async function problems(page: Page) {
-  const drawings = (show: boolean) => page.evaluate((shown) => {
-    for (const e of document.querySelectorAll<HTMLElement>(".strand, .flood, .page-strand, .lying canvas")) shown ? e.style.removeProperty("display") : e.style.setProperty("display", "none", "important");
-  }, show);
-  await drawings(false);
-  const { violations, incomplete } = await new AxeBuilder({ page }).analyze();
-  const undecided = await page.evaluate((all) => all.filter((target) => document.querySelector(target)?.closest(".site-head, .tool-head, nav.tools, .hero")),
-    incomplete.filter((v) => v.id === "color-contrast").flatMap((v) => v.nodes.map((n) => String(n.target[0]))));
-  await drawings(true);
-  return [...violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target).join(" | ")}`), ...undecided.map((target) => `contrast not decided: ${target}`)];
-}
 
 test.setTimeout(240_000);
 
@@ -40,7 +27,7 @@ for (const theme of ["light", "dark", "glow"])
     await page.getByRole("button", { name: "Menu" }).click();
     expect(await problems(page), "the menu on a phone").toEqual([]);
     await page.setViewportSize({ width, height });
-    for (const path of ["/docs", "/about", "/privacy", "/tools/batch", "/tools/templates"])
+    for (const path of ["/docs", "/about", "/privacy", "/tools/similarity", "/tools/batch", "/tools/templates", "/nowhere"])
       await check(path, () => page.getByRole("heading", { level: 1 }).waitFor());
     await check("/tools/graph", () => page.getByRole("img", { name: /A graph of/ }).waitFor());
     await check("/tools/tester", () => page.getByRole("table").waitFor());

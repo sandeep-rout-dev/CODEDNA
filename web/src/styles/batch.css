@@ -9,13 +9,13 @@
 .drop > p { margin: 0; }
 .drop .quiet span { display: inline-block; } /* so that a narrow screen breaks the line between the two sentences */
 .drop > .notice { margin-top: 1.1rem; }
-.panel .drop-title { font: 800 1.55rem/1.2 var(--heading); letter-spacing: -0.03em; margin: 1.75rem 0 0.5rem; }
+.panel .drop-title { font: 800 1.55rem/1.2 var(--heading); font-stretch: 84%; letter-spacing: -0.015em; margin: 1.75rem 0 0.5rem; }
 .drop .actions { justify-content: center; margin: 1.4rem 0 0; }
 /* The tool's icon, with two sheets of code behind it that move apart when files are held over the area. */
 .papers { position: relative; display: grid; place-items: center; }
-.papers .tool-icon { position: relative; width: 5rem; height: 5rem; border-radius: 20px; box-shadow: var(--lift); }
+.papers .tool-icon { position: relative; width: 5rem; height: 5rem; border-radius: 20px; box-shadow: var(--shadow); }
 .papers .tool-icon svg { width: 2.4rem; height: 2.4rem; }
-.papers .spinner { width: 2.4rem; height: 2.4rem; border-width: 4px; border-color: color-mix(in srgb, var(--c) 22%, transparent); border-top-color: var(--c); }
+.papers .spinner { width: 2.4rem; height: 2.4rem; border-width: 4px; border-color: color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor; }
 .papers > i { position: absolute; width: 4.1rem; height: 5rem; border-radius: 10px; border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform 0.25s;
               background: linear-gradient(var(--c) 0 0) 0.6rem 0.8rem / 1.7rem 4px, linear-gradient(var(--hair) 0 0) 0.6rem 1.55rem / 2.6rem 4px, linear-gradient(var(--hair) 0 0) 1.1rem 2.3rem / 1.9rem 4px, linear-gradient(var(--hair) 0 0) 0.6rem 3.05rem / 2.2rem 4px, var(--sheet); background-repeat: no-repeat; }
 .papers > :nth-child(1) { transform: translate(-3rem, 0.1rem) rotate(-11deg); }
@@ -44,18 +44,18 @@
 .saved > .button { margin-top: 0.8rem; }
 .saved > .button + .quiet { font-size: 0.87rem; margin: 0.6rem 0 1.25rem; }
 .sample { position: relative; align-self: stretch; display: flex; align-items: center; gap: 0.9rem; margin-top: auto; padding: 1rem 1.1rem; border-radius: 14px; background: var(--b); transition: box-shadow 0.15s; }
-.sample:hover { box-shadow: var(--lift); }
+.sample:hover { box-shadow: 0 5px 0 var(--base); }
 .sample > div { flex: 1; }
 .sample a { color: var(--ink); font-weight: 600; text-decoration: none; }
 .sample p { margin: 0.1rem 0 0; font-size: 0.9rem; line-height: 1.45; color: var(--soft); }
-.sample .tool-icon { background: var(--sheet); }
+.sample .tool-icon { background: var(--sheet); color: var(--c); }
 .sample svg { transition: transform 0.15s; }
 
 /* What was found in the files */
 .found { margin-top: 1.5rem; }
 .found h2:focus { outline: none; }
 .found-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.2rem 1.5rem; margin-bottom: 0.9rem; }
-.panel .found-head h2 { font: 800 1.55rem/1.2 var(--heading); letter-spacing: -0.03em; margin: 0; }
+.panel .found-head h2 { font: 800 1.55rem/1.2 var(--heading); font-stretch: 84%; letter-spacing: -0.015em; margin: 0; }
 .found-head p { grid-area: 2 / 1 / auto / 3; margin: 0; }
 .tally { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
 .tally li { padding: 0.2rem 0.7rem; border-radius: 99px; background: var(--raised); color: var(--soft); }

@@ -17,7 +17,7 @@
 /* The picture stays above the words. On a phone held sideways there is no room for that, and it stays beside them. */
 @media (max-width: 60rem) and (min-height: 30.01rem), (max-width: 34.99rem) {
   .telling { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .picture { grid-row: 1; z-index: 1; height: 50svh; margin: 0 -1rem; background: linear-gradient(#160a33 94%, #160a3300); } .picture canvas { width: 100%; }
+  .picture { grid-row: 1; z-index: 1; height: 50svh; margin: 0 -1rem; background: linear-gradient(#160a33 94%, #160a3300); } .picture canvas { width: 100%; mask-image: linear-gradient(#000 80%, transparent 95%); }
   .telling ol { padding-bottom: 6svh; } .telling a { scroll-margin-top: calc(50svh + 2rem); } /* never under the picture when it gets the focus */
   .telling li { min-height: 48svh; } .telling li::before { font-size: 3.4rem; margin-bottom: 0.8rem; }
 }

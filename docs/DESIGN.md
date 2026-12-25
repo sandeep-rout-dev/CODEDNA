@@ -57,7 +57,7 @@ with ink on it. `<html data-world>` says which one the visitor is in.
 |---|---|---|---|
 | Page, panel | `#FFFFFF` | `#0C0A14`, `#171424` | `#1C0B2B`, `#2B1341` |
 | Text, quiet text | ink `#160A33`, `#574D70` | `#F1EEF9`, `#AEA6C4` | `#FBF1F3`, `#CDB9D3` |
-| A world | its bright colour, ink on it | a deep shade of it, large words in the bright colour | the same, on plum |
+| A world | its bright colour, ink on it | a deep colour of its own, large words in the bright one | the same, a little warmer |
 | Main button | ink, white words, a violet edge | white, ink words | coral, plum words |
 
 A world marks a place and never carries a meaning by itself. **Colours with a meaning, the same
@@ -85,7 +85,8 @@ that is down. Anything that is on or off is a switch. Panels are never put insid
 
 ## Every screen and every reader
 
-- From a phone 320 pixels wide to a 4K screen nothing is cut off. In windows wider than 1,920 pixels everything grows a little.
+- From a phone 320 pixels wide to a 4K screen nothing is cut off. In windows wider than 1,920 and at
+  least 960 pixels high everything grows with them.
 - On a phone held sideways the story's picture stays beside the words instead of above them.
 - In the high contrast mode of Windows the strand leaves the large words alone, and what is open, chosen or marked is
   drawn in the reader's own highlight colour.

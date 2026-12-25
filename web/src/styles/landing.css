@@ -155,6 +155,7 @@ path.p-amber { fill: none; stroke: var(--p-amber); stroke-width: 2.5; stroke-lin
 .questions summary:hover svg { transform: rotate(90deg); }
 .questions details[open] svg { transform: rotate(45deg); }
 .questions details p { margin: 0; padding: 0 1.5rem 1.5rem; max-width: 44rem; color: var(--soft); }
+@media (min-width: 60.01rem) { .questions > :first-child { position: sticky; top: 7.5rem; align-self: start; } }
 @media (max-width: 60rem) { .questions { grid-template-columns: minmax(0, 1fr); padding: 4rem 0; } }
 .last { touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; -webkit-user-select: none; position: relative; isolation: isolate; overflow: clip; display: grid; justify-items: center; align-content: center; gap: 2.5rem; min-height: min(46rem, 92svh); padding: 6rem 1rem; text-align: center; }
 .last:active { cursor: grabbing; }

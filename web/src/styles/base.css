@@ -1,11 +1,12 @@
 /* Plain elements, and the small parts used on every page. */
 * { box-sizing: border-box; }
-@media (min-width: 120.01rem) and (min-height: 60rem) { html { font-size: calc(62.5% + 0.3125vw); } } /* 16 px in a window of 1920, 18 px in one of 2560 */
+@media (min-width: 120.01rem) and (min-height: 60rem) { html { font-size: calc(25% + 0.625vw); } } /* 16 px in a window of 1920, 20 px in one of 2560 */
 html { scroll-padding-top: 6rem; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.6 var(--text); -webkit-font-smoothing: antialiased; }
 h1, h2, h3 { font-family: var(--heading); font-stretch: 84%; line-height: 1.1; letter-spacing: -0.015em; text-wrap: balance; }
 h1 { font-size: clamp(2.4rem, 1.6rem + 3vw, 4rem); font-weight: 900; font-stretch: 76%; line-height: 0.95; letter-spacing: -0.03em; margin: 0.5rem 0 0.75rem; overflow-wrap: anywhere; }
 h2 { font-size: 1.5rem; font-weight: 800; margin: 2.25rem 0 0.6rem; }
+h1, h2, .way b, .tool-card > b, .telling h3, .points b, .big-buttons > * { word-spacing: 0.07em; } /* the letters stand close, the words don't */
 h3 { font-size: 1.2rem; font-weight: 800; }
 p { margin: 0.5rem 0; max-width: 70ch; text-wrap: pretty; }
 a { color: var(--link); text-underline-offset: 0.18em; }
@@ -95,7 +96,7 @@ caption { text-align: left; color: var(--soft); font-size: 0.92rem; padding: 0 0
 .number { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* The square that holds a tool's icon. */
-.tool-icon { display: grid; place-items: center; flex: none; width: 2.65rem; height: 2.65rem; border-radius: 11px; background: var(--b); color: var(--c); }
+.tool-icon { display: grid; place-items: center; flex: none; width: 2.65rem; height: 2.65rem; border-radius: 11px; background: var(--w); color: #160a33; }
 .tool-icon svg { width: 1.35rem; height: 1.35rem; }
 
 @media (max-width: 40rem) { .page { width: calc(100% - 2rem); padding-top: 1.5rem; } }

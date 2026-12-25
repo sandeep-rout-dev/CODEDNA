@@ -1,11 +1,9 @@
-import AxeBuilder from "@axe-core/playwright";
 import { strToU8, zipSync } from "fflate";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { problems } from "./contrast";
 
 // The accounts server of these tests is the real one, on a database in memory. Only Google and
 // GitHub are stood in for, by a page with two invented people: see scripts/stand-in.mjs.
-
-const problems = async (page: Page) => (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].target}`);
 
 async function signIn(page: Page, company: string, who: string) {
   await page.getByRole("button", { name: "Log in" }).click();

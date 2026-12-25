@@ -1,5 +1,5 @@
 /* The first screen: one colour from edge to edge, giant words with the DNA through them, and the card to play with. */
-.hero { --big: min(15.6vw, 24.5svh, (50vw + 37rem) / 5.45); position: relative; isolation: isolate; overflow: clip; display: flex; flex-direction: column; margin-top: -4.5rem; padding: 4.5rem 0 3.5rem; min-height: 100svh; }
+.hero { --big: min(15.6vw, 24.5svh, (50vw + 37rem) / 5.53); position: relative; isolation: isolate; overflow: clip; display: flex; flex-direction: column; margin-top: -4.5rem; padding: 4.5rem 0 3.5rem; min-height: 100svh; }
 .flood { position: absolute; inset: 0; z-index: -1; background: var(--flood); clip-path: circle(0); }
 .headline { position: relative; display: grid; align-items: center; min-height: calc(var(--big) * 1.68 + 6.5rem); touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; -webkit-user-select: none; }
 .headline:active { cursor: grabbing; }
@@ -18,7 +18,7 @@
 
 /* Your name in the code */
 .your-code { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.95rem 1.25rem; align-items: end; padding: 1.25rem 1.4rem 1.2rem; border-radius: 26px; background: var(--sheet); color: var(--ink); box-shadow: 0 10px 0 var(--shade); transition: box-shadow 0.5s; }
-.your-code .ask { display: grid; gap: 0.35rem; }
+.your-code .ask { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
 .your-code label { font: 800 1.05rem/1.2 var(--heading); font-stretch: 88%; white-space: nowrap; }
 .your-code .ask input { width: 100%; min-height: 3rem; border-radius: 13px; font-size: 1.1rem; font-weight: 500; }
 .keys { display: flex; gap: 0.35rem; }

@@ -170,6 +170,11 @@ test("in high contrast, what is open or chosen stands out", async ({ page, brows
     expect(rest.length, chosen).toBeGreaterThan(1);
     expect(rest, chosen).not.toContain(mine[0]);
   }
+  const line = (n: number) => page.locator(".site-head .pages > a").nth(n).evaluate((a) => getComputedStyle(a, "::after").backgroundColor);
+  expect(await line(1), "Docs, the open page").not.toBe(await line(2));
+  await page.goto("/#/class/sample");
+  await page.getByRole("tabpanel").waitFor();
+  expect(await page.locator(".class-head").evaluate((e) => getComputedStyle(e).borderImageSource)).toBe("none");
 });
 
 const picture = (page: Page, canvas: string) => page.locator(canvas).first().evaluate((c: HTMLCanvasElement) => c.toDataURL());
@@ -224,7 +229,9 @@ test("the last colour never comes back, neither when the next one has covered th
       }
     };
     for (const [key, ms] of [["Python", 500], ["Java", 500], ["JS", 2200], ["C", 2200]] as const) {
+      const [last, spreading] = [document.documentElement.dataset.world, layer.getAnimations().length > 0];
       keys.find((k) => k.textContent!.split(",")[0] === key)!.click();
+      if (spreading && !screen.classList.contains(`tint-${last}`)) seen.push(`${screen.className} under ${key}, not ${last}`);
       await watch(ms);
     }
     return [...seen, ...(screen.classList.contains("tint-blue") ? [] : [`in the end ${screen.className}`])];
@@ -301,6 +308,18 @@ test("a press while a theme spreads is not lost", async ({ page }) => {
   await page.waitForTimeout(200);
   await page.mouse.click(toX, toY);
   await expect(page.getByRole("heading", { level: 1, name: "About CodeDNA" })).toBeVisible();
+  await page.setViewportSize({ width: 820, height: 1180 }); // in the menu of a smaller window: it must stay open, and nothing behind it be pressed
+  await page.goto("/#/docs");
+  await page.getByRole("button", { name: "Menu" }).click();
+  const key = page.locator(".sheet").getByRole("button", { name: /^Switch to/ });
+  await page.waitForTimeout(400);
+  const [menuX, menuY] = await middle(key);
+  await page.mouse.click(menuX, menuY); // from glow to light
+  await page.waitForTimeout(300);
+  await page.mouse.click(menuX, menuY);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(key).toBeVisible();
+  expect(page.url()).toMatch(/#\/docs$/);
 });
 
 test("the theme keys at the foot of a page can be pressed on a large screen", async ({ page }) => {
