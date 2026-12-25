@@ -231,6 +231,7 @@ test("the last colour never comes back, neither when the next one has covered th
     for (const [key, ms] of [["Python", 500], ["Java", 500], ["JS", 2200], ["C", 2200]] as const) {
       const [last, spreading] = [document.documentElement.dataset.world, layer.getAnimations().length > 0];
       keys.find((k) => k.textContent!.split(",")[0] === key)!.click();
+      await new Promise(requestAnimationFrame); // before the next picture is drawn
       if (spreading && !screen.classList.contains(`tint-${last}`)) seen.push(`${screen.className} under ${key}, not ${last}`);
       await watch(ms);
     }
@@ -419,6 +420,7 @@ test("the next page shifts in, but not for people who asked for less movement", 
   await page.getByRole("heading", { level: 1, name: "About CodeDNA" }).waitFor();
   await expect.poll(shifts).toBe(1);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(300); // the page hears of it with its next picture
   await page.evaluate(() => { location.hash = "#/privacy"; });
   await page.getByRole("heading", { level: 1, name: "Privacy" }).waitFor();
   expect(await shifts()).toBe(1);

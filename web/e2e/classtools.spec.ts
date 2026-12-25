@@ -35,8 +35,10 @@ test("the heatmap opens a pair by pointer and by keyboard", async ({ page }) => 
   await map.focus();
   await page.keyboard.press("ArrowRight");
   await expect(map.getByRole("status")).toContainText(" and ");
+  const byKey = await map.getByRole("status").innerText();
   const box = (await map.locator("canvas").boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.9, box.y + 5);
+  await expect(map.getByRole("status")).not.toHaveText(byKey); // it names the pair under the mouse now
   const named = (await map.getByRole("status").innerText()).split(", score")[0];
   await page.mouse.click(box.x + box.width * 0.9, box.y + 5);
   await page.waitForURL(/\/pair\/\d+$/);
