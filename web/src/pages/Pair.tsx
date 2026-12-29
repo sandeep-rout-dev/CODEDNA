@@ -5,6 +5,7 @@ import { NotSaved } from "../components/NotSaved";
 import { type FromTests, fromTests, Reasons } from "../components/Reasons";
 import { ReviewForm } from "../components/ReviewForm";
 import { explainPair } from "../engine/analyse";
+import { earlierView } from "../engine/earlier";
 import { type ClassResult, type Lines, type PairDetail, pairKey } from "../engine/types";
 import type { SavedClass } from "../store/db";
 import { go } from "../route";
@@ -17,6 +18,9 @@ import { useReducedMotion } from "../ui/motion";
 import { ScoreRings } from "../ui/ScoreRings";
 import { State } from "../ui/ToolPage";
 import { NoClass, NoPair } from "./Results";
+
+/** The class's own pairs, or its matches with earlier classes. It is also a part of the address. */
+export type Among = "pair" | "earlier";
 
 const OFFERED = 200; // pairs in the menu; all of them are in the class's list
 
@@ -40,8 +44,9 @@ export function useDetail(saved: SavedClass, result: ClassResult, index: number)
   return { detail, failed, retry: () => setAttempt((n) => n + 1) };
 }
 
-export function Pair({ id, index }: { id: string; index: number }) {
-  const { saved, reviews, error, unsaved, tryAgain, saveReview, tests } = useClass(id);
+export function Pair({ id, index, among }: { id: string; index: number; among: Among }) {
+  const { saved: whole, reviews, error, unsaved, tryAgain, saveReview, tests } = useClass(id);
+  const saved = useMemo(() => (whole && among === "earlier" ? earlierView(whole) : whole), [whole, among]);
   if (!saved) return <NoClass saved={saved} error={error} />;
   const pair = saved.result?.pairs[index];
   if (!saved.result || !pair) return <NoPair saved={saved} />;
@@ -50,15 +55,15 @@ export function Pair({ id, index }: { id: string; index: number }) {
     <>
       {error && <p className="notice bad" role="alert">{error}</p>}
       {unsaved && <NotSaved onRetry={tryAgain} />}
-      <PairFound key={index} saved={saved} result={saved.result} index={index} tested={fromTests(tests, pair.a, pair.b)}>
+      <PairFound key={index} saved={saved} result={saved.result} index={index} among={among} tested={fromTests(tests, pair.a, pair.b)}>
         <ReviewForm review={reviews[key]} onSave={(change) => saveReview(key, change)} />
       </PairFound>
     </>
   );
 }
 
-export function PairFound({ saved, result, index, tested, children, title = false }: {
-  saved: SavedClass; result: ClassResult; index: number; tested: FromTests | null; children: ReactNode;
+export function PairFound({ saved, result, index, among = "pair", tested, children, title = false }: {
+  saved: SavedClass; result: ClassResult; index: number; among?: Among; tested: FromTests | null; children: ReactNode;
   /** The page has a title of its own, so the names come second. */
   title?: boolean;
 }) {
@@ -94,7 +99,7 @@ export function PairFound({ saved, result, index, tested, children, title = fals
     ...result.pairs.slice(0, OFFERED).map((_, i) => i), index])], [result, index]);
   /** To the pair before or after this one. At an end of the list its place stays, so that the buttons don't move. */
   const step = (to: number | undefined, text: ReactNode) => (to === undefined ? <span className="button off" aria-hidden="true">{text}</span>
-    : <a className="button" href={`#/class/${saved.id}/pair/${to}`}>{text}</a>);
+    : <a className="button" href={`#/class/${saved.id}/${among}/${to}`}>{text}</a>);
   const Names = title ? "h2" : "h1";
 
   const head = (
@@ -102,14 +107,14 @@ export function PairFound({ saved, result, index, tested, children, title = fals
       <nav className="pair-nav" aria-label="Pairs">
         <a className="to-list" href={`#/class/${saved.id}`}><Left size={16} />All results for {saved.title}</a>
         <span className="place">Pair {(at + 1).toLocaleString("en")} of {path.length.toLocaleString("en")}{pair.review && " to review"}</span>
-        <a className="button" href={`#/class/${saved.id}/pair/${index}/report`}><Printer />Report</a>
+        <a className="button" href={`#/class/${saved.id}/${among}/${index}/report`}><Printer />Report</a>
         {step(path[at - 1], <><Left size={16} />Previous</>)}
         {step(path[at + 1], <>Next<Right size={16} /></>)}
       </nav>
       <Names className="pair-names">{pair.a} <span>and</span> {pair.b}</Names>
       <p className="lead pair-score">
         Score {pair.score.toFixed(2)}
-        {pair.standout !== null && `, ${Math.abs(pair.standout).toFixed(2)} ${pair.standout < 0 ? "below" : "above"} what these two usually score in this class`}
+        {pair.standout !== null && `, ${Math.abs(pair.standout).toFixed(2)} ${pair.standout < 0 ? "below" : "above"} what these two usually score ${among === "earlier" ? "between the two classes" : "in this class"}`}
       </p>
     </>
   );
@@ -126,7 +131,7 @@ export function PairFound({ saved, result, index, tested, children, title = fals
               })}
             </select>
           </label>
-          {chosen !== index && <button type="button" className="open-pair" onClick={() => go(`/class/${saved.id}/pair/${chosen}`)}>Open this pair</button>}
+          {chosen !== index && <button type="button" className="open-pair" onClick={() => go(`/class/${saved.id}/${among}/${chosen}`)}>Open this pair</button>}
           <div className="result">
             <ResultHead summary={detail?.summary} />
             <ScoreRings key={detail ? "parts" : "score"} score={pair.score} structure={detail?.signals?.structure ?? null}

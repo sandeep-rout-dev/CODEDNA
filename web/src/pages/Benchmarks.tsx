@@ -62,6 +62,12 @@ export function Benchmarks() {
         </figure>
       </section>
 
+      <section className="panel">
+        <h2>The newer languages</h2>
+        <p><b>C# and PHP</b> were tested on 5,584 pairs that nothing had used before: 90% of the translations were found, and 4 of 2,792 unrelated pairs were flagged.</p>
+        <p><b>TypeScript, Go and Kotlin are new: accuracy not measured yet.</b> No public set of translated programs was found for them.</p>
+      </section>
+
       <section className="workspace side-left">
         <div className="panel">
           <h2>Finding one copy in an honest class</h2>

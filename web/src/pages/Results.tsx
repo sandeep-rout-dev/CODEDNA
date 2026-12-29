@@ -17,6 +17,8 @@ import { CopyGraph } from "../tools/CopyGraph";
 import { Bars, Flask, Info, Links } from "../ui/classIcons";
 import { Heatmap } from "../ui/Heatmap";
 import { Check, Person } from "../ui/icons";
+import { EarlierMatches } from "../components/EarlierMatches";
+import { Export } from "../components/Export";
 import { MissingPiece } from "./MissingPiece";
 import { TestsTab } from "./TestsTab";
 
@@ -41,6 +43,7 @@ export function Results({ id }: { id: string }) {
           {result && !again && (
             <p className="facts">
               {`${result.analysed.length} analysed · ${Object.keys(result.failed).length} skipped · ${plural(result.pairs.filter((p) => p.review).length, "pair")} to review`}
+              {result.earlier && ` · ${result.earlier.pairs.length} from earlier classes`}
             </p>
           )}
         </div>
@@ -124,7 +127,7 @@ function Found({ saved, result, reviews, tests, onSettings, onResults }: {
     show(next);
   };
   useEffect(() => () => { // by now the address shows where the teacher went
-    if (!window.location.hash.startsWith(`#/class/${saved.id}/pair/`)) lastTab.delete(saved.id);
+    if (!["pair", "earlier"].some((among) => window.location.hash.startsWith(`#/class/${saved.id}/${among}/`))) lastTab.delete(saved.id);
   }, [saved.id]);
   const pairs = result.pairs.map((pair, index) => ({ pair, index }));
   const toReview = pairs.filter(({ pair }) => pair.review);
@@ -132,7 +135,10 @@ function Found({ saved, result, reviews, tests, onSettings, onResults }: {
   const several = result.analysed.length > 1;
   const beside = (list: ReactNode) => (
     <div className={several ? "workspace" : "workspace alone"}>
-      <div className="panel flush">{list}</div>
+      <div className="panel flush">
+        {list}
+        {pairs.length > 0 && <Export title={saved.title} result={result} reviews={reviews} />}
+      </div>
       {several && (
         <section className="panel" aria-label="Heatmap">
           <div className="stays">
@@ -174,6 +180,10 @@ function Found({ saved, result, reviews, tests, onSettings, onResults }: {
           id: "all", label: "All pairs", count: pairs.length,
           content: beside(<PairTable id={saved.id} pairs={pairs} reviews={reviews} submissions={saved.submissions} filters />),
         },
+        ...(result.earlier ? [{
+          id: "earlier", label: "Earlier classes", count: result.earlier.pairs.length,
+          content: <EarlierMatches saved={saved} earlier={result.earlier} reviews={reviews} />,
+        }] : []),
         {
           id: "groups", label: "Groups",
           content: <CopyGraph id={saved.id} result={result} submissions={saved.submissions} reviews={reviews} />,

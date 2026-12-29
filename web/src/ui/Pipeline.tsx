@@ -10,7 +10,7 @@ const { demo } = facts;
 const chips = (words: string[]) => <p className="chips">{words.map((w, i) => <code key={i}>{w}</code>)}</p>;
 
 const STEPS: { name: string; says: string; shows: ReactNode }[] = [
-  { name: "Code", says: "A program, in C, C++, Java, JavaScript or Python. Its names and layout are about to stop mattering.",
+  { name: "Code", says: "A program, in any of the ten languages. Its names and layout are about to stop mattering.",
     shows: <pre>{facts.code}</pre> },
   { name: "Tree", says: "It is read into a tree made of the same few parts in every language. Python's for and Java's for-each both become a LOOP that counts.",
     shows: <pre className="tree">{facts.tree.map(([depth, kind, text]) => `${"  ".repeat(depth as number)}${kind}${text ? ` ${text}` : ""}`).join("\n")}</pre> },

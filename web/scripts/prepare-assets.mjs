@@ -14,6 +14,14 @@ for (const name of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "pytho
 files["web-tree-sitter.wasm"] = read("node_modules/web-tree-sitter/web-tree-sitter.wasm");
 for (const name of ["c", "cpp", "java", "javascript", "python"].map((language) => `tree-sitter-${language}`))
   files[`${name}.wasm`] = read(`node_modules/${name}/${name}.wasm`);
+// The newer languages. A worker asks for one of these only when a file needs it: see src/engine/worker.ts.
+const NEWER = {
+  typescript: "tree-sitter-typescript/tree-sitter-typescript", tsx: "tree-sitter-typescript/tree-sitter-tsx",
+  csharp: "tree-sitter-c-sharp/tree-sitter-c_sharp", go: "tree-sitter-go/tree-sitter-go", php: "tree-sitter-php/tree-sitter-php",
+  kotlin: "@tree-sitter-grammars/tree-sitter-kotlin/tree-sitter-kotlin",
+};
+for (const [language, file] of Object.entries(NEWER))
+  files[`tree-sitter-${language}.wasm`] = read(`node_modules/${file}.wasm`);
 const engine = readdirSync(new URL("../engine/codedna/", here)).filter((f) => f.endsWith(".py"));
 files["engine.zip"] = zipSync(
   Object.fromEntries(engine.map((f) => [`codedna/${f}`, new Uint8Array(read(`../engine/codedna/${f}`))])),

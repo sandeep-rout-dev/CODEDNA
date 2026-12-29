@@ -7,6 +7,7 @@ import { detectLanguage, fileName, type Language, languageOfPath } from "../ui/d
 import { Upload } from "../ui/icons";
 import { LanguageMenu } from "../ui/LanguageMenu";
 import type { Example } from "./examples";
+import { ACCEPT } from "../intake/languages";
 
 export type Side = { text: string; language: Language; chosen: boolean };
 type Change = (change: (old: Side) => Side) => void;
@@ -100,7 +101,7 @@ export function UploadAndExample({ programs, example }: { programs: TwoPrograms;
   return (
     <>
       <label className="button file"><Upload size={17} />Upload files
-        <input type="file" multiple aria-label="Upload files" accept=".py,.java,.c,.h,.cpp,.cc,.cxx,.hpp,.js,.mjs,.cjs"
+        <input type="file" multiple aria-label="Upload files" accept={ACCEPT}
                onChange={(e) => { void programs.upload(e.target.files); }} />
       </label>
       <button type="button" className="text" onClick={() => programs.fill(example)}>Use an example</button>

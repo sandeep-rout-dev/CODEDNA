@@ -17,10 +17,14 @@ const SCORES = ["0", "0.30", "0.50", "0.70", "0.90"];
 const signed = (n: number) => (Math.abs(n) < 0.005 ? "0.00" : n.toFixed(2).replace("-", "−"));
 
 /** Pairs in the engine's order. `index` is the position in the whole list. */
-export function PairTable({ id, pairs, reviews, submissions, filters = false }: {
+export function PairTable({ id, pairs, reviews, submissions, filters = false, among = "pair", noteOf }: {
   id: string; pairs: { pair: PairSummary; index: number }[]; reviews: Reviews; submissions: Submission[];
   /** For the full list, which can be narrowed. */
   filters?: boolean;
+  /** Which list the numbers belong to: see Among in pages/Pair.tsx. */
+  among?: "pair" | "earlier";
+  /** Something to say about a pair, under its names. */
+  noteOf?(pair: PairSummary): string | null;
 }) {
   const [language, setLanguage] = useState("any");
   const [least, setLeast] = useState("0");
@@ -91,8 +95,9 @@ export function PairTable({ id, pairs, reviews, submissions, filters = false }: 
             {found.slice(0, shown).map(({ pair, index }) => (
               <tr key={index} role="row">
                 <td role="cell" className="who">
-                  <a href={`#/class/${id}/pair/${index}`}>{pair.a} and {pair.b}<Right size={15} /></a>
+                  <a href={`#/class/${id}/${among}/${index}`}>{pair.a} and {pair.b}<Right size={15} /></a>
                   {known.length > 1 && <span className="written">{x(pair) === y(pair) ? x(pair) : `${x(pair)} and ${y(pair)}`}</span>}
+                  {noteOf?.(pair) && <span className="written">{noteOf(pair)}</span>}
                 </td>
                 <td role="cell" className="score">
                   <span>{pair.score.toFixed(2)}</span>

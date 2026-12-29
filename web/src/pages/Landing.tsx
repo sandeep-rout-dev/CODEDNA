@@ -31,8 +31,8 @@ const BESIDE = [["CodeDNA", "0.958"], ["JPlag", "0.928"], ["Dolos", "0.908"]];
 const QUESTIONS: [string, string][] = [
   ["Is my students' code uploaded?", "No. The engine is downloaded to your browser and runs there. Nothing about your students is sent to our server, with or without an account, and the site's own security policy blocks every other address."],
   ["Does a high score mean that one was taken from the other?", "No. It means they are built alike. Short tasks have few sensible answers, so honest programs can look the same. CodeDNA shows you what matches; you decide what it means."],
-  ["Which languages can it read?", "C, C++, Java, JavaScript and Python, in any combination. Only Python programs can also be run on your tests, because the sealed part of the browser that runs them is built for Python."],
-  ["How is it different from MOSS, JPlag or Dolos?", "Those compare programs within one language. CodeDNA reads all five into one neutral form, so it can also set a C++ program beside its Python translation. On tiny tasks every tool is much less certain, including this one."],
+  ["Which languages can it read?", "C, C++, C#, Java, JavaScript, TypeScript, Python, Go, PHP and Kotlin, in any combination. TypeScript, Go and Kotlin are new, and their accuracy has not been measured yet. Only Python programs can also be run on your tests, because the sealed part of the browser that runs them is built for Python."],
+  ["How is it different from MOSS, JPlag or Dolos?", "Those compare programs within one language. CodeDNA reads ten languages into one neutral form, so it can also set a C++ program beside its Python translation. On tiny tasks every tool is much less certain, including this one."],
   ["Can it say who wrote the code first?", "No. An estimate was built and tested, and it did no better than the submission times. So CodeDNA shows the times and leaves it there."],
   ["What does it cost?", "Nothing. There are no payments."],
   ["Do I need an account?", "No. Every tool works without one. A free account only keeps the starter code you choose, so that you have it on another computer."],

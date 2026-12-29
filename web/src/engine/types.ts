@@ -60,7 +60,32 @@ export type ClassResult = {
   groups: Record<string, string[][]>;
   /** Pairs explained in advance, by pairKey. */
   details: Record<string, PairDetail>;
+  /** Only when the teacher chose earlier classes. It changes nothing above. */
+  earlier?: EarlierResult;
 };
+
+/** An earlier submission that matched, kept with this class so that it outlives its own. */
+export type EarlierCopy = Submission & {
+  /** What it was called there; `name` is told apart from everyone in this class. */
+  was: string;
+  /** The title and id of the class it came from. */
+  from: string;
+  classId: string;
+};
+
+export type EarlierResult = {
+  classes: { title: string; count: number }[];
+  compared: number;
+  /** All that were found; `pairs` holds at most the 200 most unusual. */
+  found: number;
+  /** `a` is in this class and `b` is the name of a copy. */
+  pairs: PairSummary[];
+  details: Record<string, PairDetail>;
+  copies: EarlierCopy[];
+};
+
+/** A class from an earlier time, to compare this one with. */
+export type EarlierClass = { id: string; title: string; submissions: Submission[]; starter: SourceFile[] };
 
 /** Two programs compared on their own. A problem means that side can't be compared at all. */
 export type PairComparison = {

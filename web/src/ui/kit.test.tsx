@@ -65,10 +65,12 @@ test("the editor shows code, marks matched lines, and each match can be picked b
   expect(picked).toHaveBeenCalledWith(1);
 });
 
-test("the language menu offers the five languages", async () => {
+test("the language menu offers every language, and says which are not measured yet", async () => {
   const chose = vi.fn();
   render(<LanguageMenu label="Language of program A" value="python" onChange={chose} />);
-  expect(LANGUAGES.map((l) => l.label)).toEqual(["C", "C++", "Java", "JavaScript", "Python"]);
+  expect(LANGUAGES.map((l) => l.label)).toEqual(["C", "C++", "Java", "JavaScript", "Python", "C#", "PHP", "TypeScript", "TypeScript (TSX)", "Go", "Kotlin"]);
+  const group = screen.getByRole("group", { name: "New: accuracy not measured yet" });
+  expect(within(group).getAllByRole("option").map((o) => o.textContent)).toEqual(["TypeScript", "TypeScript (TSX)", "Go", "Kotlin"]);
   await user.selectOptions(screen.getByLabelText("Language of program A"), "Java");
   expect(chose).toHaveBeenCalledWith("java");
 });
@@ -79,6 +81,14 @@ test.each([
   ["c", "#include <stdio.h>\nint main(void) {\n  printf(\"%d\\n\", 1);\n  return 0;\n}\n"],
   ["cpp", "#include <iostream>\nint main() {\n  std::cout << 1 << std::endl;\n}\n"],
   ["javascript", "const xs = [1, 2];\nconsole.log(xs.map((x) => x * 2));\n"],
+  ["typescript", "const xs: number[] = [1, 2];\nconsole.log(xs.map((x) => x * 2));\n"],
+  ["typescript", "interface P { x: number }\nfunction f(p: P): number { return p.x; }\n"],
+  ["tsx", "const Page = ({ n }: { n: number }) => <p>{n}</p>;\nexport default Page;\n"],
+  ["csharp", "using System;\npublic class P {\n  public static void Main(string[] args) {\n    Console.WriteLine(1);\n  }\n}\n"],
+  ["go", "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tx := 1\n\tfmt.Println(x)\n}\n"],
+  ["php", "<?php\n$x = 1;\necho $x;\n"],
+  ["php", "$total = 0;\nforeach ($xs as $x) { $total += $x; }\n"],
+  ["kotlin", "fun main() {\n    val x = readln().toInt()\n    println(x)\n}\n"],
 ])("clear %s is recognised", (language, text) => {
   expect(detectLanguage(text)).toBe(language);
 });

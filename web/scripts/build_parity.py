@@ -13,12 +13,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "engine"), str(ROOT / "engine" / "tests")]
 
+from newer_samples import NEWER, WIDE  # noqa: E402
 from samples import SAMPLES  # noqa: E402
 
 from codedna import web  # noqa: E402
 
 OUT = ROOT / "web" / "tests" / "parity"
 ENDING = {"c": "c", "cpp": "cpp", "java": "java", "javascript": "js", "python": "py"}
+NEWER_ENDING = {"typescript": "ts", "tsx": "tsx", "csharp": "cs", "go": "go", "php": "php", "kotlin": "kt"}
 DEEP = 400  # nested brackets: deep enough to strain a browser's stack
 
 # Five more tasks: helper functions, accents and emoji, branches, a search, deep nesting.
@@ -263,8 +265,11 @@ for line in sys.stdin:
 
 def build():
     people = []
-    for language, ending in ENDING.items():
-        programs = [by_language[language] for by_language in SAMPLES.values()] + MORE[language]
+    everyone = [(language, ending, [s[language] for s in SAMPLES.values()] + MORE[language])
+                for language, ending in ENDING.items()]
+    everyone += [(language, ending, [s[language] for s in NEWER.values()] + [WIDE[language]])
+                 for language, ending in NEWER_ENDING.items()]
+    for language, ending, programs in everyone:
         for i, text in enumerate(programs):
             if i % 4 == 2:
                 text = text.replace("\n", "\r\n")

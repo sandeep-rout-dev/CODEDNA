@@ -5,11 +5,13 @@
  * `op` is "init" or the name of a function in engine/codedna/web.py.
  */
 import { Language, Parser } from "web-tree-sitter";
+import { languagesIn } from "../intake/languages";
 
 type Request = { id: number; op: string; args: unknown[] };
 const post = self as unknown as { postMessage(message: unknown): void };
 
 const VENDOR = new URL(`/vendor/${__VENDOR__}/`, self.location.origin).href;
+/** Always there. The parser of any other language is downloaded when a file first needs it. */
 const LANGUAGES = ["c", "cpp", "java", "javascript", "python"];
 
 const grammars: Record<string, Language> = {};
@@ -59,12 +61,19 @@ function parseFlat(language: string, source: string) {
   return { names, data: Int32Array.from(rows), error };
 }
 
+async function loadGrammar(name: string) {
+  try {
+    grammars[name] ??= await Language.load(`${VENDOR}tree-sitter-${name}.wasm`);
+  } catch (cause) {
+    throw new Error("A language could not be downloaded. Check your connection, then try again.", { cause });
+  }
+}
+
 async function start() {
   (self as any).parseFlat = parseFlat; // called by browser_parser.py
   const loadParsers = (async () => {
     await Parser.init({ locateFile: () => `${VENDOR}web-tree-sitter.wasm` });
-    for (const name of LANGUAGES)
-      grammars[name] = await Language.load(`${VENDOR}tree-sitter-${name}.wasm`);
+    for (const name of LANGUAGES) await loadGrammar(name);
     parser = new Parser();
   })();
   const loadPython = (async () => {
@@ -90,11 +99,15 @@ function toPlain(value: any) {
   return plain;
 }
 
-self.onmessage = async ({ data: { id, op, args } }: MessageEvent<Request>) => {
+async function answer({ id, op, args }: Request) {
   try {
+    for (const arg of args) if (typeof arg === "string") for (const name of languagesIn(arg)) await loadGrammar(name);
     const value = op === "init" ? await start() : toPlain(python[op](...args));
     post.postMessage({ id, ok: true, value });
   } catch (error) {
     post.postMessage({ id, ok: false, error: String(error).trim().split("\n").at(-1) });
   }
-};
+}
+
+let last = Promise.resolve();
+self.onmessage = ({ data }: MessageEvent<Request>) => void (last = last.then(() => answer(data))); // in the order asked

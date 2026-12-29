@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { strToU8, zipSync } from "fflate";
 import { expect, test } from "vitest";
-import { EXTENSIONS } from "./languages";
+import { EXTENSIONS, languagesIn } from "./languages";
 import { decode, IntakeError, readUpload } from "./read";
 
 const file = (name: string, bytes: Uint8Array | string) =>
@@ -17,6 +17,11 @@ test("the same file types as the engine", () => {
   const pairs = [...table.matchAll(/"(\w+)": "(\w+)"/g)].map(([, a, b]) => [a, b]);
   expect(pairs.length).toBeGreaterThan(10);
   expect(EXTENSIONS).toEqual(Object.fromEntries(pairs));
+});
+
+test("the languages of a request come from its paths, never from what is in a file", () => {
+  const files = [{ path: "a/Main.CS", text: '{"path":"x.go"} "path":"y.kt"' }, { path: 'odd "name".php', text: "" }, { path: "notes.txt", text: "" }];
+  expect([...languagesIn(JSON.stringify({ submissions: [{ name: '"path":"z.ts"', files }] }))].sort()).toEqual(["csharp", "php"]);
 });
 
 test("text in common encodings is readable, and binary files are not text", () => {

@@ -11,7 +11,7 @@ import { Apart, Kept, Laptop, Linked, OneForm, OneMeaning, SameShape, Sealed, Sh
 const HOW: Record<ToolId, string> = {
   similarity: "Paste or upload two programs. The outer ring is structure: how much of both syntax trees is the same, wherever it stands. The middle ring is token order: the longest runs both share, and how many fingerprints they have in common. For Python, both can also be run on the same inputs, which fills the inner ring.",
   "cross-language": "The same comparison for two different languages. Matching blocks are numbered, and choosing one marks it in both programs.",
-  batch: "Add a zip or a folder with one folder or file per student. Pairs are ranked by how far they rise above what those two usually score in the class, so a task where everyone writes the same thing doesn't flood the list. The heatmap shows every pair at once, and marks those that were not compared in full.",
+  batch: "Add a zip or a folder with one folder or file per student. Pairs are ranked by how far they rise above what those two usually score in the class, so a task where everyone writes the same thing doesn't flood the list. The heatmap shows every pair at once, and marks those that were not compared in full. You can add classes from earlier years: their matches get a list of their own and change nothing else. The results can be exported to a spreadsheet.",
   graph: "Submissions that score at least the slider's value are linked, and chains of links make groups. If you added submission times, arrows show which one came in earlier. They don't show who wrote the code.",
   tester: "Write inputs and, if you like, the expected answers. Every student's Python program runs on them in a sealed part of the browser. A rare wrong answer shared by two students is pointed out, because one misunderstanding can cause it too.",
   explain: "Each reason comes from something the engine measured, and points to the lines where it can. Your marks and notes are kept beside it, and a report can be printed with either name hidden.",
@@ -20,7 +20,7 @@ const HOW: Record<ToolId, string> = {
 
 const METHODS: { title: string; picture: ReactNode; says: string }[] = [
   { title: "One neutral form", picture: <OneForm />,
-    says: "Each program is parsed, then rewritten as a tree made of the same few parts for all five languages. Names, layout and literal values are dropped. Loops of every kind become one kind of loop, and code that has no effect is taken out." },
+    says: "Each program is parsed, then rewritten as a tree made of the same few parts for all ten languages. Names, layout and literal values are dropped. Loops of every kind become one kind of loop, and code that has no effect is taken out." },
   { title: "Comments and messages", picture: <Apart />,
     says: "Comments and printed messages are compared apart from the code. Sharing them can raise a score, by up to about 0.3 when the code itself has little in common. It never lowers a score, and the page says how much was added." },
   { title: "Structure: subtree hashing", picture: <SameShape />,
@@ -90,7 +90,7 @@ export function About() {
         <li>
           <span className="scene violet"><OneMeaning /></span>
           <h3>A program that was translated from C++ to Python slips past them.</h3>
-          <p><Check />CodeDNA has one neutral form for five languages.</p>
+          <p><Check />CodeDNA has one neutral form for ten languages.</p>
         </li>
         <li>
           <span className="scene teal"><StandsOut /></span>
@@ -132,12 +132,13 @@ export function Privacy() {
         {POINTS.map((p) => <li key={p.title} className={`tint-${p.tint}`}><span className="tool-icon">{p.icon}</span><b>{p.title}</b><span>{p.says}</span></li>)}
       </ul>
       <Part title="Comparing sends nothing">
-        <p>The whole engine is downloaded to your browser, once, and works there. Your students' programs, names, results and notes are never sent to our server, with or without an account. The site has no analytics and no outside fonts or scripts, and its security policy tells the browser to block every other address.</p>
+        <p>The whole engine is downloaded to your browser and works there. The part that reads C#, TypeScript, Go, PHP or Kotlin follows when a program first needs it. Your students' programs, names, results and notes are never sent to our server, with or without an account. The site has no analytics and no outside fonts or scripts, and its security policy tells the browser to block every other address.</p>
         <p>Like every website, this one is delivered by a host, Vercel, which sees the internet address of each visit.</p>
       </Part>
       <Part title="What is kept in this browser">
         <ul>
           <li>Classes you check, with their code, results, marks, notes and tests.</li>
+          <li>If you compare a class with an earlier one: a copy of the earlier submissions that matched. It stays with the newer class, even if you delete the earlier one, and goes when you delete the newer class.</li>
           <li>Templates you add, and the theme you chose.</li>
         </ul>
         <p>Programs you paste into the two-program tools are not kept at all. They are gone when you leave the page.</p>

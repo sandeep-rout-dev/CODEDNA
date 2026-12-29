@@ -49,16 +49,16 @@ function page(route: string) {
     }
   }
   if (kind === "class" && id && !rest.length) return <Results key={id} id={id} />;
-  if (kind === "class" && id && rest[0] === "pair" && rest.length === 2)
-    return <Pair key={id} id={id} index={Number(rest[1])} />;
-  if (kind === "class" && id && rest[0] === "pair" && rest[2] === "report" && rest.length === 3)
-    return <Report key={route} id={id} index={Number(rest[1])} />;
+  if (kind === "class" && id && (rest[0] === "pair" || rest[0] === "earlier")) { // "earlier": a match with an earlier class
+    if (rest.length === 2) return <Pair key={`${id}/${rest[0]}`} id={id} index={Number(rest[1])} among={rest[0]} />;
+    if (rest.length === 3 && rest[2] === "report") return <Report key={route} id={id} index={Number(rest[1])} among={rest[0]} />;
+  }
   return <NotFound />;
 }
 
 /** A class's own pages belong to Batch Check, and its pairs to Explain Match. */
 const toolOf = (route: string) =>
-  toolAt(route === "/new" ? "/tools/batch" : /^\/class\/[^/]+\/pair\//.test(route) ? "/tools/explain"
+  toolAt(route === "/new" ? "/tools/batch" : /^\/class\/[^/]+\/(pair|earlier)\//.test(route) ? "/tools/explain"
     : route.startsWith("/class/") ? "/tools/batch" : route);
 
 /** Where a page stands from left to right, so that the next one comes in from its own side. */
@@ -72,7 +72,7 @@ const TINT: Record<string, Tint> = Object.fromEntries(PAGES.map((p) => [p.path, 
 /** The name of the browser's tab. Never a student's or a class's name: tabs are seen, and kept in the history. */
 function titleOf(route: string, tool: Tool | undefined) {
   if (route === "/") return "CodeDNA: code similarity checker, even across languages";
-  const kind = /^\/class\/[^/]+(\/pair\/[^/]+(\/report)?)?$/.exec(route);
+  const kind = /^\/class\/[^/]+(\/(?:pair|earlier)\/[^/]+(\/report)?)?$/.exec(route);
   const name = kind ? (kind[2] ? "Report" : kind[1] ? "A pair" : "Class results") : tool?.label ?? PAGES.find((p) => p.path === route)?.name ?? (__ACCOUNTS__ && route === "/account" ? "Your account" : undefined);
   return name ? `${name} · CodeDNA` : "Page not found · CodeDNA";
 }

@@ -1,6 +1,6 @@
 /** Saved classes, in this browser only. */
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
-import type { ClassResult, SourceFile, Submission } from "../engine/types";
+import type { ClassResult, EarlierClass, SourceFile, Submission } from "../engine/types";
 import type { SavedTests, TestResults, TestSettings } from "../tester/types";
 
 export type SavedClass = {
@@ -13,6 +13,8 @@ export type SavedClass = {
   comparedAt: string | null;
   changedAt: string;
   backedUpAt: string | null;
+  /** Ids of earlier classes to compare with. One of them may have been deleted since. */
+  earlier?: string[];
 };
 
 export type Review = {
@@ -32,7 +34,7 @@ export type ClassInfo = Pick<SavedClass, "id" | "title" | "createdAt" | "changed
 export type Template = { id: string; name: string; files: SourceFile[]; createdAt: string };
 
 interface Schema extends DBSchema {
-  classes: { key: string; value: Pick<SavedClass, "id" | "submissions" | "starter" | "result" | "comparedAt"> };
+  classes: { key: string; value: Pick<SavedClass, "id" | "submissions" | "starter" | "result" | "comparedAt" | "earlier"> };
   info: { key: string; value: ClassInfo };
   // One record per pair, so that two open tabs never overwrite each other's notes.
   reviews: { key: [string, string]; value: { classId: string; key: string; review: Review } };
@@ -115,7 +117,7 @@ export const unsavedWork = () =>
 /** Try to store a class that did not fit before. */
 export const saveAgain = async (id: string) => putClass(unsaved.get(id)!.saved);
 
-const infoOf = ({ submissions, starter: _s, result: _r, comparedAt: _c, ...info }: SavedClass): ClassInfo =>
+const infoOf = ({ submissions, starter: _s, result: _r, comparedAt: _c, earlier: _e, ...info }: SavedClass): ClassInfo =>
   ({ ...info, count: submissions.length });
 
 async function saving(work: Promise<unknown>) {
@@ -206,6 +208,20 @@ export async function getClass(id: string): Promise<SavedClass | undefined> {
   return { ...rest, ...content };
 }
 
+/**
+ * The earlier classes this one is compared with. Of a class that was deleted since, only the
+ * submissions that matched are left: they were kept with this class.
+ */
+export async function getEarlier(saved: SavedClass): Promise<EarlierClass[]> {
+  return Promise.all((saved.earlier ?? []).map(async (id) => {
+    const found = await getClass(id);
+    if (found) return { id, title: found.title, submissions: found.submissions, starter: found.starter };
+    const copies = saved.result?.earlier?.copies.filter((c) => c.classId === id) ?? [];
+    return { id, title: copies[0]?.from ?? "A deleted class", starter: [],
+             submissions: copies.map(({ was, files, submittedAt }) => ({ name: was, files, submittedAt })) };
+  }));
+}
+
 /** Store a class. If that fails, the class and its reviews stay usable in this tab. */
 export async function putClass(saved: SavedClass): Promise<void> {
   const { id } = saved;
@@ -225,13 +241,13 @@ export async function putClass(saved: SavedClass): Promise<void> {
 }
 
 async function storeClass(saved: SavedClass): Promise<void> {
-  const { submissions, starter, result, comparedAt } = saved;
+  const { submissions, starter, result, comparedAt, earlier } = saved;
   const db = await store();
   await saving((async () => {
     const tx = db.transaction(["classes", "info"], "readwrite");
     tx.done.catch(() => {}); // reported by the awaits below
     try {
-      await tx.objectStore("classes").put({ id: saved.id, submissions, starter, result, comparedAt });
+      await tx.objectStore("classes").put({ id: saved.id, submissions, starter, result, comparedAt, ...(earlier && { earlier }) });
       await tx.objectStore("info").put(infoOf(saved));
     } catch (error) {
       tx.abort();

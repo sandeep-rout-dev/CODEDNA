@@ -29,7 +29,7 @@ test("browser scores match the normal engine", async ({ page }) => {
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   await page.goto("/parity.html");
   const actual = await page.evaluate(() => window.runParity());
-  expect(actual.pairs).toHaveLength(780);
+  expect(actual.pairs).toHaveLength(2016);
   expect(differences(actual, expected)).toEqual([]);
   expect(problems).toEqual([]); // nothing was blocked by the security policy
 });

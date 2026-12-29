@@ -11,6 +11,11 @@ The website ships these libraries unmodified, except for one font. The headings 
 | tree-sitter-java | 0.23.5 | MIT | https://github.com/tree-sitter/tree-sitter-java |
 | tree-sitter-javascript | 0.25.0 | MIT | https://github.com/tree-sitter/tree-sitter-javascript |
 | tree-sitter-python | 0.25.0 | MIT | https://github.com/tree-sitter/tree-sitter-python |
+| tree-sitter-typescript | 0.23.2 | MIT | https://github.com/tree-sitter/tree-sitter-typescript |
+| tree-sitter-c-sharp | 0.25.1 | MIT | https://github.com/tree-sitter/tree-sitter-c-sharp |
+| tree-sitter-go | 0.25.0 | MIT | https://github.com/tree-sitter/tree-sitter-go |
+| tree-sitter-php | 0.24.1 | MIT | https://github.com/tree-sitter/tree-sitter-php |
+| @tree-sitter-grammars/tree-sitter-kotlin | 1.1.0 | MIT | https://github.com/tree-sitter-grammars/tree-sitter-kotlin |
 | react | 19.3.1 | MIT | https://github.com/react/react |
 | react-dom | 19.3.1 | MIT | https://github.com/react/react |
 | scheduler | 0.28.0 | MIT | https://github.com/react/react |
@@ -30,6 +35,7 @@ The website ships these libraries unmodified, except for one font. The headings 
 | @codemirror/lang-java | 6.0.3 | MIT | https://github.com/codemirror/lang-java |
 | @codemirror/lang-cpp | 6.0.3 | MIT | https://github.com/codemirror/lang-cpp |
 | @codemirror/lang-javascript | 6.2.5 | MIT | https://github.com/codemirror/lang-javascript |
+| @codemirror/legacy-modes | 6.5.5 | MIT | https://github.com/codemirror/legacy-modes |
 | @codemirror/autocomplete | 6.20.4 | MIT | https://github.com/codemirror/autocomplete |
 | @codemirror/lint | 6.9.8 | MIT | https://github.com/codemirror/lint |
 | @codemirror/commands | 6.11.2 | MIT | https://github.com/codemirror/commands |

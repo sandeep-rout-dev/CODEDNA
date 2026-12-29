@@ -1,7 +1,7 @@
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from "fflate";
 import { expect, test } from "vitest";
 import { pairKey } from "../engine/types";
-import { exampleClass, exampleTests, review } from "./example";
+import { exampleClass, exampleTests, review, withEarlier } from "./example";
 import { fromFile, SaveFileError, toFile } from "./saveFile";
 
 const reviews = { [pairKey("asha", "bilal")]: review("followup", "ask about é 😀") };
@@ -96,4 +96,13 @@ test("the parts of a score are kept, and older files without them still open", (
   const opened = fromFile(edited((c) => { c.class.result.details[key].signals = { structure: null, tokens: 0.7, added: 0.1, extra: 1 }; }));
   expect(opened.class.result!.details[key].signals).toEqual({ structure: null, tokens: 0.7, added: 0.1 });
   expect(fromFile(edited(() => {})).class.result!.details[key]).not.toHaveProperty("signals");
+});
+
+test("matches with earlier classes are kept in the file, and checked like the rest", () => {
+  const opened = fromFile(toFile(withEarlier(), {}, null));
+  expect(opened.class.result!.earlier).toEqual(withEarlier().result!.earlier);
+  expect(opened.class.earlier).toEqual(["old"]);
+  const broken = withEarlier();
+  broken.result!.earlier!.pairs[0].b = "zoya";
+  expect(() => fromFile(toFile(broken, {}, null))).toThrow(SaveFileError);
 });

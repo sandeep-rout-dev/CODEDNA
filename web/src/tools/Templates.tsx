@@ -4,7 +4,7 @@ import { Confirm } from "../components/Confirm";
 import { Papers } from "../components/Papers";
 import { day, plural } from "../components/words";
 import { starterLines } from "../engine/analyse";
-import { isSource } from "../intake/languages";
+import { isSource, languageList } from "../intake/languages";
 import { IntakeError, readUpload } from "../intake/read";
 import { dropTemplate, keepTemplate, useAccount } from "../account/account";
 import { allTemplates, remove, rename, type Row } from "../account/templates";
@@ -47,7 +47,7 @@ export function Templates() {
   };
   const add = (files: File[]) => files.length && attempt(async () => {
     const found = (await readUpload(files, { starter: true })).filter((f) => isSource(f.path) && !f.problem);
-    if (!found.length) throw new IntakeError("No supported source files were found. Templates can be C, C++, Java, JavaScript or Python.");
+    if (!found.length) throw new IntakeError(`No supported source files were found. Templates can be ${languageList("or")}.`);
     const id = crypto.randomUUID();
     await putTemplate({ id, name: files[0].name.replace(/\.[^.]+$/, ""),
                         files: found.map(({ path, text }) => ({ path, text })), createdAt: new Date().toISOString() });

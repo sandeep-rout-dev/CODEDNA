@@ -260,7 +260,7 @@ export function Story({ you: { name, language, own }, still, end }: { you: You; 
   const STEPS: { title: string; says: ReactNode }[] = [
     { title: "This is your program", says: own ? <>A few lines of {language}, with <b>{name}</b> in them.</> : <>A few lines of {language}. Put your own name in them at the top of this page.</> },
     { title: "The names fall off", says: "So do the spaces, the punctuation, and the types where a language has them. The score counts that something has a name, but not which." },
-    { title: "What stays is how it is built", says: "Set a value. Repeat. Compare. Add. The same few parts stand for the same work in all five languages." },
+    { title: "What stays is how it is built", says: "Set a value. Repeat. Compare. Add. The same few parts stand for the same work in every language." },
     { title: "In one row, that is its DNA", says: `Here it is ${COUNT} tokens long. Rename everything or translate it, and the row stays the same.` },
     { title: "Then two strands, side by side", says: <>Yours, and the same program in {other}. Every token matches, so they score <b>{tiny.score.toFixed(2)}</b> out of 1. Most pairs match in part, and CodeDNA shows you where.</> },
   ];

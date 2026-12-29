@@ -1,5 +1,5 @@
 /** A small class for tests. */
-import { type ClassResult, pairKey, type PairDetail, type Submission } from "../engine/types";
+import { type ClassResult, type EarlierResult, pairKey, type PairDetail, type Submission } from "../engine/types";
 import type { JudgedCase, SavedTests, TestSettings } from "../tester/types";
 import type { Review, SavedClass } from "./db";
 
@@ -70,3 +70,17 @@ export const exampleTests = (): SavedTests => ({
     shared: [{ a: "asha", b: "bilal", tests: [0], text: 'Both gave the same wrong answer on 1 of 2 tests. Test 1: "11", which 2 of 9 programs gave. Wrong is judged against your answers. One misunderstanding can lead to the same mistake.' }],
   },
 });
+
+/** What comparing the example with an earlier class found. */
+export const earlier = (): EarlierResult => ({
+  classes: [{ title: "Lab 4, 2025", count: 2 }], compared: 6, found: 2,
+  pairs: [
+    { a: "asha", b: "Asha (Lab 4, 2025)", score: 0.9, standout: 0.6, percentile: 0.99, review: true },
+    { a: "bilal", b: "omar (Lab 4, 2025)", score: 0.7, standout: 0.4, percentile: 0.9, review: true },
+  ],
+  details: { [pairKey("asha", "Asha (Lab 4, 2025)")]: detail(), [pairKey("bilal", "omar (Lab 4, 2025)")]: detail() },
+  copies: ["Asha", "omar"].map((was) => ({
+    name: `${was} (Lab 4, 2025)`, was, from: "Lab 4, 2025", classId: "old", submittedAt: null, files: [{ path: "b.py", text: "# b\np = 1\nq = 2\nprint(p)" }],
+  })),
+});
+export const withEarlier = (): SavedClass => ({ ...exampleClass(), earlier: ["old"], result: { ...result, earlier: earlier() } });

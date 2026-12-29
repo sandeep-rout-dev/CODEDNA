@@ -1,5 +1,5 @@
 /**
- * A code box on CodeMirror 6: plain text in and out, the five languages, and matched lines
+ * A code box on CodeMirror 6: plain text in and out, the engine's languages, and matched lines
  * marked in a tint, with a button per match so that matches can be chosen by keyboard.
  * Tab moves on, as everywhere else on the page: it never types a tab, so nobody gets stuck.
  * CodeMirror shows the text as text; nothing typed or pasted is ever run as HTML.
@@ -24,9 +24,14 @@ import { useWritten } from "./written";
 
 export type Mark = { id: number; lines: Lines[]; tint: number };
 
-const GRAMMARS: Record<Language, () => Extension> = {
+/** The colours of a language. Those of the newer ones come in a file of their own, once somebody uses one. */
+const GRAMMARS: Record<Language, () => Extension | Promise<Extension>> = {
   python: () => python(), java: () => java(), c: () => cpp(), cpp: () => cpp(), javascript: () => javascript(),
+  typescript: () => javascript({ typescript: true }), tsx: () => javascript({ typescript: true, jsx: true }),
+  csharp: () => newer("csharp"), go: () => newer("go"), php: () => newer("php"), kotlin: () => newer("kotlin"),
 };
+
+const newer = (language: "csharp" | "go" | "php" | "kotlin") => import("./newerGrammars").then((m) => m.grammarOf(language));
 
 const look = HighlightStyle.define([
   { tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword, tags.moduleKeyword], color: "var(--hl-keyword)" },
@@ -102,7 +107,7 @@ export function CodeEditor({ label, language, value, onChange, readOnly = false,
         doc: value,
         extensions: [
           lineNumbers(), history(), indentUnit.of("    "), keymap.of([...defaultKeymap, ...historyKeymap]),
-          syntaxHighlighting(look), frame, markField, grammar.current.of(GRAMMARS[language]()),
+          syntaxHighlighting(look), frame, markField, grammar.current.of([]),
           editable.current.of(EditorState.readOnly.of(readOnly)),
           EditorView.contentAttributes.of({ "aria-label": label, "aria-multiline": "true", tabindex: "0", spellcheck: "false" }),
           EditorView.updateListener.of((update) => {
@@ -133,9 +138,19 @@ export function CodeEditor({ label, language, value, onChange, readOnly = false,
   }, [value]);
 
   useEffect(() => {
-    view.current!.dispatch({ effects: [grammar.current.reconfigure(GRAMMARS[language]()),
-                                       editable.current.reconfigure(EditorState.readOnly.of(readOnly))] });
-  }, [language, readOnly]);
+    let current = true;
+    const use = (found: Extension) => view.current!.dispatch({ effects: grammar.current.reconfigure(found) });
+    const found = GRAMMARS[language]();
+    if (found instanceof Promise) {
+      use([]);
+      found.then((ready) => current && view.current && use(ready), console.warn); // without it, only the colours are missing
+    } else use(found);
+    return () => void (current = false);
+  }, [language]);
+
+  useEffect(() => {
+    view.current!.dispatch({ effects: editable.current.reconfigure(EditorState.readOnly.of(readOnly)) });
+  }, [readOnly]);
 
   useEffect(() => {
     const editor = view.current!;

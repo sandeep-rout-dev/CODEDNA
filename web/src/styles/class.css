@@ -26,6 +26,10 @@
 .opening { animation: appear 0.2s 0.25s both; } /* most classes open sooner than this can be read */
 @keyframes appear { from { opacity: 0; } }
 
+/* The spreadsheet, under a list of pairs */
+.export { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; padding: 1.1rem 1.5rem 1.35rem; border-top: 1px solid var(--line); }
+.export p { flex-basis: 100%; max-width: none; margin: 0; } .export .quiet { font-size: 0.85rem; }
+
 /* What the sample class is for */
 .about-sample { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.5rem; border-radius: 24px; background: var(--sheet); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .about-sample > div { display: flex; gap: 0.95rem; padding: 1.35rem 1.4rem; }

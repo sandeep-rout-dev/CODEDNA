@@ -216,3 +216,27 @@ test("an engine that fails while comparing two programs says so in words a perso
   const [a, b] = people(2);
   await expect(comparePair(a, b, [], start)).rejects.toThrow(EngineError);
 });
+
+test("earlier classes are read with their own starter code, under names of their own, and compared after the class", async () => {
+  const calls: [string, any[]][] = [];
+  const reply: Record<string, (args: any[]) => unknown> = {
+    prepare_slice: (args) => args[0], load: () => '{"pairs":3}', load_earlier: () => '{"pairs":6}',
+    compare_range: (args) => args, compare_earlier: (args) => args, finish: () => '{"failed":{},"pairs":[]}',
+    finish_earlier: () => JSON.stringify({ compared: 6, found: 1, details: {}, pairs: [{ a: "s0", b: "s0 (Lab, 2025)", score: 1 }] }),
+  };
+  const pool = { size: 2, stop() {}, release() {}, call: async (_: number, op: string, args: any[]) => (calls.push([op, args]), reply[op](args)) } as unknown as Pool;
+  const mine = [{ path: "mine.py", text: "" }];
+  const theirs = [{ path: "theirs.py", text: "" }];
+  const steps: Progress[] = [];
+  const old = { id: "old", title: "Lab, 2025", submissions: [...people(2), { name: "odd", files: [], submittedAt: null, problem: "damaged" }], starter: theirs };
+  const result = await analyseClass(people(3), mine, { onProgress: (p) => steps.push(p), signal: new AbortController().signal, startPool: async () => pool, earlier: [old] });
+
+  const read = calls.filter(([op]) => op === "prepare_slice").map(([, [request]]) => JSON.parse(request));
+  expect(read.filter((r) => r.submissions[0].name.includes("2025")).every((r) => r.starter.length === 2)).toBe(true);
+  expect(read.filter((r) => !r.submissions[0].name.includes("2025")).every((r) => r.starter.length === 1)).toBe(true);
+  expect(JSON.parse(calls.find(([op]) => op === "load_earlier")![1][1])).toEqual({ "s0 (Lab, 2025)": 0, "s1 (Lab, 2025)": 0 });
+  expect(calls.filter(([op]) => op === "load").every(([, [slices]]) => !JSON.stringify(slices).includes("2025"))).toBe(true);
+  expect(result.earlier!.copies).toEqual([{ ...people(1)[0], name: "s0 (Lab, 2025)", was: "s0", from: "Lab, 2025", classId: "old" }]);
+  expect(result.earlier!.classes).toEqual([{ title: "Lab, 2025", count: 3 }]);
+  expect(steps.at(-1)).toEqual({ stage: "comparing", done: 9, total: 9 });
+});

@@ -1,6 +1,7 @@
 /** What was found in the files: the names to check, two things that can be added, and the button that compares. */
 import { type FocusEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { plural } from "../components/words";
+import { day, plural } from "../components/words";
+import { MAX_PAIRS, pairsWith } from "../engine/earlier";
 import type { SourceFile } from "../engine/types";
 import { type Draft, nameProblems } from "../intake/group";
 import { isSource } from "../intake/languages";
@@ -9,7 +10,9 @@ import { readTimes } from "../intake/times";
 import { go } from "../route";
 import { useAccount } from "../account/account";
 import { allTemplates } from "../account/templates";
-import { askToPersist, isUnsaved, putClass, type Template } from "../store/db";
+import { addFromFile } from "../store/addFromFile";
+import { askToPersist, type ClassInfo, isUnsaved, listClasses, OtherTabError, putClass, type Template } from "../store/db";
+import { SaveFileError } from "../store/saveFile";
 import { Check } from "../ui/icons";
 import { useReducedMotion } from "../ui/motion";
 import { useWork } from "./useWork";
@@ -27,6 +30,7 @@ export function Found({ title, drafts, added, onChange }: {
 }) {
   const [starter, setStarter] = useState<Starter | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null); // the submission times
+  const [earlier, setEarlier] = useState<ClassInfo[]>([]);
   const saving = useWork();
   const id = useId();
   const panel = useRef<HTMLElement>(null);
@@ -42,6 +46,8 @@ export function Found({ title, drafts, added, onChange }: {
   const times = useMemo(() => readTimes(sheet?.text ?? "", drafts.map((d) => d.name.trim())), [sheet, drafts]);
   const ready = drafts.filter((d) => !d.problem).length;
   const clashes = Object.keys(wrong);
+  const old = earlier.reduce((sum, c) => sum + c.count, 0);
+  const tooMany = earlier.length > 0 && pairsWith(ready, old) > MAX_PAIRS;
   const languages = useMemo(() => {
     const count = new Map<string, number>();
     for (const d of drafts) for (const l of d.languages) count.set(l, (count.get(l) ?? 0) + 1);
@@ -56,15 +62,17 @@ export function Found({ title, drafts, added, onChange }: {
       return { name, files: d.files, submittedAt: times.times[name] ?? null, ...(d.problem && { problem: d.problem }) };
     });
     await putClass({ id: made, title: title.trim() || "Untitled class", createdAt: now, submissions, starter: starter?.files ?? [],
-                     result: null, comparedAt: null, changedAt: now, backedUpAt: null }).catch((error) => {
+                     result: null, comparedAt: null, changedAt: now, backedUpAt: null,
+                     ...(earlier.length && { earlier: earlier.map((c) => c.id) }) }).catch((error) => {
       if (!isUnsaved(made)) throw error; // otherwise the class page says that it is not saved
     });
     void askToPersist();
     go(`/class/${made}`); // the class page does the comparing
   });
 
-  /** Safari leaves what gets the focus half under the bar. In the others it is in place already, so nothing moves. */
-  const keepClear = ({ target }: FocusEvent) => { if (target !== heading.current) target.scrollIntoView?.({ block: "nearest" }); };
+  /** Safari leaves what gets the focus half under the bar. In the others it is in place already, so nothing moves.
+   *  Only for the keyboard: a page that moves between pressing and letting go of the mouse loses the click. */
+  const keepClear = ({ target }: FocusEvent) => { if (target !== heading.current && target.matches(":focus-visible")) target.scrollIntoView?.({ block: "nearest" }); };
   const showFirst = () => {
     const input = document.getElementById(`${id}-${clashes[0]}`)!;
     input.scrollIntoView?.({ block: "center" });
@@ -89,15 +97,18 @@ export function Found({ title, drafts, added, onChange }: {
           <StarterCode starter={starter} onChange={setStarter} />
           <Times sheet={sheet} onChange={setSheet} problems={times.problems}
                  known={`${Object.keys(times.times).length} of ${drafts.length} submissions have a time.`} />
+          <Earlier chosen={earlier} onChange={setEarlier} />
         </div>
       </div>
       <div className="actions">
         <button type="button" className="main" onClick={() => void compare()} aria-describedby={`${id}-why`}
-                disabled={saving.busy || ready < 2 || clashes.length > 0}>Compare {plural(ready, "submission")}</button>
+                disabled={saving.busy || ready < 2 || clashes.length > 0 || tooMany}>Compare {plural(ready, "submission")}</button>
         <div className="quiet" id={`${id}-why`}>
           {clashes.length > 0 ? (
             <span>{`${plural(clashes.length, "name")} ${clashes.length === 1 ? "needs" : "need"} correcting first.`} <button type="button" className="link" onClick={showFirst}>Show the first one</button></span>
-          ) : ready < 2 ? <span>Add at least two submissions with code.</span> : (
+          ) : ready < 2 ? <span>Add at least two submissions with code.</span> : tooMany ? (
+            <span className="warn">{`That makes ${pairsWith(ready, old).toLocaleString("en")} pairs, and the limit is ${MAX_PAIRS.toLocaleString("en")}. Choose fewer earlier classes.`}</span>
+          ) : (
             <>
               {ready > LARGE && <span>This is a large class. It will take longer, and weaker matches may be skipped.</span>}
               {ready < drafts.length && <span>{`${plural(drafts.length - ready, "submission")} can't be compared. The results list ${drafts.length - ready === 1 ? "it" : "them"} as skipped.`}</span>}
@@ -192,6 +203,40 @@ function Times({ sheet, problems, known, onChange }: {
         <ul className="warn">
           {problems.slice(0, 10).map((p) => <li key={p}>{p}</li>)}
           {problems.length > 10 && <li>And {problems.length - 10} more.</li>}
+        </ul>
+      )}
+    </Extra>
+  );
+}
+
+/** Classes saved in this browser that this one is compared with as well. */
+function Earlier({ chosen, onChange }: { chosen: ClassInfo[]; onChange(classes: ClassInfo[]): void }) {
+  const [classes, setClasses] = useState<ClassInfo[]>([]);
+  useEffect(() => void listClasses().then(setClasses, () => {}), []); // storage problems are reported beside the saved classes
+  const work = useWork();
+  const add = ([file]: File[]) => file && void work.run(async () => {
+    const id = await addFromFile(file).catch((error) => {
+      throw new IntakeError(error instanceof SaveFileError || error instanceof OtherTabError ? error.message : "This file could not be opened.");
+    });
+    const all = await listClasses();
+    setClasses(all);
+    onChange([...chosen, ...all.filter((c) => c.id === id)]);
+  });
+  return (
+    <Extra title="Earlier classes (optional)" button="Add a .codedna file" accept=".codedna" onPick={add} {...work}
+           hint={classes.length ? "Compare this class with one from before. Matches get a list of their own." : "Compare with a class from before. Classes you check are kept in this browser; a saved file works too."}
+           chosen={null} remove="" onRemove={() => {}}>
+      {classes.length > 0 && (
+        <ul className="earlier" aria-label="Earlier classes">
+          {classes.map((c) => (
+            <li key={c.id}>
+              <label>
+                <input type="checkbox" checked={chosen.some((x) => x.id === c.id)}
+                       onChange={(e) => onChange(e.target.checked ? [...chosen, c] : chosen.filter((x) => x.id !== c.id))} />
+                <span>{c.title} <small>{plural(c.count, "submission")}, {day(c.createdAt)}</small></span>
+              </label>
+            </li>
+          ))}
         </ul>
       )}
     </Extra>

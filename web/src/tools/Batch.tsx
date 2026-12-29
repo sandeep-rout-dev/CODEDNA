@@ -9,6 +9,7 @@ import { ToolPage } from "../ui/ToolPage";
 import { TOOLS } from "../ui/tools";
 import { Found } from "./Found";
 import { useWork } from "./useWork";
+import { languageList } from "../intake/languages";
 
 const ICON = TOOLS.find((t) => t.id === "batch")!.icon;
 
@@ -66,7 +67,7 @@ export function Batch() {
                onDragOver={(e) => { e.preventDefault(); setOver(true); }}>
             <Papers>{busy ? <span className="spinner" /> : ICON}</Papers>
             {busy ? <p className="drop-title" role="status">Reading files…</p> : <h2 className="drop-title">Drop a zip, folder or files here</h2>}
-            <p className="quiet"><span>One folder or file per student.</span> <span>C, C++, Java, JavaScript and Python.</span></p>
+            <p className="quiet"><span>One folder or file per student.</span> <span>{languageList("and")}.</span></p>
             {problem && <p className="notice bad" role="alert">{problem}</p>}
             <div className="actions">
               <label className={`button file${drafts ? "" : " main"}`}>Choose files

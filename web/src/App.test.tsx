@@ -277,6 +277,23 @@ test("when the browser is full, a class can still be compared, read and saved to
   click.mockRestore();
 });
 
+test("a class can be exported to a spreadsheet, with notes only when asked", async () => {
+  await putClass(exampleClass());
+  await putReview("c1", pairKey("asha", "bilal"), review("followup", "ask about line 3"));
+  const made: Blob[] = [];
+  const make = vi.spyOn(URL, "createObjectURL").mockImplementation((b) => (made.push(b as Blob), "blob:x"));
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  await open("#/class/c1");
+  const button = await screen.findByRole("button", { name: "Export to spreadsheet" });
+  await user.click(button);
+  expect(await made[0].text()).toContain("asha,bilal,0.8100,0.5200,Yes,Follow up\r\n");
+  await user.click(await screen.findByRole("checkbox", { name: "Include my notes" }));
+  await user.click(button);
+  expect(await made[1].text()).toContain("Follow up,ask about line 3");
+  make.mockRestore();
+  click.mockRestore();
+});
+
 test("if saving to a file or deleting fails, it says so", async () => {
   await putClass(exampleClass());
   await open("#/class/c1");

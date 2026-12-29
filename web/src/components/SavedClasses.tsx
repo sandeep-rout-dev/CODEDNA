@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { day, plural } from "./words";
 import { warmUp } from "../engine/pool";
 import { go } from "../route";
-import { type ClassInfo, isUnsaved, listClasses, markBackedUp, needsBackup, OtherTabError, putClass, putReview, putTests } from "../store/db";
-import { fromFile, SaveFileError } from "../store/saveFile";
+import { addFromFile } from "../store/addFromFile";
+import { type ClassInfo, listClasses, needsBackup, OtherTabError } from "../store/db";
+import { SaveFileError } from "../store/saveFile";
 import { Right } from "../ui/icons";
 
 const SHOWN = 4; // the newest; the others come when asked for
@@ -26,12 +27,7 @@ export function SavedClasses() {
   async function open(file: File | undefined) {
     if (!file) return;
     try {
-      const { class: opened, reviews, tests } = fromFile(new Uint8Array(await file.arrayBuffer()));
-      await putClass(opened).catch((error) => { if (!isUnsaved(opened.id)) throw error; });
-      for (const [key, review] of Object.entries(reviews)) await putReview(opened.id, key, review);
-      if (tests) await putTests(opened.id, tests);
-      await markBackedUp(opened.id);
-      go(`/class/${opened.id}`);
+      go(`/class/${await addFromFile(file)}`);
     } catch (error) {
       setProblem(error instanceof SaveFileError || error instanceof OtherTabError ? error.message : "This file could not be opened.");
     }

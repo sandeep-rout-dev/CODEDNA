@@ -398,5 +398,245 @@
     "text": "x = ((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))\n"
    }
   ]
+ },
+ {
+  "name": "typescript-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.ts",
+    "text": "function gcd(a: number, b: number): number {\n  while (b !== 0) { const t: number = a % b; a = b; b = t; }\n  return a;\n}\nconst x: number = Number(prompt()); const y = Number(prompt()) as number;\nconsole.log(gcd(x, y));\n"
+   }
+  ]
+ },
+ {
+  "name": "typescript-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.ts",
+    "text": "function bubble(a: number[]): void {\n  const n = a.length;\n  for (let i = 0; i < n; i++) {\n    for (let j = 0; j < n - i - 1; j++) {\n      if (a[j] > a[j + 1]) { [a[j], a[j + 1]] = [a[j + 1], a[j]]; }\n    }\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "typescript-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.ts",
+    "text": "const find = (a: readonly number[], key: number): number => {\r\n  let lo = 0, hi = a.length - 1;\r\n  while (lo <= hi) {\r\n    const mid = Math.floor((lo + hi) / 2);\r\n    if (a[mid] === key) return mid;\r\n    else if (a[mid]! < key) lo = mid + 1;\r\n    else hi = mid - 1;\r\n  }\r\n  return -1;\r\n};\r\n"
+   }
+  ]
+ },
+ {
+  "name": "typescript-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.ts",
+    "text": "import { a } from \"b\";\ninterface A { x: number }\ntype T = string | number;\nenum E { X, Y = 2 }\nabstract class C<T> extends B implements A { private x: number = 1; readonly y?: string; constructor(private a: number, public b = 2) { super(); this.x = a; } get z(): number { return this.x; } abstract q(): void; static f<U>(a: U[], b?: number, ...r: string[]): void { const n = <number>b; const m = (b as unknown) as number; const k = b!.toFixed(); } }\nfunction g({ a, b }: P, [c]: number[]): asserts a is string { }\nfunction over(a: string): void;\nconst h = async (x: number): Promise<number> => x * 2;\ndeclare module \"x\" { }\nnamespace N { export const v = 1; }\nconst arr: Array<number> = new Array<number>(5); const s = x satisfies T;\nlet u = foo<number>(3);\nexport default g;\nfor (const v of arr) { console.log(`${v} hi`); }\n"
+   }
+  ]
+ },
+ {
+  "name": "tsx-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.tsx",
+    "text": "function gcd(a: number, b: number): number {\n  while (b !== 0) { const t: number = a % b; a = b; b = t; }\n  return a;\n}\nconst x: number = Number(prompt()); const y = Number(prompt()) as number;\nconsole.log(gcd(x, y));\n"
+   }
+  ]
+ },
+ {
+  "name": "tsx-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.tsx",
+    "text": "function bubble(a: number[]): void {\n  const n = a.length;\n  for (let i = 0; i < n; i++) {\n    for (let j = 0; j < n - i - 1; j++) {\n      if (a[j] > a[j + 1]) { [a[j], a[j + 1]] = [a[j + 1], a[j]]; }\n    }\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "tsx-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.tsx",
+    "text": "const find = (a: readonly number[], key: number): number => {\r\n  let lo = 0, hi = a.length - 1;\r\n  while (lo <= hi) {\r\n    const mid = Math.floor((lo + hi) / 2);\r\n    if (a[mid] === key) return mid;\r\n    else if (a[mid]! < key) lo = mid + 1;\r\n    else hi = mid - 1;\r\n  }\r\n  return -1;\r\n};\r\n"
+   }
+  ]
+ },
+ {
+  "name": "tsx-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.tsx",
+    "text": "const Page = ({ n }: { n: number }) => <p className=\"a\">{n > 1 ? <b>{n}</b> : null}</p>;\n"
+   }
+  ]
+ },
+ {
+  "name": "csharp-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cs",
+    "text": "using System;\nclass Program {\n  static int Gcd(int a, int b) { while (b != 0) { int t = a % b; a = b; b = t; } return a; }\n  static void Main(string[] args) {\n    int x = int.Parse(Console.ReadLine()); int y = Convert.ToInt32(Console.ReadLine());\n    Console.WriteLine(Gcd(x, y));\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "csharp-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cs",
+    "text": "public class S { public static void Bubble(int[] a) {\n  int n = a.Length;\n  for (int i = 0; i < n; i++)\n    for (int j = 0; j < n - i - 1; j++)\n      if (a[j] > a[j + 1]) { (a[j], a[j + 1]) = (a[j + 1], a[j]); }\n} }\n"
+   }
+  ]
+ },
+ {
+  "name": "csharp-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cs",
+    "text": "class B { int Find(List<int> a, int key) {\r\n  int lo = 0, hi = a.Count - 1;\r\n  while (lo <= hi) {\r\n    int mid = (lo + hi) / 2;\r\n    if (a[mid] == key) return mid;\r\n    else if (a[mid] < key) lo = mid + 1;\r\n    else hi = mid - 1;\r\n  }\r\n  return -1;\r\n} }\r\n"
+   }
+  ]
+ },
+ {
+  "name": "csharp-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.cs",
+    "text": "using System; using System.Collections.Generic; using System.Linq;\nnamespace N { public class A : B {\n  public int P { get; set; }\n  private List<int> xs = new List<int>();\n  public A(int p) { P = p; }\n  int F(int[] a) => a.Length;\n  void G() {\n    var d = new Dictionary<string, int>(); d[\"k\"] = 1; d[\"k\"] += 2;\n    foreach (var v in xs) { if (v > 1 && d.ContainsKey(\"k\")) xs.Add(v); else continue; }\n    for (int i = 0, j = 1; i < xs.Count; i++) { (xs[i], xs[j]) = (xs[j], xs[i]); }\n    int[] arr = new int[10]; int[] b = {1,2}; int[] c = new[] {1,2};\n    do { this.P--; } while (P > 0);\n    switch (P) { case 1: case 2: Console.Write(\"x\"); break; default: P = 1; break; }\n    var s = P switch { 1 => \"a\", _ => \"b\" };\n    string t = $\"hello {P} {arr[0]}\"; var u = P > 1 ? 1 : 2;\n    try { throw new Exception(\"e\"); } catch (Exception e) { } finally { P = 0; }\n    var q = xs.Where(x => x > 1).Select(x => x * 2).ToList(); xs.ForEach(x => Console.WriteLine(x)); xs.Sort(); int k = (int)2.5; bool o = !true; int? m = d?.Count ?? -1;\n    using (var r = new StreamReader(\"f\")) { } lock (this) { } object z = null; if (z is string w) { }\n    foreach (var (kk, vv) in d) { } int L(int n) { return n; }\n  } } }\n"
+   }
+  ]
+ },
+ {
+  "name": "go-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.go",
+    "text": "package main\n\nimport \"fmt\"\n\nfunc gcd(a, b int) int {\n\tfor b != 0 {\n\t\tt := a % b\n\t\ta = b\n\t\tb = t\n\t}\n\treturn a\n}\n\nfunc main() {\n\tvar x, y int\n\tfmt.Scan(&x, &y)\n\tfmt.Println(gcd(x, y))\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "go-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.go",
+    "text": "package main\n\nfunc bubble(a []int) {\n\tn := len(a)\n\tfor i := 0; i < n; i++ {\n\t\tfor j := 0; j < n-i-1; j++ {\n\t\t\tif a[j] > a[j+1] {\n\t\t\t\ta[j], a[j+1] = a[j+1], a[j]\n\t\t\t}\n\t\t}\n\t}\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "go-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.go",
+    "text": "package main\r\n\r\nfunc find(a []int, key int) int {\r\n\tlo, hi := 0, len(a)-1\r\n\tfor lo <= hi {\r\n\t\tmid := (lo + hi) / 2\r\n\t\tif a[mid] == key {\r\n\t\t\treturn mid\r\n\t\t} else if a[mid] < key {\r\n\t\t\tlo = mid + 1\r\n\t\t} else {\r\n\t\t\thi = mid - 1\r\n\t\t}\r\n\t}\r\n\treturn -1\r\n}\r\n"
+   }
+  ]
+ },
+ {
+  "name": "go-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.go",
+    "text": "package main\nimport (\"fmt\"; \"sort\")\ntype P struct { x, y int }\ntype S interface { Area() float64 }\nfunc (p *P) Area(k int) (int, error) { return p.x * k, nil }\nfunc f(xs []int, m map[string]int) {\n\ta := make([]int, 10); b := []int{1, 2}; var c [5]int; d := map[string]int{\"a\": 1}\n\tfor i := 0; i < len(xs); i++ { xs[i], xs[i+1] = xs[i+1], xs[i]; a[i] += 2 }\n\tfor i, v := range xs { if v > 1 && i > 0 { b = append(b, v) } else if v < 0 { continue } else { break } }\n\tfor _, v := range xs { fmt.Printf(\"%d\", v) }\n\tfor range xs { }\n\tfor { break }\n\tfor i := range 10 { c[i] = 1 }\n\tif v, ok := m[\"k\"]; ok { fmt.Println(v) }\n\tswitch x := 3; x { case 1, 2: fmt.Println(\"a\"); default: fmt.Println(\"b\") }\n\tswitch { case len(xs) > 1: return }\n\tp := &P{x: 1, y: 2}; p.x++; g := func(n int) int { return n * 2 }; g(1)\n\tsort.Ints(xs); go g(2); defer g(3); q := float64(3) + *(&p.x)\n\tconst Z = 5; var w string = \"s\"; var ch chan int; ch <- 1; <-ch; s := xs[1:3]; _ = q; _ = w; _ = s; _ = d\n\tif err := h(); err != nil { panic(\"x\") }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "php-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.php",
+    "text": "<html><body>\n<?php\nfunction gcd($a, $b) { while ($b != 0) { $t = $a % $b; $a = $b; $b = $t; } return $a; }\n$x = intval(readline()); $y = (int) fgets(STDIN);\necho gcd($x, $y), PHP_EOL;\n?>\n</body></html>\n"
+   }
+  ]
+ },
+ {
+  "name": "php-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.php",
+    "text": "<?php\nfunction bubble(array &$a) {\n  $n = count($a);\n  for ($i = 0; $i < $n; $i++) {\n    for ($j = 0; $j < $n - $i - 1; $j++) {\n      if ($a[$j] > $a[$j + 1]) { [$a[$j], $a[$j + 1]] = [$a[$j + 1], $a[$j]]; }\n    }\n  }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "php-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.php",
+    "text": "<?php\r\nfunction find($a, $key) {\r\n  $lo = 0; $hi = count($a) - 1;\r\n  while ($lo <= $hi) {\r\n    $mid = intval(($lo + $hi) / 2);\r\n    if ($a[$mid] == $key) return $mid;\r\n    elseif ($a[$mid] < $key) $lo = $mid + 1;\r\n    else $hi = $mid - 1;\r\n  }\r\n  return -1;\r\n}\r\n"
+   }
+  ]
+ },
+ {
+  "name": "php-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.php",
+    "text": "<?php\nnamespace A\\B; use C\\D;\nclass P extends Q implements R { private $x = 1; public int $y; const Z = 3;\n  public function __construct($x) { $this->x = $x; parent::__construct(); }\n  public static function f(array $a, int ...$r): int { return count($a) + self::Z + strlen(\"abc\"); } }\n$a = array(1, 2); $b = [1, 2, 'k' => 3]; $a[] = 5; array_push($a, 6);\nfor ($i = 0, $n = count($a); $i < $n; $i++) { $a[$i] += 2; $t = $a[$i]; }\nforeach ($a as $v) { if ($v > 1 && $v !== 3) { echo \"v $v {$b['k']}\\n\"; } elseif ($v < 0) { continue; } else if ($v == 9) { break; } else { print($v); } }\nforeach ($b as $k => $v) { printf(\"%d\", $v); }\nforeach ($a as &$v): $v = 1; endforeach; if ($i): $i--; endif;\ndo { $i--; } while ($i > 0);\nswitch ($i) { case 1: case 2: echo 1; break; default: $i = 1; }\nlist($p, $q) = [$q, $p]; [$p, $q] = [$q, $p];\n$s = \"a\" . $b . 'c'; $s .= \"x\"; $u = $i > 1 ? 1 : 2; $w = $i ?: 3; $z = $i ?? 1; $c = $i <=> 1;\n$f = function($x) use ($a) { return $x * 2; }; $g = fn($x) => $x * 2; $o = new P(1); $o->f($a); P::f($a);\n$m = array_map(fn($x) => $x * 2, $a); sort($a); if (in_array(1, $a) and isset($b['k'])) {} \ntry { throw new Exception(\"e\"); } catch (Exception $e) { } finally { } $r = match($i) { 1, 2 => 'a', default => 'b' };\nglobal $gg; list('a' => $h) = $b; echo <<<E\nhi $i\nE;\n"
+   }
+  ]
+ },
+ {
+  "name": "kotlin-0",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.kt",
+    "text": "fun gcd(p: Int, q: Int): Int {\n    var a = p\n    var b = q\n    while (b != 0) { val t = a % b; a = b; b = t }\n    return a\n}\nfun main() {\n    val x = readLine()!!.toInt()\n    val y = readln().toInt()\n    println(gcd(x, y))\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "kotlin-1",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.kt",
+    "text": "fun bubble(a: IntArray) {\n    val n = a.size\n    for (i in 0 until n) {\n        for (j in 0 until n - i - 1) {\n            if (a[j] > a[j + 1]) { val t = a[j]; a[j] = a[j + 1]; a[j + 1] = t }\n        }\n    }\n}\n"
+   }
+  ]
+ },
+ {
+  "name": "kotlin-2",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.kt",
+    "text": "fun find(a: List<Int>, key: Int): Int {\r\n    var lo = 0\r\n    var hi = a.size - 1\r\n    while (lo <= hi) {\r\n        val mid = (lo + hi) / 2\r\n        if (a[mid] == key) return mid\r\n        else if (a[mid] < key) lo = mid + 1\r\n        else hi = mid - 1\r\n    }\r\n    return -1\r\n}\r\n"
+   }
+  ]
+ },
+ {
+  "name": "kotlin-3",
+  "submittedAt": null,
+  "files": [
+   {
+    "path": "main.kt",
+    "text": "package a.b\nimport kotlin.math.max\ndata class P(val x: Int, var y: Int = 2) : Q(x), R { val z = 1; init { y = 3 }\n  constructor(a: Int) : this(a, 1) { y = a }\n  fun area(): Int = x * y\n  companion object { \n    const val K = 3\n  }\n}\nfun f(xs: IntArray): Int? {\n  val a = IntArray(10); val b = mutableListOf(1, 2); val c = arrayOf(1, 2); val d = mapOf(\"a\" to 1)\n  for (i in 0 until xs.size) { xs[i] = xs[i + 1]; a[i] += 2 }\n  for (i in 0..9) a[i]++\n  for (i in 10 downTo 1 step 2) { }\n  for (v in xs) { if (v > 1 && m.containsKey(\"k\")) { b.add(v) } else if (v < 0) continue else break }\n  for ((i, v) in xs.withIndex()) { print(\"v $v ${a[i]}\") }\n  var i = 0; do { i-- } while (i > 0)\n  when (i) { 1, 2 -> println(\"a\"); in 3..4 -> i = 1; is Int -> i = 2; else -> { i = 3 } }\n  when { i > 1 -> i = 1; else -> i = 2 }\n  val s = if (i > 1) \"a\" else \"b\"; val t = m[\"k\"] ?: 0; val u = m?.size; val w = i as Int\n  val q = xs.filter { it > 1 }.map { x -> x * 2 }; xs.forEach { println(it) }; b.sort(); val g = { n: Int -> n * 2 }\n  try { throw Exception(\"e\") } catch (e: Exception) { } finally { }\n  if (i !in b || !(i == 1)) { return null }\n  repeat(3) { i += it }\n  val z = when (i) { 1 -> \"a\"; else -> \"b\" }\n  val (p, r) = Pair(1, 2); m[\"k\"] = 1; m.put(\"z\", 2); xs.also { }\n  return xs.maxOrNull()\n}\n"
+   }
+  ]
  }
 ]

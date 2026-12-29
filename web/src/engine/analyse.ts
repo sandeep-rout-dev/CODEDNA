@@ -1,6 +1,7 @@
 /** Analyse a class across several workers. All scoring happens in Python. */
 import { Pool, workerCount } from "./pool";
-import { type ClassResult, type PairComparison, type PairDetail, pairKey, type PairSummary, type SourceFile,
+import { labelled } from "./earlier";
+import { type ClassResult, type EarlierClass, type EarlierResult, type PairComparison, type PairDetail, pairKey, type PairSummary, type SourceFile,
          type Submission } from "./types";
 
 export type Progress = { stage: "loading" | "reading" | "comparing"; done: number; total: number };
@@ -13,6 +14,8 @@ type Options = {
   signal: AbortSignal;
   startPool?: typeof Pool.start;
   workers?: number;
+  /** Classes from an earlier time to compare this one with as well. */
+  earlier?: EarlierClass[];
 };
 
 export async function analyseClass(
@@ -32,7 +35,7 @@ export async function analyseClass(
 
 async function attempt(
   submissions: Submission[], starter: SourceFile[],
-  { onProgress, signal, startPool = Pool.start }: Options, size: number, careful: boolean,
+  { onProgress, signal, startPool = Pool.start, earlier = [] }: Options, size: number, careful: boolean,
 ): Promise<ClassResult> {
   signal.throwIfAborted();
   onProgress({ stage: "loading", done: 0, total: size });
@@ -49,7 +52,7 @@ async function attempt(
   signal.addEventListener("abort", abort, { once: true });
   try {
     if (signal.aborted) pool.stop();
-    const result = await compareAll(pool, submissions, starter, onProgress, careful);
+    const result = await compareAll(pool, submissions, starter, onProgress, careful, earlier);
     signal.throwIfAborted();
     pool.release();
     return result;
@@ -71,36 +74,64 @@ const MAX_SKIPPED = 5; // more crashes than this are not the fault of single sub
  *  skipped and named instead of stopping the class. */
 async function compareAll(
   pool: Pool, submissions: Submission[], starter: SourceFile[], onProgress: Options["onProgress"],
-  careful: boolean,
+  careful: boolean, earlier: EarlierClass[],
 ): Promise<ClassResult> {
   const workers = Array.from({ length: pool.size }, (_, i) => i);
 
+  const old = labelled(submissions, earlier);
+  const toRead = submissions.length + old.length;
   const skipped = new Map(submissions.flatMap((s) => (s.problem ? [[s.name, s.problem] as const] : [])));
   let crashes = 0;
   const perSlice = careful ? 1 : Math.max(1, Math.ceil(submissions.length / (pool.size * 4)));
-  const read = await share(workers, submissions.length, perSlice,
+  /** Reads some submissions in slices, in order; those a crash skipped are left out. */
+  const readAll = async (all: Submission[], given: SourceFile[], before: number) => (await share(workers, all.length, perSlice,
     async (worker, from, to) => {
-      const request = JSON.stringify({ submissions: submissions.slice(from, to), starter });
+      const request = JSON.stringify({ submissions: all.slice(from, to), starter: given });
       try {
         return await pool.call<Uint8Array>(worker, "prepare_slice", [request]);
       } catch (error) {
         if (!careful || ++crashes > MAX_SKIPPED) throw error;
-        skipped.set(submissions[from].name, "This submission could not be analysed");
+        skipped.set(all[from].name, "This submission could not be analysed");
         await pool.restart(worker);
         return null;
       }
     },
-    (done) => onProgress({ stage: "reading", done, total: submissions.length }));
-  const slices = read.filter((slice) => slice !== null);
+    (done) => onProgress({ stage: "reading", done: before + done, total: toRead }))).filter((slice) => slice !== null);
+  const slices = await readAll(submissions, starter, 0);
+  const oldSlices: Uint8Array[] = [];
+  let before = submissions.length;
+  for (const [group, c] of earlier.entries()) { // each class with its own starter code as well
+    const members = old.filter((s) => s.group === group);
+    oldSlices.push(...await readAll(members, [...starter, ...c.starter], before));
+    before += members.length;
+  }
 
   const loaded = await Promise.all(workers.map((w) => pool.call<string>(w, "load", [slices])));
   const { pairs } = JSON.parse(loaded[0]);
-  onProgress({ stage: "comparing", done: 0, total: pairs });
-  const perRange = Math.max(1, Math.ceil(pairs / (pool.size * 8)));
-  const ranges = await share(workers, pairs, perRange,
-    (worker, from, to) => pool.call<Uint8Array>(worker, "compare_range", [from, to]),
-    (done) => onProgress({ stage: "comparing", done, total: pairs }));
-  const result: ClassResult = JSON.parse(await pool.call<string>(0, "finish", [ranges]));
+  let oldPairs = 0;
+  if (old.length) {
+    const classOf = JSON.stringify(Object.fromEntries(old.map((s) => [s.name, s.group])));
+    const ready = await Promise.all(workers.map((w) => pool.call<string>(w, "load_earlier", [oldSlices, classOf])));
+    oldPairs = JSON.parse(ready[0]).pairs;
+  }
+  onProgress({ stage: "comparing", done: 0, total: pairs + oldPairs });
+  const compareIn = (op: string, count: number, before: number) =>
+    share(workers, count, Math.max(1, Math.ceil(count / (pool.size * 8))),
+      (worker, from, to) => pool.call<Uint8Array>(worker, op, [from, to]),
+      (done) => onProgress({ stage: "comparing", done: before + done, total: pairs + oldPairs }));
+  const result: ClassResult = JSON.parse(await pool.call<string>(0, "finish", [await compareIn("compare_range", pairs, 0)]));
+  if (earlier.length) {
+    const found: Omit<EarlierResult, "classes" | "copies"> = old.length
+      ? JSON.parse(await pool.call<string>(0, "finish_earlier", [await compareIn("compare_earlier", oldPairs, pairs)]))
+      : { compared: 0, found: 0, pairs: [], details: {} };
+    const matched = new Set(found.pairs.map((p) => p.b));
+    result.earlier = {
+      ...found,
+      classes: earlier.map((c) => ({ title: c.title, count: c.submissions.length })),
+      copies: old.filter((s) => matched.has(s.name)).map(({ group: _, ...copy }) => copy),
+    };
+    for (const s of old) skipped.delete(s.name); // the list of skipped submissions is about this class
+  }
   return skipped.size ? { ...result, failed: { ...result.failed, ...Object.fromEntries(skipped) } } : result;
 }
 

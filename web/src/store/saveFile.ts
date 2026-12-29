@@ -7,7 +7,7 @@
  * anything but text.
  */
 import { Gunzip, gzipSync, strToU8 } from "fflate";
-import type { ClassResult, FileSpan, Lines, PairDetail, SourceFile, Submission } from "../engine/types";
+import type { ClassResult, EarlierResult, FileSpan, Lines, PairDetail, SourceFile, Submission } from "../engine/types";
 import { MAX_SECONDS, MAX_TESTS } from "../tester/types";
 import type { CaseStatus, JudgedCase, SavedTests, TestResults, TestSettings } from "../tester/types";
 import type { Review, SavedClass } from "./db";
@@ -125,6 +125,21 @@ function readResult(v: any, names: Set<string>): ClassResult {
                percentile: number(p.percentile), review: p.review };
     }),
     groups, details: record(v.details, readDetail),
+    ...(v.earlier !== undefined && { earlier: readEarlier(v.earlier, names) }),
+  };
+}
+
+function readEarlier(v: any, names: Set<string>): EarlierResult {
+  const copies = list(v.copies, (c) => ({ ...readSubmission(c), was: text(c.was), from: text(c.from), classId: text(c.classId) }));
+  const others = new Set(copies.map((c) => c.name));
+  ok(others.size === copies.length && copies.every((c) => !names.has(c.name)), "names");
+  return {
+    classes: list(v.classes, (c) => ({ title: text(c.title), count: number(c.count) })),
+    compared: number(v.compared), found: number(v.found), copies, details: record(v.details, readDetail),
+    pairs: list(v.pairs, (p) => {
+      ok(names.has(text(p.a)) && others.has(text(p.b)), "name");
+      return { a: p.a, b: p.b, score: number(p.score), standout: maybe(p.standout, number), percentile: number(p.percentile), review: true };
+    }),
   };
 }
 
@@ -137,6 +152,7 @@ function readClass(v: any): SavedClass {
     id: crypto.randomUUID(), // never replaces a class that is already saved
     title: text(v.title), createdAt: time(v.createdAt), submissions, starter: list(v.starter, readFile),
     result: maybe(v.result, (r) => readResult(r, names)), comparedAt: maybe(v.comparedAt, time), changedAt: opened, backedUpAt: opened,
+    ...(v.earlier !== undefined && { earlier: list(v.earlier, text) }),
   };
 }
 

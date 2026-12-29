@@ -31,6 +31,13 @@ test("the class table equals the measured results", () => {
   }
 });
 
+test("the newer languages are described as measured", () => {
+  render(<Benchmarks />);
+  expect(row("Either")).toEqual(["5,584", "0.992", "2,510 of 2,792 (90%)", "4 of 2,792"]);
+  expect(screen.getByText(/5,584 pairs that nothing had used/)).toHaveTextContent("90% of the translations were found, and 4 of 2,792 unrelated pairs were flagged");
+  expect(screen.getByText(/TypeScript, Go and Kotlin are new: accuracy not measured yet/)).toBeVisible();
+});
+
 test("the limits are stated, inside an element marked as claims", () => {
   render(<Benchmarks />);
   expect(screen.getByText(/about half of the copies/i)).toBeVisible();

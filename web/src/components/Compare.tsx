@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { analyseClass, EngineError, type Progress } from "../engine/analyse";
 import type { ClassResult } from "../engine/types";
-import type { SavedClass } from "../store/db";
+import { getEarlier, type SavedClass } from "../store/db";
 import { Check } from "../ui/icons";
 import { State } from "../ui/ToolPage";
 
@@ -27,7 +27,12 @@ export function Compare({ saved, onDone, onCancel }: {
     const quiet = () => window.removeEventListener("beforeunload", warn);
     window.addEventListener("beforeunload", warn);
     setProblem(null);
-    analyseClass(saved.submissions, saved.starter, { onProgress: setProgress, signal: stop.signal }).then(
+    const work = async () => {
+      const earlier = saved.earlier?.length ? await getEarlier(saved) : [];
+      stop.signal.throwIfAborted();
+      return analyseClass(saved.submissions, saved.starter, { onProgress: setProgress, signal: stop.signal, ...(earlier.length && { earlier }) });
+    };
+    work().then(
       (result) => {
         quiet();
         if (!stop.signal.aborted) done.current(result);

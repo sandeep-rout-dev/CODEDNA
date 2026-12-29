@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CodeView, layOut } from "../components/CodeView";
 import { fromTests, Reasons } from "../components/Reasons";
 import { day, moment, STATUS } from "../components/words";
+import { earlierView } from "../engine/earlier";
 import { type ClassResult, pairKey } from "../engine/types";
 import type { SavedClass } from "../store/db";
 import { type Reviews, useClass } from "../store/useClass";
@@ -11,18 +12,19 @@ import { Left } from "../ui/icons";
 import { Parts } from "../ui/Legend";
 import { ScoreRings } from "../ui/ScoreRings";
 import { State } from "../ui/ToolPage";
-import { useDetail } from "./Pair";
+import { type Among, useDetail } from "./Pair";
 import { NoClass, NoPair } from "./Results";
 
-export function Report({ id, index }: { id: string; index: number }) {
-  const { saved, reviews, error, tests } = useClass(id);
+export function Report({ id, index, among }: { id: string; index: number; among: Among }) {
+  const { saved: whole, reviews, error, tests } = useClass(id);
+  const saved = useMemo(() => (whole && among === "earlier" ? earlierView(whole) : whole), [whole, among]);
   if (!saved) return <NoClass saved={saved} error={error} />;
   if (!saved.result?.pairs[index]) return <NoPair saved={saved} />;
-  return <Paper saved={saved} result={saved.result} index={index} reviews={reviews} tests={tests} />;
+  return <Paper saved={saved} result={saved.result} index={index} among={among} reviews={reviews} tests={tests} />;
 }
 
-function Paper({ saved, result, index, reviews, tests }: {
-  saved: SavedClass; result: ClassResult; index: number; reviews: Reviews; tests: SavedTests | null;
+function Paper({ saved, result, index, among, reviews, tests }: {
+  saved: SavedClass; result: ClassResult; index: number; among: Among; reviews: Reviews; tests: SavedTests | null;
 }) {
   const pair = result.pairs[index];
   const { detail, failed, retry } = useDetail(saved, result, index);
@@ -40,7 +42,7 @@ function Paper({ saved, result, index, reviews, tests }: {
   return (
     <div className="report">
       <div className="options">
-        <a className="to-list" href={`#/class/${saved.id}/pair/${index}`}><Left size={16} />Back to the pair</a>
+        <a className="to-list" href={`#/class/${saved.id}/${among}/${index}`}><Left size={16} />Back to the pair</a>
         <h1>Report</h1>
         <p>Choose what to include, then print. To get a file, choose "Save as PDF" in the print window.</p>
         <div className="include">
