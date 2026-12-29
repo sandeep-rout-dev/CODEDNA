@@ -108,6 +108,8 @@ Nine tools run inside the browser, so **student work never leaves the computer**
 | Text Similarity | Two essays or reports, from Word, PDF or text files, and the passages they share. Batch Check takes a whole class of them |
 | Writing Check | Spelling, grammar and readability of an English text |
 
+Every class also has a **Marks** tab: marks from your tests, levels or numbers, comments to use again, and the filled marks file for Moodle or Canvas. Similarity never changes a mark. See [docs/GRADING.md](docs/GRADING.md).
+
 On its front page you can put your own name in a small program and see that its DNA stays the same, and compare two real programs. A sample class is ready to look at.
 
 **Browsers:** the full browser tests run in Chrome, Edge, Firefox and WebKit, the engine behind Safari. Safari itself, on a Mac or an iPhone, has not been tried.

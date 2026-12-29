@@ -103,3 +103,8 @@
 | 99 | The Writing Check uses Harper, in a worker, downloaded when the tool is first opened | It is the free checker that works without a server and knows Indian English. 16 of 18 typical mistakes were found | Done |
 | 100 | Unknown words with a capital inside a sentence are listed as names, not as mistakes | Seven of eight false alarms in a correct text were Indian names, places and dishes | Done |
 | 101 | The tools stand in two groups, Code and Writing; Batch Check is among the tabs of both | It takes programs and essays | Done |
+| 102 | Marks live in a tab of each class, saved apart from the students' work, one record for each student | Typing never rewrites a class, and two tabs can mark different students. See GRADING.md | Done |
+| 103 | A similarity score is never part of a mark | A likeness is a reason to look, not a fault | Done |
+| 104 | Only tests whose answer the teacher wrote give points, and a program that was not run gets no mark instead of 0 | The answer that most students gave can be wrong, and a 0 must be somebody's decision | Done |
+| 105 | CodeDNA fills in the file that Moodle or Canvas gave out, and changes no other character of it. Students are found by number or by exactly the same name; the rest is asked | A mark on the wrong student is the worst mistake this could make | Done |
+| 106 | Loose files named as Canvas names them are put together for each student | Somebody who handed in two files was counted as two students | Done |

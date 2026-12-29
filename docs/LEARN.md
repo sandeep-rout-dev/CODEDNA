@@ -696,6 +696,38 @@ Teachers who check programs also get essays, and students want help with their w
 
 **2. Why is a word like Konark not marked as a mistake?** It has a capital inside a sentence and isn't in the dictionary, so it is most likely a name. It is listed apart, for you to check.
 
+## All in one, step 3: Grading tools
+
+### What we built and why
+After looking at a class, a teacher still had to work out marks and type them into Moodle or Canvas. The Marks tab does both without sending anything. The design is in [GRADING.md](GRADING.md).
+
+| Part | Job |
+|---|---|
+| `web/src/grading/marks.ts` | What a mark is made of, and the sums |
+| `web/src/grading/sheet.ts` | Reads a CSV file and changes only chosen cells |
+| `web/src/grading/lms.ts` | Knows the files of Moodle and Canvas, and finds each student's row |
+| `web/src/intake/owners.ts` | Whose file it is, from the names in a download |
+| `web/src/grading/MarksTab.tsx` | The tab itself |
+
+### Key ideas, simply
+- **Count in hundredths.** For a computer 0.1 + 0.2 is 0.30000000000000004. Whole hundredths add up exactly.
+- **No value is not zero.** A program that couldn't be run gives an empty field and a reason. A 0 is a decision for a person.
+- **Ask instead of guessing.** A student is found by number or by exactly the same name. "A. Das" could be two people, so the page asks.
+
+### Found by testing
+- The filled worksheet had lost three invisible bytes at its start. Excel needs them to show names like ଆଶା. A test that compares every character found it.
+- Two of our style names were already used elsewhere on the site, and number boxes turned into pills. Only a screenshot showed it.
+
+### Known limits
+- No file has been imported into a real Moodle or Canvas yet.
+- Canvas takes no comments from a file, and Moodle passes over a mark of 0.
+- Test points work for Python only.
+
+### Quiz
+**1. Why is a typed number not replaced after a new test run?** The teacher had a reason for it. The page shows the new result beside it, with a button to use it.
+
+**2. Why fill in the teacher's file instead of making a new one?** It holds the numbers that name each student, and Moodle compares its dates to protect newer marks. Neither can be made up.
+
 ## Final phase: CV and interview sheet
 
 Earlier sections record what was true at that phase. **Where a number differs, use the one here**: it matches `docs/BENCHMARKS.md`.
