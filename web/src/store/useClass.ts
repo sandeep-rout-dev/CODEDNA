@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ClassResult } from "../engine/types";
+import { type MarkBook, NO_MARKS, type Part } from "../grading/marks";
 import type { SavedTests, TestResults, TestSettings } from "../tester/types";
-import { applyChange, changeReview, getClass, getReviews, getTests, isUnsaved, onReview, onTests, OtherTabError, putClass,
+import { applyChange, applyMark, changeMark, changeReview, getClass, getMarks, getReviews, getTests, isUnsaved, type MarkChange, onMarks, onReview, onTests, putParts, OtherTabError, putClass,
          putTestResults, putTestSettings, type Review, type ReviewChange, type SavedClass, saveAgain, TAB, type TestsChange,
          tellThisTab } from "./db";
 
@@ -9,13 +10,14 @@ export const SAMPLE = "sample";
 /** Marks and tests on the sample class: kept while the page is open, never saved. */
 let sampleReviews: Record<string, Review> = {};
 let sampleTests: SavedTests | null = null;
+let sampleMarks: MarkBook = NO_MARKS;
 
-async function load(id: string): Promise<[SavedClass | undefined, Record<string, Review>, SavedTests | null]> {
-  if (id !== SAMPLE) return Promise.all([getClass(id), getReviews(id), getTests(id)]);
+async function load(id: string): Promise<[SavedClass | undefined, Record<string, Review>, SavedTests | null, MarkBook]> {
+  if (id !== SAMPLE) return Promise.all([getClass(id), getReviews(id), getTests(id), getMarks(id)]);
   const response = await fetch("/sample.json");
   if (!response.ok) throw new Error("The sample class could not be downloaded. Check your connection, then reload the page.");
   const { tests = null, ...saved } = await response.json();
-  return [saved, sampleReviews, (sampleTests ??= tests)];
+  return [saved, sampleReviews, (sampleTests ??= tests), sampleMarks];
 }
 
 export type Reviews = Record<string, Review>;
@@ -35,16 +37,18 @@ export function useClass(id: string) {
   const [saved, setSaved] = useState<SavedClass | null>();
   const [reviews, setReviews] = useState<Reviews>({});
   const [tests, setTests] = useState<SavedTests | null>(null);
+  const [marks, setMarks] = useState<MarkBook>(NO_MARKS);
   const [error, setError] = useState<string | null>(null);
   const [unsaved, setUnsaved] = useState(false);
 
   useEffect(() => {
     let current = true;
     load(id).then(
-      ([found, marks, ready]) => {
+      ([found, reviewed, ready, book]) => {
         if (!current) return;
-        setReviews(marks);
+        setReviews(reviewed);
         setTests(ready);
+        setMarks(book);
         setUnsaved(isUnsaved(id));
         setSaved(found ?? null);
       },
@@ -68,6 +72,29 @@ export function useClass(id: string) {
   useEffect(() => onReview(({ classId, key, review }) => { // from this tab or another
     if (classId === id) setReviews((all) => ({ ...all, [key]: review }));
   }), [id]);
+
+  useEffect(() => onMarks((change) => { // only from other tabs: this one shows its own at once
+    if (change.classId !== id) return;
+    setMarks((book) => ("parts" in change ? { ...book, parts: change.parts } : { ...book, marks: { ...book.marks, [change.student]: change.mark } }));
+  }), [id]);
+
+  const saveParts = useCallback((parts: Part[]) => {
+    setMarks((book) => {
+      const next = { ...book, parts };
+      if (id === SAMPLE) sampleMarks = next;
+      return next;
+    });
+    return id === SAMPLE ? Promise.resolve() : guard(putParts(id, parts));
+  }, [id, guard]);
+
+  const saveMark = useCallback((student: string, change: MarkChange) => {
+    setMarks((book) => {
+      const next = { ...book, marks: { ...book.marks, [student]: applyMark(book.marks[student], { ...change, updatedAt: new Date().toISOString() }) } };
+      if (id === SAMPLE) sampleMarks = next;
+      return next;
+    });
+    return id === SAMPLE ? Promise.resolve() : guard(changeMark(id, student, change));
+  }, [id, guard]);
 
   useEffect(() => onTests((change: TestsChange) => {
     // This tab's own typing is already shown; its finished runs are news.
@@ -120,5 +147,5 @@ export function useClass(id: string) {
 
   const tryAgain = useCallback(() => guard(saveAgain(id)), [id, guard]);
 
-  return { saved, reviews, error, unsaved, tryAgain, saveReview, tests, saveSettings, saveResults, saveResult };
+  return { saved, reviews, error, unsaved, tryAgain, saveReview, tests, saveSettings, saveResults, saveResult, marks, saveParts, saveMark };
 }

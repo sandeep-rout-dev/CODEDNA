@@ -366,3 +366,29 @@ fieldset.choice legend { font-size: 1.02rem; font-weight: 600; padding: 0; margi
 .stages .past span { background: var(--good-bg); color: var(--good); }
 .comparing-class .quiet { margin: 1.75rem 0 1.1rem; }
 @media (max-width: 34rem) { .stages { flex-direction: column; } }
+
+/* Marks: their parts, one student at a time, everyone, and the files to take away */
+.marks-tab { display: grid; gap: 1.1rem; padding: 1.4rem 1.5rem 1.7rem; } .marks-tab > * { min-width: 0; }
+.marks-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.5rem; } .marks-head p { margin: 0; font-weight: 600; }
+.marks-tab :is(ul, fieldset) { margin: 0; padding: 0; border: 0; list-style: none; }
+.mark-parts { display: grid; gap: 1rem; } .mark-parts > ul { display: grid; gap: 0.8rem; }
+.mark-parts > ul > li { padding: 0.95rem 1.1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); }
+.mark-part-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; } .mark-part-head > input { flex: 1 1 12rem; min-width: 0; font-weight: 600; }
+.mark-part-head .kind { padding: 0.25rem 0.75rem; border-radius: 99px; background: var(--sheet); font-size: 0.85rem; font-weight: 600; }
+.mark-points { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; } .mark-points input { width: 5.2rem; text-align: right; font-variant-numeric: tabular-nums; } .mark-points .warn { flex-basis: 100%; }
+.levels { display: grid; gap: 0.5rem; margin-top: 0.8rem !important; } .levels li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; } .levels li > :first-child:not(button) { flex: 0 1 16rem; min-width: 0; }
+.mark-total { margin: 0; font-size: 1.15rem; } .take-over { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.92rem; }
+.one-by-one { display: grid; grid-template-columns: minmax(19rem, 25rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.mark-side { display: grid; gap: 1.1rem; } .who-next { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; } .who-next select { flex: 1 1 8rem; min-width: 0; font-weight: 600; }
+.marked-now { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.9rem; font-weight: 600; }
+.student-mark { display: grid; gap: 1rem; } .mark-part { min-width: 0; padding-bottom: 0.9rem !important; border-bottom: 1px solid var(--line) !important; }
+.part-name, .mark-part legend, .mark-comment > label { display: block; margin-bottom: 0.4rem; padding: 0; font-weight: 600; } .mark-part p { margin: 0.4rem 0 0; font-size: 0.9rem; }
+.level-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.1rem; } .level-choice label { display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer; }
+.mark-comment textarea { display: block; width: 100%; margin-top: 0.35rem; font-size: 0.95rem; font-weight: 400; resize: vertical; } .mark-comment details { margin-top: 0.7rem; font-size: 0.92rem; }
+.saved-comments { display: grid; gap: 0.4rem; margin-top: 0.5rem !important; } .saved-comments li { display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; } .saved-comments .small { min-width: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.programs.one { display: block; margin: 0; } .programs.one .notice { margin: 1rem; }
+.class-marks { width: 100%; } .class-marks :is(th, td) { padding: 0.7rem 0.9rem; text-align: left; vertical-align: top; } .class-marks .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } .its-comment { min-width: 14rem; white-space: pre-line; overflow-wrap: anywhere; }
+.take-away { display: grid; justify-items: start; gap: 1rem; max-width: 46rem; } .take-away p { margin: 0; } .take-away .field { display: grid; gap: 0.3rem; margin: 0 0 0.7rem; }
+.convert { display: grid; gap: 0.4rem; } .convert legend { margin-bottom: 0.4rem; padding: 0; font-weight: 600; } .take-away .notes-before { display: grid; gap: 0.4rem; padding-left: 1.2rem; list-style: disc; }
+@media (max-width: 64rem) { .one-by-one { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 48rem) { .marks-tab { padding: 1.1rem 1.1rem 1.4rem; } }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { go } from "../route";
-import { deleteClass, getClass, getReviews, getTests, markBackedUp } from "../store/db";
+import { deleteClass, getClass, getMarks, getReviews, getTests, markBackedUp } from "../store/db";
 import { toFile } from "../store/saveFile";
 import { Bin, Save } from "../ui/classIcons";
 import { Confirm } from "./Confirm";
@@ -9,7 +9,7 @@ import { fileName, saveAs } from "./saveAs";
 export async function saveToFile(id: string) {
   const saved = await getClass(id);
   if (!saved) return;
-  const bytes = toFile(saved, await getReviews(id), await getTests(id));
+  const bytes = toFile(saved, await getReviews(id), await getTests(id), await getMarks(id));
   saveAs(bytes, `${fileName(saved.title)}.codedna`, "application/gzip");
   await markBackedUp(id).catch(console.warn); // only a reminder; the file itself was made
 }
@@ -32,7 +32,7 @@ export function ClassActions({ id, title }: { id: string; title: string }) {
       <p className="quiet">The file contains your students' code. Keep it somewhere private.</p>
       {problem && <p className="notice bad" role="alert">{problem}</p>}
       {asking && (
-        <Confirm question={`Delete "${title}", with its code, marks, notes and tests, from this browser? This can't be undone.`}
+        <Confirm question={`Delete "${title}", with its files, marks, notes and tests, from this browser? This can't be undone.`}
                  yes="Delete" no="Keep it" onNo={() => setAsking(false)}
                  onYes={() => { setAsking(false); attempt(deleteClass(id).then(() => go("/tools/batch")), "The class could not be deleted."); }} />
       )}

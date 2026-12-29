@@ -1,6 +1,6 @@
 /**
- * Backup files: gzipped JSON, {format, version, class, reviews, tests}. Files made before
- * the Code Tester have no tests.
+ * Backup files: gzipped JSON, {format, version, class, reviews, tests, marks}. Files made before
+ * the Code Tester have no tests, and those made before marks could be given have no marks.
  *
  * A file may come from someone else, so nothing in it is trusted: every field is checked and
  * copied, unknown fields are dropped, and no part of it is ever run or given to Python as
@@ -8,6 +8,7 @@
  */
 import { Gunzip, gzipSync, strToU8 } from "fflate";
 import type { ClassResult, EarlierResult, FileSpan, Lines, Match, PairDetail, Span, SourceFile, Submission } from "../engine/types";
+import { type Level, type MarkBook, MOST_LEVELS, MOST_PARTS, MOST_POINTS, type Part, type StudentMark } from "../grading/marks";
 import { MAX_SECONDS, MAX_TESTS } from "../tester/types";
 import type { CaseStatus, JudgedCase, SavedTests, TestResults, TestSettings } from "../tester/types";
 import type { Review, SavedClass } from "./db";
@@ -19,8 +20,8 @@ const FORMAT = "codedna-class";
 const VERSION = 1;
 const MAX_BYTES = 300_000_000;
 
-export function toFile(saved: SavedClass, reviews: Record<string, Review>, tests: SavedTests | null): Uint8Array {
-  return gzipSync(strToU8(JSON.stringify({ format: FORMAT, version: VERSION, class: saved, reviews, tests })));
+export function toFile(saved: SavedClass, reviews: Record<string, Review>, tests: SavedTests | null, marks?: MarkBook): Uint8Array {
+  return gzipSync(strToU8(JSON.stringify({ format: FORMAT, version: VERSION, class: saved, reviews, tests, ...(marks && (marks.parts.length || Object.keys(marks.marks).length) && { marks }) })));
 }
 
 export function fromFile(bytes: Uint8Array, maxBytes = MAX_BYTES) {
@@ -40,6 +41,7 @@ export function fromFile(bytes: Uint8Array, maxBytes = MAX_BYTES) {
     return {
       class: opened, reviews: record(content.reviews, readReview),
       tests: maybe(content.tests ?? null, (t) => readTests(t, names)),
+      marks: maybe(content.marks ?? null, (m) => readMarks(m, names)),
     };
   } catch (error) {
     throw new SaveFileError("This file is damaged, so it was not opened.", { cause: error });
@@ -87,6 +89,7 @@ const readFile = (v: any): SourceFile => ({ path: text(v.path), text: text(v.tex
 const readSubmission = (v: any): Submission => ({
   name: text(v.name), files: list(v.files, readFile), submittedAt: maybe(v.submittedAt, time),
   ...(v.problem !== undefined && { problem: text(v.problem) }),
+  ...(v.ref !== undefined && { ref: text(v.ref) }),
 });
 const readLines = (v: unknown): Lines => {
   const [first, last, ...more] = list(v, number);
@@ -102,7 +105,7 @@ const readSpan = (v: any): FileSpan => {
   const [first, last] = readLines([v.first, v.last]);
   return { path: text(v.path), first, last };
 };
-const readPart = (v: unknown): Span => {
+const readSpanOf = (v: unknown): Span => {
   const [from, to] = two(v);
   ok(Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to >= from, "characters");
   return [from, to];
@@ -114,7 +117,7 @@ const two = (v: unknown): [number, number] => {
 };
 const readMatch = (v: any): Match => ({
   a: readRanges(v.a), b: readRanges(v.b), size: number(v.size),
-  ...(v.charsA !== undefined && { charsA: list(v.charsA, readPart), charsB: list(v.charsB, readPart) }),
+  ...(v.charsA !== undefined && { charsA: list(v.charsA, readSpanOf), charsB: list(v.charsB, readSpanOf) }),
 });
 const readDetail = (v: any): PairDetail => ({
   summary: text(v.summary),
@@ -235,6 +238,30 @@ function readTestResults(v: any, names: Set<string>): TestResults {
       return { a: known(m.a), b: known(m.b), tests: list(m.tests, (i) => whole(i, 0, count - 1)), text: text(m.text) };
     }),
   };
+}
+
+const points = (v: unknown) => {
+  const n = number(v);
+  ok(n >= 0 && n <= MOST_POINTS, "points");
+  return n;
+};
+const readLevel = (v: any): Level => ({ id: text(v.id), name: text(v.name), points: points(v.points) });
+function readPart(v: any): Part {
+  const part = { id: text(v.id), name: text(v.name), points: points(v.points) };
+  if (v.kind === "number") return { ...part, kind: "number" };
+  if (v.kind === "tests") return { ...part, kind: "tests", each: maybe(v.each, (e) => list(e, points)) };
+  ok(v.kind === "levels" && v.levels.length <= MOST_LEVELS, "part");
+  return { ...part, kind: "levels", levels: list(v.levels, readLevel) };
+}
+const readMark = (v: any): StudentMark => ({
+  values: record(v.values, (x) => (typeof x === "string" ? x : points(x))), comment: text(v.comment), updatedAt: time(v.updatedAt),
+});
+function readMarks(v: any, names: Set<string>): MarkBook {
+  const parts = list(v.parts, readPart);
+  ok(parts.length <= MOST_PARTS && new Set(parts.map((p) => p.id)).size === parts.length, "parts");
+  const marks = record(v.marks, readMark);
+  ok(Object.keys(marks).every((name) => names.has(name)), "name");
+  return { parts, marks };
 }
 
 const readTests = (v: any, names: Set<string>): SavedTests => ({

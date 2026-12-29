@@ -60,7 +60,7 @@ export function Found({ title, kind, drafts, added, onChange, onKind }: {
     const made = crypto.randomUUID();
     const submissions = drafts.map((d) => {
       const name = d.name.trim();
-      return { name, files: d.files, submittedAt: times.times[name] ?? null, ...(d.problem && { problem: d.problem }) };
+      return { name, files: d.files, submittedAt: times.times[name] ?? null, ...(d.problem && { problem: d.problem }), ...(d.ref && { ref: d.ref }) };
     });
     await putClass({ id: made, title: title.trim() || "Untitled class", createdAt: now, submissions, starter: starter?.files ?? [],
                      result: null, comparedAt: null, changedAt: now, backedUpAt: null,

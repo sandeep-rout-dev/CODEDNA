@@ -1,6 +1,7 @@
 /** Saved classes, in this browser only. */
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { ClassResult, EarlierClass, SourceFile, Submission } from "../engine/types";
+import { type MarkBook, NO_MARKS, type Part, type StudentMark } from "../grading/marks";
 import type { Kind } from "../intake/read";
 import type { SavedTests, TestResults, TestSettings } from "../tester/types";
 
@@ -36,6 +37,9 @@ export type ClassInfo = Pick<SavedClass, "id" | "title" | "createdAt" | "changed
 /** Starter code the teacher keeps for several classes. */
 export type Template = { id: string; name: string; files: SourceFile[]; createdAt: string };
 
+/** A comment that the teacher uses again and again, in any class. */
+export type SavedComment = { id: string; text: string; createdAt: string };
+
 interface Schema extends DBSchema {
   classes: { key: string; value: Pick<SavedClass, "id" | "submissions" | "starter" | "result" | "comparedAt" | "earlier"> };
   info: { key: string; value: ClassInfo };
@@ -46,6 +50,10 @@ interface Schema extends DBSchema {
   tests: { key: string; value: { classId: string; settings: TestSettings } };
   results: { key: string; value: { classId: string; results: TestResults } };
   templates: { key: string; value: Template };
+  // The parts of a class's marks, and one record for each student, like the reviews.
+  parts: { key: string; value: { classId: string; parts: Part[] } };
+  marks: { key: [string, string]; value: { classId: string; student: string; mark: StudentMark } };
+  comments: { key: string; value: SavedComment };
 }
 
 type Store = IDBPDatabase<Schema>;
@@ -67,7 +75,7 @@ export class OtherTabError extends Error {
 export const openStore = (name = "codedna"): Promise<Store> =>
   new Promise((resolve, reject) => {
     let late = false;
-    openDB<Schema>(name, 4, {
+    openDB<Schema>(name, 5, {
       async upgrade(db, from, _, tx) {
         if (from < 1) {
           db.createObjectStore("classes", { keyPath: "id" });
@@ -76,6 +84,11 @@ export const openStore = (name = "codedna"): Promise<Store> =>
         }
         if (from < 2) db.createObjectStore("tests", { keyPath: "classId" });
         if (from < 4) db.createObjectStore("templates", { keyPath: "id" });
+        if (from < 5) {
+          db.createObjectStore("parts", { keyPath: "classId" });
+          db.createObjectStore("marks", { keyPath: ["classId", "student"] });
+          db.createObjectStore("comments", { keyPath: "id" });
+        }
         if (from >= 3) return;
         const results = db.createObjectStore("results", { keyPath: "classId" });
         if (from === 2) { // version 2 kept the results with the tests
@@ -108,7 +121,7 @@ const store = () => {
 const now = () => new Date().toISOString();
 const reviewsOf = (id: string) => IDBKeyRange.bound([id], [id, []]);
 
-type Unsaved = { saved: SavedClass; reviews: Record<string, Review>; tests: SavedTests | null };
+type Unsaved = { saved: SavedClass; reviews: Record<string, Review>; tests: SavedTests | null; marks: MarkBook | null };
 /** Classes that could not be saved. They work as usual until the tab is closed. */
 const unsaved = new Map<string, Unsaved>();
 
@@ -234,13 +247,15 @@ export async function putClass(saved: SavedClass): Promise<void> {
     const here = unsaved.get(id);
     const reviews = here?.reviews ?? (await getReviews(id).catch(() => ({})));
     const tests = here ? here.tests : await getTests(id).catch(() => null);
-    unsaved.set(id, { saved, reviews, tests });
+    const marks = here ? here.marks : await getMarks(id).catch(() => null);
+    unsaved.set(id, { saved, reviews, tests, marks });
     throw error;
   }
   const late = unsaved.get(id);
   unsaved.delete(id);
   for (const [key, review] of Object.entries(late?.reviews ?? {})) await putReview(id, key, review);
   if (late?.tests) await putTests(id, late.tests);
+  if (late?.marks) await putMarks(id, late.marks);
 }
 
 async function storeClass(saved: SavedClass): Promise<void> {
@@ -262,11 +277,13 @@ async function storeClass(saved: SavedClass): Promise<void> {
 
 export async function deleteClass(id: string): Promise<void> {
   for (const key of waiting.keys(id)) waiting.remove(id, key);
+  for (const student of waitingMarks.students(id)) waitingMarks.remove(id, student);
   unsaved.delete(id);
-  const tx = (await store()).transaction(["classes", "info", "reviews", "tests", "results"], "readwrite");
+  const tx = (await store()).transaction(["classes", "info", "reviews", "tests", "results", "parts", "marks"], "readwrite");
   await Promise.all([tx.objectStore("tests").delete(id), tx.objectStore("results").delete(id),
                      tx.objectStore("classes").delete(id), tx.objectStore("info").delete(id),
-                     tx.objectStore("reviews").delete(reviewsOf(id)), tx.done]);
+                     tx.objectStore("reviews").delete(reviewsOf(id)), tx.objectStore("parts").delete(id),
+                     tx.objectStore("marks").delete(reviewsOf(id)), tx.done]);
 }
 
 export async function getReviews(classId: string): Promise<Record<string, Review>> {
@@ -415,6 +432,136 @@ export function onTests(heard: (change: TestsChange) => void): () => void {
     inThisTab.delete(heard);
   };
 }
+
+// ---- marks -------------------------------------------------------------------------
+
+/** What a tab changed in one student's mark. A value of null takes it away. */
+export type MarkChange = { values?: Record<string, number | string | null>; comment?: string };
+type DatedMark = MarkChange & { updatedAt: string };
+
+export function applyMark(current: StudentMark | undefined, { values = {}, comment, updatedAt }: DatedMark): StudentMark {
+  const all = { ...current?.values, ...values };
+  return {
+    values: Object.fromEntries(Object.entries(all).filter(([, v]) => v !== null)) as StudentMark["values"],
+    comment: comment ?? current?.comment ?? "", updatedAt,
+  };
+}
+
+/** As for reviews: written down at once, because a tab that closes doesn't wait for the database. */
+const waitingMarks = {
+  name: (classId: string, student = "") => `codedna-mark ${classId} ${student}`,
+  get: (classId: string, student: string): DatedMark | null => JSON.parse(localStorage.getItem(waitingMarks.name(classId, student)) ?? "null"),
+  add(classId: string, student: string, change: DatedMark) {
+    try {
+      const earlier = this.get(classId, student);
+      localStorage.setItem(this.name(classId, student), JSON.stringify({ ...earlier, ...change, values: { ...earlier?.values, ...change.values } }));
+    } catch {
+      // No room or not allowed: the normal save still runs.
+    }
+  },
+  remove: (classId: string, student: string) => localStorage.removeItem(waitingMarks.name(classId, student)),
+  students: (classId: string) => Object.keys(localStorage).filter((k) => k.startsWith(waitingMarks.name(classId))).map((k) => k.slice(waitingMarks.name(classId).length)),
+};
+
+export async function getMarks(classId: string): Promise<MarkBook> {
+  const here = unsaved.get(classId);
+  if (here) return here.marks ?? NO_MARKS;
+  const tx = (await store()).transaction(["parts", "marks"]);
+  const [parts, rows] = await Promise.all([tx.objectStore("parts").get(classId), tx.objectStore("marks").getAll(reviewsOf(classId))]);
+  const marks = Object.fromEntries(rows.map((r) => [r.student, r.mark]));
+  for (const student of waitingMarks.students(classId)) { // left by a tab that was closed at once
+    const change = waitingMarks.get(classId, student)!;
+    if (marks[student] && marks[student].updatedAt > change.updatedAt) {
+      waitingMarks.remove(classId, student);
+      continue;
+    }
+    marks[student] = applyMark(marks[student], change);
+    await saveMark(classId, student, change).catch(() => {}); // shown anyway, and tried again next time
+  }
+  return { parts: parts?.parts ?? [], marks };
+}
+
+export type MarksChange = { classId: string; parts: Part[] } | { classId: string; student: string; mark: StudentMark };
+const MARKS_CHANNEL = "codedna-marks";
+/** Hear about marks that were changed in another tab. Returns a way to stop. */
+export function onMarks(heard: (change: MarksChange) => void): () => void {
+  const channel = new BroadcastChannel(MARKS_CHANNEL);
+  channel.onmessage = ({ data }) => heard(data);
+  return () => channel.close();
+}
+function tellMarks(change: MarksChange) {
+  const channel = new BroadcastChannel(MARKS_CHANNEL);
+  channel.postMessage(change);
+  channel.close();
+}
+
+/** Writes something of a class, together with the time of the change. Nothing is written for a class that is gone. */
+async function withClass(classId: string, name: "parts" | "marks", work: (tx: any) => Promise<unknown>) {
+  const db = await store();
+  await saving((async () => {
+    const tx = db.transaction(["info", name], "readwrite");
+    tx.done.catch(() => {});
+    try {
+      const info = await tx.objectStore("info").get(classId);
+      if (info) {
+        await work(tx.objectStore(name));
+        await tx.objectStore("info").put({ ...info, changedAt: now() });
+      }
+    } catch (error) {
+      tx.abort();
+      throw error;
+    }
+    await tx.done;
+  })());
+}
+
+export async function putParts(classId: string, parts: Part[]): Promise<void> {
+  const here = unsaved.get(classId);
+  if (here) {
+    here.marks = { ...(here.marks ?? NO_MARKS), parts };
+    here.saved = { ...here.saved, changedAt: now() };
+  } else await withClass(classId, "parts", (parts_) => parts_.put({ classId, parts }));
+  tellMarks({ classId, parts });
+}
+
+/** Changes one student's mark, keeping what another tab changed in it meanwhile. */
+export async function changeMark(classId: string, student: string, change: MarkChange): Promise<void> {
+  const dated = { ...change, updatedAt: now() };
+  const here = unsaved.get(classId);
+  if (here) {
+    const book = here.marks ?? NO_MARKS;
+    const mark = applyMark(book.marks[student], dated);
+    here.marks = { ...book, marks: { ...book.marks, [student]: mark } };
+    here.saved = { ...here.saved, changedAt: now() };
+    return tellMarks({ classId, student, mark });
+  }
+  waitingMarks.add(classId, student, dated);
+  await saveMark(classId, student, dated);
+}
+
+async function saveMark(classId: string, student: string, change: DatedMark): Promise<void> {
+  let mark: StudentMark | undefined;
+  await withClass(classId, "marks", async (marks) => {
+    mark = applyMark((await marks.get([classId, student]))?.mark, change);
+    await marks.put({ classId, student, mark });
+  });
+  const left = waitingMarks.get(classId, student);
+  if (left && left.updatedAt <= change.updatedAt) waitingMarks.remove(classId, student);
+  if (mark) tellMarks({ classId, student, mark });
+}
+
+/** All marks at once, as a backup file brings them. */
+export async function putMarks(classId: string, book: MarkBook): Promise<void> {
+  const here = unsaved.get(classId);
+  if (here) return void (here.marks = book);
+  await putParts(classId, book.parts);
+  await withClass(classId, "marks", (marks) => Promise.all(Object.entries(book.marks).map(([student, mark]) => marks.put({ classId, student, mark }))));
+}
+
+export const listComments = async (): Promise<SavedComment[]> =>
+  (await (await store()).getAll("comments")).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+export const putComment = async (comment: SavedComment) => saving((await store()).put("comments", comment));
+export const deleteComment = async (id: string) => (await store()).delete("comments", id);
 
 // ---- templates --------------------------------------------------------------------
 

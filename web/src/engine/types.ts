@@ -8,6 +8,8 @@ export type Submission = {
   submittedAt: string | null;
   /** Why there is nothing to compare, if the files could not be read. */
   problem?: string;
+  /** The student's number in Moodle or Canvas, such as "moodle:12345", if the files came from there. */
+  ref?: string;
 };
 
 /** 1-based, inclusive. */

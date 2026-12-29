@@ -2,11 +2,12 @@
 import type { SourceFile } from "../engine/types";
 import { documentKind, isDocument } from "./documents";
 import { isSource, languageOf } from "./languages";
+import { ownersOf } from "./owners";
 import { freeName, type Kind, type ReadFile } from "./read";
 
 /** `problem` means there is nothing to compare; `note` that something is missing. */
 export type Draft = {
-  name: string; files: SourceFile[]; languages: string[]; problem: string | null; note: string | null;
+  name: string; /** The student's number in Moodle or Canvas. */ ref?: string; files: SourceFile[]; languages: string[]; problem: string | null; note: string | null;
 };
 
 /** Each folder is one submission and so is each loose file, inside any folder that wraps
@@ -16,15 +17,20 @@ export function groupFiles(files: ReadFile[], kind: Kind = "code"): Draft[] {
   while (level.length && level.every((f) => f.parts.length > 1 && f.parts[0] === level[0].parts[0]))
     level = level.map(({ file, parts }) => ({ file, parts: parts.slice(1) }));
 
+  const owners = ownersOf(level.map((f) => f.parts.join("/")));
+  const refs = new Map<string, string>();
   const groups = new Map<string, ReadFile[]>();
-  for (const { file, parts } of level) {
-    const path = parts.length > 1 ? parts.slice(1).join("/") : parts[0];
-    const group = groups.get(parts[0]) ?? [];
-    groups.set(parts[0], group);
+  for (const [i, { file, parts }] of level.entries()) {
+    const owner = owners?.[i];
+    const path = owner ? owner.path : parts.length > 1 ? parts.slice(1).join("/") : parts[0];
+    const name = owner?.name ?? parts[0];
+    if (owner) refs.set(name, owner.ref);
+    const group = groups.get(name) ?? [];
+    groups.set(name, group);
     group.push({ ...file, path: freeName(path, { has: (p) => group.some((f) => f.path === p) }) });
   }
   return [...groups]
-    .map(([name, group]) => draft(name, group, kind))
+    .map(([name, group]) => ({ ...draft(name, group, kind), ...(refs.has(name) && { ref: refs.get(name) }) }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 

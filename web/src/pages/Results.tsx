@@ -9,8 +9,10 @@ import { Tabs } from "../components/Tabs";
 import { plural } from "../components/words";
 import type { ClassResult } from "../engine/types";
 import { ENGINE_VERSION } from "../engine/version";
+import type { MarkBook, Part } from "../grading/marks";
+import { MarksTab } from "../grading/MarksTab";
 import { go } from "../route";
-import type { SavedClass } from "../store/db";
+import type { MarkChange, SavedClass } from "../store/db";
 import { type Reviews, SAMPLE, useClass } from "../store/useClass";
 import type { SavedTests, TestResults, TestSettings } from "../tester/types";
 import { CopyGraph } from "../tools/CopyGraph";
@@ -29,7 +31,7 @@ const breakable = (name: string) => name.split(/([^_]*_+)/).filter(Boolean).map(
 const lastTab = new Map<string, string>();
 
 export function Results({ id }: { id: string }) {
-  const { saved, reviews, error, unsaved, tryAgain, saveResult, tests, saveSettings, saveResults } = useClass(id);
+  const { saved, reviews, error, unsaved, tryAgain, saveResult, tests, saveSettings, saveResults, marks, saveParts, saveMark } = useClass(id);
   const [again, setAgain] = useState(false);
   if (!saved) return <NoClass saved={saved} error={error} />;
 
@@ -60,7 +62,8 @@ export function Results({ id }: { id: string }) {
               <button type="button" onClick={() => setAgain(true)}>Compare again</button>
             </div>
           )}
-          <Found saved={saved} result={result} reviews={reviews} tests={tests} onSettings={saveSettings} onResults={saveResults} />
+          <Found saved={saved} result={result} reviews={reviews} tests={tests} onSettings={saveSettings} onResults={saveResults}
+                 marks={marks} onParts={saveParts} onMark={saveMark} />
         </>
       ) : (
         <Compare saved={saved} onCancel={() => (result ? setAgain(false) : go("/tools/batch"))}
@@ -117,9 +120,10 @@ export function NoPair({ saved }: { saved: SavedClass }) {
   );
 }
 
-function Found({ saved, result, reviews, tests, onSettings, onResults }: {
+function Found({ saved, result, reviews, tests, onSettings, onResults, marks, onParts, onMark }: {
   saved: SavedClass; result: ClassResult; reviews: Reviews; tests: SavedTests | null;
   onSettings(settings: TestSettings): void; onResults(results: TestResults): Promise<void>;
+  marks: MarkBook; onParts(parts: Part[]): void; onMark(student: string, change: MarkChange): void;
 }) {
   const [tab, show] = useState(() => lastTab.get(saved.id) ?? "review");
   const setTab = (next: string) => {
@@ -193,6 +197,10 @@ function Found({ saved, result, reviews, tests, onSettings, onResults }: {
           content: <TestsTab id={saved.id} title={saved.title} submissions={saved.submissions} result={result}
                              tests={tests} onChange={onSettings} onResults={onResults} />,
         }]),
+        {
+          id: "marks", label: "Marks",
+          content: <MarksTab saved={saved} book={marks} tests={tests} onParts={onParts} onMark={onMark} />,
+        },
         {
           id: "skipped", label: "Skipped", count: skipped.length,
           content: skipped.length ? (
