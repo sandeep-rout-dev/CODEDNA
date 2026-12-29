@@ -66,6 +66,30 @@ The threshold is the one chosen on ConPlag. JPlag and Dolos were not run here. I
 
 **TypeScript, Go and Kotlin have not been measured:** no public set of translated programs was found. TypeScript without its types gives the same DNA as JavaScript, which a test checks.
 
+### Essays
+Measured on 30 December 2026 with `bench/text.py` and `bench/answers.py`. The three settings (runs of 3 words, gaps of at most 12, passages of at least 12 words in common) were chosen on practice data and then used once on the rest.
+
+**PAN 2013 text alignment, test half:** 5,185 pairs of web texts. Recall is the share of the copied characters that were marked; precision is the share of the marked characters that were copied.
+
+| What was done to the copied passages | Pairs | Recall | Precision |
+|---|---|---|---|
+| Nothing was copied | 1,000 | – | none marked |
+| Copied as they are | 1,000 | **0.99** | 0.99 |
+| Shuffled and reworded by a machine | 1,000 | 0.52 | 1.00 |
+| Translated there and back | 1,000 | 0.47 | 1.00 |
+| Summed up | 1,185 | 0.25 | 0.99 |
+
+**Clough and Stevenson's short answers, questions d and e:** students' answers of 200 to 300 words, against the article they were told to use, and honest answers to the same question against each other.
+
+| Answers | Number | AUC against honest pairs | Score of 0.30 or more |
+|---|---|---|---|
+| Copied | 9 | 0.994 | 8 |
+| Lightly revised | 9 | 0.914 | 7 |
+| Heavily revised | 7 | 0.881 | 4 |
+| Honest pairs on one question | 36 | – | 1 (highest 0.32) |
+
+This second set is small: one answer more or less changes a number a lot. No other tool was run on either set. Whole classes of real essays have not been measured, and neither has any language but English.
+
 ### Tiny tasks: held-out cases only
 Average AUC within each assignment, on cases 2, 4 and 6, which no engine choice was based on:
 

@@ -1,6 +1,6 @@
 # CodeDNA, all in one: design
 
-**Status:** step 1 was approved on 2026-12-29 and is built. It was published on 2026-12-30. Steps 2 to 4 are not designed in detail.
+**Status:** step 1 was approved on 2026-12-29 and is built. It was published on 2026-12-30. Step 2 was published the same day: see [TEXT_TOOLS.md](TEXT_TOOLS.md). Steps 3 and 4 are not designed in detail.
 
 ## Why
 

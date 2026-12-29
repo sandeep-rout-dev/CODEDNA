@@ -94,7 +94,7 @@ JPlag and Dolos are built for one language at a time. Method, confidence interva
 
 ## Website
 
-Seven tools share one engine, which runs inside the browser, so **student code never leaves the computer**. Every tool works without an account:
+Nine tools run inside the browser, so **student work never leaves the computer**: seven for programs, and two for essays. Every tool works without an account:
 
 | Tool | What it does |
 |---|---|
@@ -105,6 +105,8 @@ Seven tools share one engine, which runs inside the browser, so **student code n
 | Code Tester | Runs Python programs on your tests, each in a sealed part of the browser, and lists pairs that share a rare wrong answer |
 | Explain Match | Why a pair got its score, your marks and notes, and a printable report |
 | Templates | Starter code to leave out of every comparison |
+| Text Similarity | Two essays or reports, from Word, PDF or text files, and the passages they share. Batch Check takes a whole class of them |
+| Writing Check | Spelling, grammar and readability of an English text |
 
 On its front page you can put your own name in a small program and see that its DNA stays the same, and compare two real programs. A sample class is ready to look at.
 

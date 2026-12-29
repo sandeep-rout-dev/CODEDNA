@@ -662,6 +662,40 @@ Teachers asked more of a checker than CodeDNA gave: more languages, last year's 
 
 **2. Why are the matching earlier submissions copied into the new class?** So that a report still opens after the earlier class is deleted. Only those that matched are copied, and the Privacy page says so.
 
+## All in one, step 2: Text tools
+
+### What we built and why
+Teachers who check programs also get essays, and students want help with their writing. Text Similarity, Batch Check for essays and the Writing Check do this without sending a word anywhere. The design is in [TEXT_TOOLS.md](TEXT_TOOLS.md).
+
+| Part | Job |
+|---|---|
+| `web/src/intake/documents.ts` | Takes the text out of Word and PDF files |
+| `engine/codedna/prose.py` | Finds and describes the passages that two texts share |
+| `web/src/components/TextView.tsx` | Shows a text with the shared words marked |
+| `web/src/writing/` | The Writing Check: its worker, its editor and its measures |
+| `bench/text.py`, `bench/answers.py` | Measure it on public texts |
+
+### Key ideas, simply
+- **Short runs, joined.** Three equal words mean nothing. But if several such runs follow each other closely in both texts, and hold at least 12 words together, somebody most likely changed a few words in between.
+- **Practice and test.** The three numbers were tried on one part of the data and measured once on another. Measuring on the practice part would have flattered them.
+- **Say no quickly.** Most pairs of a class share no passage. A quick check that can never be wrong rules them out first, which made a class 60 times faster without changing one result.
+- **A quotation is not a fault,** so it is shown and not counted.
+
+### Found by testing
+- A text that repeats three words 30,000 times kept the engine busy for minutes. Now endless repetition is not compared.
+- "Nothing differs" was reported once by a check that had not run, because the change it was checking had not been made. A check has to be seen failing or changing something before it can be believed.
+
+### Known limits
+- Text written again in other words is found in part, and a translation not at all.
+- Only short student answers were measured, not whole essays, and only in English.
+- Hindi from a PDF file can arrive with vowel signs in the wrong place.
+- The Writing Check misses mistakes. "The temple have" is one of them.
+
+### Quiz
+**1. Why does the page show two percentages?** A short text can stand completely inside a long one. Then 100% of the short one is in the other, but only a small part of the long one.
+
+**2. Why is a word like Konark not marked as a mistake?** It has a capital inside a sentence and isn't in the dictionary, so it is most likely a name. It is listed apart, for you to check.
+
 ## Final phase: CV and interview sheet
 
 Earlier sections record what was true at that phase. **Where a number differs, use the one here**: it matches `docs/BENCHMARKS.md`.

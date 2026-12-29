@@ -36,6 +36,8 @@ The website reads submitted code inside the visitor's browser. It runs it only i
 | Student code or names leave the computer | Nothing in the comparison calls a server, and the Content-Security-Policy blocks every other address, for the page and its workers. A test puts markers in names, files, code and notes and checks every request, also for someone who is logged in |
 | Submitted code or names act as part of the page | Shown as text only. The policy also blocks inline scripts |
 | A hostile zip | Unpacked size is counted as it unpacks, not read from the zip: 200 MB and 20,000 files at most. Paths are cleaned. The analysis has its own limits (T10) |
+| A hostile Word or PDF file | At most 50 MB unpacked and 500 pages. Word's XML is refused if it defines entities, and read without recursion; pdf.js works in its own worker, under a policy that forbids it to run code from the file. Only plain text comes out, and it is shown as text |
+| A text made to keep the engine busy | At most 100,000 words. The same few words repeated more than 60 times are not compared |
 | A name that is a spreadsheet formula | In an exported spreadsheet, a name or note that begins like a formula gets a `'` in front, so that Excel shows it instead of running it |
 | A hostile backup file | Plain data only. Every field is checked and copied, unknown fields are dropped, and nothing in it is ever unpickled |
 | Someone else uses the same browser | Not prevented: saved classes are open to anyone using that browser profile. The site says so and offers Delete |
