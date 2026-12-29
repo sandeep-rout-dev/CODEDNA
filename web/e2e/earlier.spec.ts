@@ -102,12 +102,14 @@ test("a match with last year's class is found, across languages, and nothing is 
 });
 
 test("choosing earlier classes fits a phone, and has no accessibility problem", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await check(page, "Lab 2025", lastYear(), 6);
   await page.goto("/#/tools/batch");
   await page.getByLabel("Choose files").setInputFiles({ name: "Lab.zip", mimeType: "application/zip", buffer: classZip() });
   await page.getByRole("checkbox", { name: /Lab 2025/ }).check();
   for (const width of [390, 590, 900, 1280]) {
     await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(300); // until the header has its new place: axe can't judge colours while it moves
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}`).toBeLessThanOrEqual(0);
     expect(await problems(page), `${width}`).toEqual([]);
   }

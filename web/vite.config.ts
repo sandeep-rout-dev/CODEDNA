@@ -4,6 +4,7 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 const version = new URL("public/vendor/version.txt", import.meta.url); // from prepare-assets.mjs
+const sizes = new URL("public/vendor/sizes.json", import.meta.url);
 
 /** `npm run dev` gets an accounts server of its own, with invented people instead of Google and GitHub. */
 const accountsHere: Plugin = {
@@ -26,6 +27,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), accountsHere],
   define: {
     __VENDOR__: JSON.stringify(existsSync(version) ? readFileSync(version, "utf8") : "none"),
+    __SIZES__: existsSync(sizes) ? readFileSync(sizes, "utf8") : "{}",
     // Whether people can sign up and log in. "false" hides it everywhere: the tools never need it.
     __ACCOUNTS__: "true",
   },

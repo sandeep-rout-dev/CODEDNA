@@ -5,12 +5,29 @@ type Pending = { resolve(value: any): void; reject(error: Error): void };
 /** One worker. Once it has crashed or been stopped, every call to it fails. */
 class Handle {
   readonly ready: Promise<unknown>;
-  private worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  private worker!: Worker;
+  private starting = true;
   private waiting = new Map<number, Pending>();
   private next = 0;
   private dead: Error | null = null;
 
   constructor() {
+    this.ready = this.open(false)
+      .catch((error) => {
+        if (this.dead) throw error; // it was stopped
+        console.warn("Loading the engine again:", error);
+        this.worker.terminate();
+        return this.open(true); // most often a download was cut short: this time each file is checked
+      })
+      .then(() => void (this.starting = false), (error) => {
+        this.end(error);
+        throw error;
+      });
+    this.ready.catch(() => {}); // reported to whoever waits for it
+  }
+
+  private open(careful: boolean) {
+    this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     this.worker.onmessage = ({ data }) => {
       const pending = this.waiting.get(data.id);
       this.waiting.delete(data.id);
@@ -19,10 +36,11 @@ class Handle {
     };
     this.worker.onerror = (event) => {
       event.preventDefault();
-      this.end(new Error(event.message || "A worker crashed"));
+      const error = new Error(event.message || "A worker crashed");
+      if (this.starting) this.refuse(error);
+      else this.end(error);
     };
-    this.ready = this.call("init", []);
-    this.ready.catch(() => {}); // reported to whoever waits for it
+    return this.call("init", [careful]);
   }
 
   call(op: string, args: unknown[]): Promise<any> {
@@ -42,6 +60,10 @@ class Handle {
     if (this.dead) return;
     this.dead = reason;
     this.worker.terminate();
+    this.refuse(reason);
+  }
+
+  private refuse(reason: Error) {
     for (const { reject } of this.waiting.values()) reject(reason);
     this.waiting.clear();
   }

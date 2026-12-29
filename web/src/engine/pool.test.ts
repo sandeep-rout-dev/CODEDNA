@@ -79,3 +79,43 @@ test("a released pool keeps its first worker for the next pool", async () => {
   expect(FakeWorker.made).toHaveLength(4); // one reused, one new
   second.stop();
 });
+
+test("an engine that fails to load is started again, carefully; only a second failure is reported", async () => {
+  const inits: unknown[][] = [];
+  const failing = (times: number, how: "answer" | "crash") => class extends FakeWorker {
+    postMessage(message: { id: number; op: string; args: unknown[] }) {
+      if (message.op !== "init") return super.postMessage(message);
+      inits.push(message.args);
+      if (inits.length > times) return super.postMessage(message);
+      queueMicrotask(() => (how === "crash" ? this.onerror?.({ message: "cut short", preventDefault() {} })
+        : this.onmessage?.({ data: { id: message.id, ok: false, error: "cut short" } })));
+    }
+  };
+  for (const how of ["answer", "crash"] as const) {
+    inits.length = 0;
+    FakeWorker.made = [];
+    vi.stubGlobal("Worker", failing(1, how));
+    const pool = await Pool.start(1);
+    expect(inits).toEqual([[false], [true]]);
+    expect(FakeWorker.made.map((w) => w.stopped)).toEqual([true, false]);
+    expect(await pool.call(0, "echo", ["x"])).toEqual(["x"]);
+    pool.stop();
+  }
+  inits.length = 0;
+  vi.stubGlobal("Worker", failing(2, "answer"));
+  await expect(Pool.start(1)).rejects.toThrow("cut short");
+  expect(inits).toHaveLength(2);
+});
+
+test("an engine that is stopped while it loads is not started again", async () => {
+  class Silent extends FakeWorker { postMessage() {} }
+  vi.stubGlobal("Worker", Silent);
+  FakeWorker.made = [];
+  const { warmUp } = await import("./pool");
+  warmUp();
+  const starting = Pool.start(1);
+  FakeWorker.made[0].onmessage?.({ data: { id: 0, ok: true } });
+  (await starting).stop();
+  await new Promise((r) => setTimeout(r, 5));
+  expect(FakeWorker.made).toHaveLength(1);
+});

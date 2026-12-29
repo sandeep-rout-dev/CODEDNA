@@ -5,6 +5,7 @@
  * website, with every connection turned off (see runner.html and vercel.json). Whatever
  * comes out is untrusted: it is checked and copied here, and shown only as text.
  */
+import { download } from "../engine/download";
 import worker from "./sealedWorker.js?raw";
 import type { CaseStatus, RawCase } from "./types";
 
@@ -30,11 +31,7 @@ let files: Promise<Record<string, Uint8Array>> | null = null;
 /** Python's files, downloaded once by the page, because the sealed area can't. */
 function pythonFiles() {
   const loading = (files ??= Promise.all(
-    FILES.map(async (name) => {
-      const response = await fetch(`/vendor/${__VENDOR__}/${name}`);
-      if (!response.ok) throw new Error(`Python could not be downloaded (${response.status})`);
-      return [name, new Uint8Array(await response.arrayBuffer())] as const;
-    }),
+    FILES.map(async (name) => [name, await download(name)] as const),
   ).then(Object.fromEntries));
   loading.catch(() => (files = null)); // so that trying again can work
   return loading;

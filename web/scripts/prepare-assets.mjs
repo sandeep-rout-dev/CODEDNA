@@ -47,4 +47,6 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(new URL(`${version}/`, out), { recursive: true });
 for (const [name, bytes] of Object.entries(files)) writeFileSync(new URL(`${version}/${name}`, out), bytes);
 writeFileSync(new URL("version.txt", out), version);
+// So that the site can tell a whole file from one that was cut short: see src/engine/download.ts.
+writeFileSync(new URL("sizes.json", out), JSON.stringify(Object.fromEntries(Object.entries(files).map(([name, bytes]) => [name, bytes.length]))));
 writeFileSync(new URL("third-party.txt", out), thirdParty());
