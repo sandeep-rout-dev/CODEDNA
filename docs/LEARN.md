@@ -348,7 +348,7 @@ JavaScript counts `😀` as 2 units and UTF-8 stores it in 4 bytes, so positions
 
 **1. Why not a normal server?** We would hold students' names and code, and need accounts, encryption, deletion and breach plans. In the browser there is nothing to steal from us. The price is a slower first load and work that stays on one computer.
 
-**2. How do you know the browser gives the right scores?** One test compares the complete result for 40 programs in five languages, in Chromium and Firefox. The 200-student class was also checked pair by pair: 19,900 of 19,900 equal.
+**2. How do you know the browser gives the right scores?** One test compares the complete result for 64 programs in ten languages, in several browsers. The 200-student class was also checked pair by pair: 19,900 of 19,900 equal.
 
 **3. A backup file may come from a stranger. What could go wrong?** If it held Python pickles, opening it could run code. It holds JSON, and each field is checked and copied.
 
@@ -628,6 +628,39 @@ The front page shows the same loop in several languages and says that CodeDNA re
 ### Known limits
 - Real Safari, on a Mac or an iPhone, has not been tried; its engine, WebKit, has.
 - The site is in English only.
+
+## All in one, step 1: Stronger code checking
+
+### What we built and why
+Teachers asked more of a checker than CodeDNA gave: more languages, last year's class, and results in a spreadsheet. The whole plan is in [ALL_IN_ONE.md](ALL_IN_ONE.md).
+
+| Part | Job |
+|---|---|
+| `engine/codedna/dialects.py` | Rewrites C#, TypeScript, Go, PHP and Kotlin into syntax the engine already reads |
+| `engine/codedna/web.py`: `load_earlier`, `compare_earlier`, `finish_earlier` | Compares this class with earlier ones |
+| `engine/codedna/cli.py` | `codedna compare` and `codedna class` |
+| `web/src/engine/earlier.ts` | Names for earlier students, and the pages' view of their matches |
+| `web/src/store/csv.ts` | The spreadsheet |
+| `bench/newer.py` | Measures C# and PHP |
+
+### Key ideas, simply
+- **Translate the tree, not the engine.** `foreach` in C# and `for ... range` in Go become the same "for each" shape that JavaScript has. After that, one engine does the rest. The first five languages never pass through the new code, so their scores can't change.
+- **Usual, but for two classes.** A match with last year must stand out from what both programs usually score between the two classes. Each earlier class is judged apart: a class that did another task would make every honest pair look unusual.
+- **A name can be an attack.** A student called `=HYPERLINK(...)` would run as a formula in Excel. A `'` in front makes it text again.
+
+### Found by testing
+- PHP programs in the dataset begin with `< ? php`, with spaces. 1,500 files were "read" in no time without an error, because all of it counted as web page text. A result that is too good is worth a look.
+- One pattern that recognises PHP took five seconds on a file of blank lines. A test from an earlier phase caught it.
+
+### Known limits
+- TypeScript, Go and Kotlin have not been measured, because no public set of translated programs was found.
+- The new languages can be compared, but not run in the Code Tester.
+- At most 50,000 pairs in total when earlier classes are chosen.
+
+### Quiz
+**1. Why does the page say "Same name: may be their own work"?** A student who repeats a course may hand in their own old program. That is a match, but it needs another question.
+
+**2. Why are the matching earlier submissions copied into the new class?** So that a report still opens after the earlier class is deleted. Only those that matched are copied, and the Privacy page says so.
 
 ## Final phase: CV and interview sheet
 

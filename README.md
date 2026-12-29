@@ -40,7 +40,7 @@ The same Python engine runs as a normal package and inside the browser, through 
 
 ```mermaid
 flowchart TB
-    code["Submissions<br/>C, C++, Java, JavaScript, Python"]
+    code["Submissions<br/>C, C++, C#, Java, JavaScript, TypeScript,<br/>Python, Go, PHP, Kotlin"]
 
     subgraph browser["The teacher's browser: nothing is uploaded"]
         direction TB
@@ -130,7 +130,9 @@ More in [`web/README.md`](web/README.md), [`docs/TOOL_SUITE.md`](docs/TOOL_SUITE
 
 ## Languages
 
-C · C++ · Java · JavaScript · Python (via `tree-sitter` grammars).
+C · C++ · C# · Java · JavaScript · TypeScript · Python · Go · PHP · Kotlin (via `tree-sitter` grammars).
+
+The accuracy for TypeScript, Go and Kotlin has not been measured yet: see [the benchmarks](docs/BENCHMARKS.md#c-and-php).
 
 ## Install
 
@@ -142,7 +144,16 @@ python -m venv .venv
 
 ## Usage
 
-Compare a whole batch of submissions (language auto-detected from the file name):
+From the command line. It never runs the code it reads and never uses the network:
+
+```bash
+codedna compare a.py b.java
+codedna class submissions/ --starter starter/ --csv results.csv
+```
+
+In `submissions/`, each folder or loose file is one submission. `--json` prints everything.
+
+From Python, compare a whole batch of submissions (language auto-detected from the file name):
 
 ```python
 from codedna import Submission, analyse_batch

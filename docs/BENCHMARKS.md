@@ -53,6 +53,19 @@ Bold: the 95% interval of the lead excludes zero against every other tool.
 
 The bootstrap treats pairs as independent, although some share a file, so the true intervals are somewhat wider. Four of the seven IR-Plag tasks were used for development; the fairer view is next.
 
+### C# and PHP
+Added on 29 December 2026. XLCoST also holds C# and PHP programs, which nothing had used before. The same kind of test, 5,584 pairs, run once after the rules for these languages were finished:
+
+| Pairs with | Pairs | AUC | Translations caught | Unrelated pairs flagged |
+|---|---|---|---|---|
+| C# | 3,098 | **0.992** | 1,369 of 1,549 (88%) | 3 of 1,549 |
+| PHP | 3,086 | **0.991** | 1,415 of 1,543 (92%) | 2 of 1,543 |
+| Either | 5,584 | **0.992** | 2,510 of 2,792 (90%) | 4 of 2,792 |
+
+The threshold is the one chosen on ConPlag. JPlag and Dolos were not run here. In 1,127 of these pairs at least one file has a syntax error, because the dataset lost some characters, such as `||`. As in the table above, the unrelated pairs are easy.
+
+**TypeScript, Go and Kotlin have not been measured:** no public set of translated programs was found. TypeScript without its types gives the same DNA as JavaScript, which a test checks.
+
 ### Tiny tasks: held-out cases only
 Average AUC within each assignment, on cases 2, 4 and 6, which no engine choice was based on:
 
@@ -164,6 +177,8 @@ Without timestamps the estimate is undetermined for 353 of 355 IR-Plag pairs. Wi
 3. On held-out tiny assignments, judging pairs against their class cut false flags from **42% to 9%** of honest pairs. Always add that about half of the copies are then flagged.
 
 ## Reproduce
+
+C# and PHP: `python bench/newer.py --data <folder> --threshold 0.3331901566330632`.
 ```
 python bench/fit_weights.py  --data <folder>
 python bench/dev_eval.py     --data <folder>

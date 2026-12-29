@@ -88,3 +88,10 @@
 | 84 | The strand is drawn on a plain canvas, not with a 3D library | A library would weigh about as much as the rest of the page, and shaded lines look the same in every browser | Done |
 | 85 | Parts of the front page that are still far below are left out of the first layout | The page starts three times lighter on a slow phone | Done |
 | 86 | "Try a sample class" is in the menu on a phone too | It was only in the wide menu | Done |
+| 87 | CodeDNA grows in four steps: stronger code checking, text tools, grading tools, then two online extras. See ALL_IN_ONE.md | One app for what teachers now need several for; each step is approved and published before the next | Step 1 done |
+| 88 | Searching public GitHub code and AI rewriting may be added, off until used, asking every time and showing exactly what is sent. Changes decision 6 for web search; AI-code detection stays out | The user's choice of 29 December 2026. Everything else keeps sending nothing | Approved |
+| 89 | C#, TypeScript, Go, PHP and Kotlin are translated into the syntax the engine already reads, before anything else happens | The first five languages never pass through the new code, so their scores can't change: 780 pairs are compared to the last digit | Done |
+| 90 | TypeScript, Go and Kotlin say "New: accuracy not measured yet" | No public set of translated programs was found for them. C# and PHP were measured: AUC 0.992 | Done |
+| 91 | A new language's parser is downloaded only when a program needs it | Together they weigh 14 MB before compression | Done |
+| 92 | Matches with earlier classes get a list of their own, by the same rule as the review list, with the usual score taken over each earlier class apart | A class that did another task would otherwise make honest pairs look unusual. On 200 real programs, split in two, 4.7% of pairs were listed, against 4.1% within one half | Done |
+| 93 | A class keeps copies of only the earlier submissions that matched | Its reports must still open when the earlier class is deleted, without keeping everybody's work twice. The Privacy page says so | Done |
