@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { Pool, workerCount } from "./pool";
+import { Pool, STILL, workerCount } from "./pool";
 
 test("uses the computer's cores but leaves one free, up to 8", () => {
   expect(workerCount(16)).toBe(8);
@@ -118,4 +118,38 @@ test("an engine that is stopped while it loads is not started again", async () =
   (await starting).stop();
   await new Promise((r) => setTimeout(r, 5));
   expect(FakeWorker.made).toHaveLength(1);
+});
+
+test("an engine that makes no progress is started again; one that is only slow is left alone", async () => {
+  vi.useFakeTimers();
+  try {
+    const inits: unknown[][] = [];
+    class Slow extends FakeWorker { // says nothing until it is told to
+      postMessage(message: { id: number; op: string; args: unknown[] }) { inits.push(message.args); }
+    }
+    vi.stubGlobal("Worker", Slow);
+    FakeWorker.made = [];
+    const starting = Pool.start(1);
+    for (let i = 0; i < 5; i++) {
+      await vi.advanceTimersByTimeAsync(STILL - 1000);
+      FakeWorker.made[0].onmessage?.({ data: { progress: true } });
+    }
+    expect(inits).toEqual([[false]]); // five times the limit, but something came each time
+    await vi.advanceTimersByTimeAsync(STILL + 1);
+    expect(inits).toEqual([[false], [true]]);
+    expect(FakeWorker.made[0].stopped).toBe(true);
+    FakeWorker.made[1].onmessage?.({ data: { id: 1, ok: true } });
+    const pool = await starting;
+    await vi.advanceTimersByTimeAsync(STILL * 3); // once it is ready, a long silence is only a long task
+    expect(FakeWorker.made[1].stopped).toBe(false);
+    pool.stop();
+
+    FakeWorker.made = [];
+    const never = Pool.start(1);
+    const said = expect(never).rejects.toThrow("no progress");
+    await vi.advanceTimersByTimeAsync(STILL * 2 + 10);
+    await said;
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -46,3 +46,31 @@ test("a file of unknown size is taken as it is", async () => {
   answers(whole.slice(0, 2));
   expect(await get("b.wasm")).toHaveLength(2);
 });
+
+/** Sends its parts `gap` milliseconds apart, and after them nothing more. */
+const slowly = (gap: number, parts: Uint8Array[], ends = true) => new Response(new ReadableStream({
+  async start(to) {
+    for (const part of parts) {
+      await new Promise((r) => setTimeout(r, gap));
+      to.enqueue(part);
+    }
+    if (ends) to.close();
+  },
+}));
+
+test("a download that stops without ending is given up, and asked for again", async () => {
+  const list = [() => new Promise<Response>(() => {}), async () => slowly(1, [whole.slice(0, 2)], false), async () => new Response(whole)];
+  const signals: AbortSignal[] = [];
+  vi.stubGlobal("fetch", (_: string, options: RequestInit) => (signals.push(options.signal!), list.shift()!()));
+  expect(await download("a.wasm", { sizes, pause: 0, still: 40 })).toEqual(whole);
+  expect(signals.map((s) => s.aborted)).toEqual([true, true, false]);
+});
+
+test("a slow download that goes on is left alone, however long it takes, and tells that it goes on", async () => {
+  const ask = vi.fn(async () => slowly(30, [...whole].map((byte) => new Uint8Array([byte]))));
+  vi.stubGlobal("fetch", ask);
+  const onProgress = vi.fn();
+  expect(await download("a.wasm", { sizes, pause: 0, still: 70, onProgress })).toEqual(whole); // 120 in all
+  expect(ask).toHaveBeenCalledTimes(1);
+  expect(onProgress.mock.calls.length).toBeGreaterThanOrEqual(4);
+});

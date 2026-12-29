@@ -2,6 +2,9 @@
 
 type Pending = { resolve(value: any): void; reject(error: Error): void };
 
+/** Milliseconds in which nothing arrives before the engine is started again. A slow connection still brings something. */
+export const STILL = 60_000;
+
 /** One worker. Once it has crashed or been stopped, every call to it fails. */
 class Handle {
   readonly ready: Promise<unknown>;
@@ -27,8 +30,15 @@ class Handle {
   }
 
   private open(careful: boolean) {
+    let timer: ReturnType<typeof setTimeout>;
+    const goesOn = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => this.refuse(new Error("The engine made no progress")), STILL);
+    };
+    goesOn();
     this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     this.worker.onmessage = ({ data }) => {
+      if (data.progress) return goesOn();
       const pending = this.waiting.get(data.id);
       this.waiting.delete(data.id);
       if (data.ok) pending?.resolve(data.value);
@@ -40,7 +50,7 @@ class Handle {
       if (this.starting) this.refuse(error);
       else this.end(error);
     };
-    return this.call("init", [careful]);
+    return this.call("init", [careful]).finally(() => clearTimeout(timer));
   }
 
   call(op: string, args: unknown[]): Promise<any> {

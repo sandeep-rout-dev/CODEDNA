@@ -4,14 +4,15 @@ import { classZip } from "./example";
 
 test.setTimeout(240_000);
 
-/** The first time each of these files is asked for, half of it arrives, or nothing. */
-async function breakOnce(page: Page, broken: Record<string, "half" | "lost">) {
+/** The first time each of these files is asked for, half of it arrives, nothing, or it never ends. */
+async function breakOnce(page: Page, broken: Record<string, "half" | "lost" | "stalls">) {
   const seen: string[] = [];
   await page.route("**/vendor/**", (route) => {
     const name = new URL(route.request().url()).pathname.split("/").at(-1)!;
     const how = broken[name];
     if (!how || seen.includes(name)) return route.continue();
     seen.push(name);
+    if (how === "stalls") return; // no answer, ever
     if (how === "lost") return route.abort("connectionreset");
     const folder = readFileSync("public/vendor/version.txt", "utf8");
     const whole = readFileSync(`public/vendor/${folder}/${name}`);
@@ -56,3 +57,13 @@ test("the Code Tester gets over a broken download too", async ({ page }) => {
   await expect(page.getByText("12 run · 0 not run")).toBeVisible({ timeout: 120_000 });
   expect(seen).toHaveLength(2);
 });
+
+for (const file of ["pyodide.asm.wasm", "tree-sitter-cpp.wasm"])
+  test(`${file} stalls without an end, and the engine is started again`, async ({ page }) => {
+    const seen = await breakOnce(page, { [file]: "stalls" });
+    await page.goto("/#/tools/similarity");
+    await page.getByRole("button", { name: "Use an example" }).click();
+    await page.getByRole("button", { name: "Compare" }).click();
+    await expect(page.getByRole("img", { name: /^Similarity \d/ })).toBeVisible({ timeout: 100_000 }); // it notices after a minute
+    expect(seen).toEqual([file]);
+  });

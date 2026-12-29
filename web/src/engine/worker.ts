@@ -2,6 +2,7 @@
  * One engine worker: the Python engine (Pyodide) plus the tree-sitter parsers.
  *
  * Messages: {id, op, args} answered by {id, ok: true, value} or {id, ok: false, error}.
+ * While it loads, it says {progress: true} whenever something has arrived.
  * `op` is "init", with whether to be careful, or the name of a function in engine/codedna/web.py.
  */
 import { Language, Parser } from "web-tree-sitter";
@@ -62,10 +63,26 @@ function parseFlat(language: string, source: string) {
   return { names, data: Int32Array.from(rows), error };
 }
 
+let told = 0;
+function onProgress() {
+  if (Date.now() - told < 1000) return;
+  told = Date.now();
+  post.postMessage({ progress: true });
+}
+try { // each file that has arrived whole
+  new PerformanceObserver(onProgress).observe({ type: "resource" });
+} catch {
+  // an older browser: then only the careful start says how it goes
+}
+
 async function loadGrammar(name: string) {
   try {
     const file = `tree-sitter-${name}.wasm`;
-    grammars[name] ??= await Language.load(`${VENDOR}${file}`).catch(async () => Language.load(await download(file)));
+    if (grammars[name]) return;
+    // Those that come later are not watched by the page, so they are always downloaded with care.
+    grammars[name] = LANGUAGES.includes(name)
+      ? await Language.load(`${VENDOR}${file}`).catch(async () => Language.load(await download(file, { onProgress })))
+      : await Language.load(await download(file));
   } catch (cause) {
     throw new Error("A language could not be downloaded. Check your connection, then try again.", { cause });
   }
@@ -81,7 +98,7 @@ const NEEDED = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_st
  * they can read while these arrive. Returns how to go back to normal.
  */
 async function fetchFirst() {
-  const files = new Map(await Promise.all(NEEDED.map(async (name) => [`${VENDOR}${name}`, await download(name)] as const)));
+  const files = new Map(await Promise.all(NEEDED.map(async (name) => [`${VENDOR}${name}`, await download(name, { onProgress })] as const)));
   const normal = self.fetch;
   self.fetch = async (input, options) => {
     const url = new URL(input instanceof Request ? input.url : input, self.location.href).href;
