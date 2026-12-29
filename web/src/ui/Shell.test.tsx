@@ -20,9 +20,10 @@ async function open(hash: string) {
   await screen.findByRole("heading", { level: 1 });
 }
 
-test("there are seven tools, each with its own page and tab", async () => {
+test("there are nine tools, each with its own page and tab", async () => {
   expect(TOOLS.map((t) => t.label)).toEqual([
     "Similarity Check", "Cross-Language Check", "Batch Check", "Copy Graph", "Code Tester", "Explain Match", "Templates",
+    "Text Similarity", "Writing Check",
   ]);
   for (const tool of TOOLS) {
     const { unmount } = render(<></>);
@@ -31,7 +32,7 @@ test("there are seven tools, each with its own page and tab", async () => {
     const page = render(<App />);
     const tabs = await screen.findByRole("navigation", { name: "Tools" });
     expect(within(tabs).getByRole("link", { name: tool.label })).toHaveAttribute("aria-current", "page");
-    expect(within(tabs).getAllByRole("link")).toHaveLength(7);
+    expect(within(tabs).getAllByRole("link")).toHaveLength(tool.group === "Code" ? 7 : 3); // Batch Check takes essays too
     page.unmount();
   }
 });
@@ -85,7 +86,7 @@ test("on a phone one menu holds the tools, the pages and the theme", async () =>
   await user.click(screen.getByRole("button", { name: "Menu" }));
   const menu = screen.getByRole("navigation", { name: "All pages" });
   expect(within(menu).getAllByRole("link").map((a) => a.textContent)).toEqual(
-    [...TOOLS.map((t) => t.label), "Try a sample class", "Benchmarks", "Docs", "About", "Privacy"]);
+    [...TOOLS.slice(0, 7).map((t) => t.label), "Try a sample class", "Text Similarity", "Writing Check", "Benchmarks", "Docs", "About", "Privacy"]);
   await user.click(within(menu).getByRole("button", { name: "Switch to dark theme" }));
   expect(document.documentElement.dataset.theme).toBe("dark");
   await user.click(within(menu).getByRole("link", { name: "Docs" }));

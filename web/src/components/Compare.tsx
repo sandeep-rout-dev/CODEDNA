@@ -6,7 +6,7 @@ import { Check } from "../ui/icons";
 import { State } from "../ui/ToolPage";
 
 const STAGE: Record<Progress["stage"], string> = {
-  loading: "Loading the engine", reading: "Reading the code", comparing: "Comparing pairs",
+  loading: "Loading the engine", reading: "Reading the submissions", comparing: "Comparing pairs",
 };
 const STAGES = Object.keys(STAGE) as Progress["stage"][];
 const STARTS = [0, 0.05, 0.2, 1]; // how much of the strand is filled when a stage starts: comparing takes longest
@@ -30,7 +30,7 @@ export function Compare({ saved, onDone, onCancel }: {
     const work = async () => {
       const earlier = saved.earlier?.length ? await getEarlier(saved) : [];
       stop.signal.throwIfAborted();
-      return analyseClass(saved.submissions, saved.starter, { onProgress: setProgress, signal: stop.signal, ...(earlier.length && { earlier }) });
+      return analyseClass(saved.submissions, saved.starter, { onProgress: setProgress, signal: stop.signal, kind: saved.kind, ...(earlier.length && { earlier }) });
     };
     work().then(
       (result) => {

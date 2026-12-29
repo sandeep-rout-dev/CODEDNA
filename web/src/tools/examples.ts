@@ -75,3 +75,21 @@ print("Highest:", best)
 print("Passed:", ok)
 ` },
 ];
+
+/** Two invented answers to one question. They share a passage, a quotation and the question's subject. */
+export const ESSAYS = {
+  a: `Why the monsoon matters
+
+Every year the monsoon decides how the farms of the coast will do. The winds pick up water over the sea, rise when they reach the hills, and let it fall again as rain that fills the rivers and the tanks. When the rain is late, seeds dry in the ground and families borrow money to buy food.
+
+My uncle grows rice near Puri. He says that he watches the ants, not the news. As the old saying goes, "a good year begins with the first cloud in June and ends with a full store".
+
+Dams have made the farms safer, but they have not made the rain less important.`,
+  b: `Rain and farming
+
+Farming on the coast depends on one season. The winds pick up water over the warm sea, rise when they reach the hills, and let it fall again as rain that fills the rivers and the village tanks. Without it, nothing grows.
+
+People have many sayings about it. One is "a good year begins with the first cloud in June and ends with a full store". My teacher likes that one.
+
+Today there are weather satellites and phone alerts. They tell farmers when to sow, so fewer seeds are lost.`,
+};

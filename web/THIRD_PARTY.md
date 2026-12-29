@@ -50,6 +50,8 @@ The website ships these libraries unmodified, except for one font. The headings 
 | w3c-keyname | 2.2.8 | MIT | https://github.com/marijnh/w3c-keyname |
 | crelt | 1.0.7 | MIT | https://github.com/marijnh/crelt |
 | @marijn/find-cluster-break | 1.0.4 | MIT | https://github.com/marijnh/find-cluster-break |
+| pdfjs-dist | 6.5.438 | Apache-2.0 | https://github.com/mozilla/pdf.js |
+| harper.js | 3.2.0 | Apache-2.0 | https://github.com/Automattic/harper |
 | cytoscape | 3.35.1 | MIT | https://github.com/cytoscape/cytoscape.js |
 | @fontsource/inter | 5.3.2 | OFL-1.1 | https://github.com/fontsource/font-files |
 | @fontsource-variable/hubot-sans | 5.3.1 | OFL-1.1 | https://github.com/fontsource/font-files |

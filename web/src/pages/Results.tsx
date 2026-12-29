@@ -188,11 +188,11 @@ function Found({ saved, result, reviews, tests, onSettings, onResults }: {
           id: "groups", label: "Groups",
           content: <CopyGraph id={saved.id} result={result} submissions={saved.submissions} reviews={reviews} />,
         },
-        {
+        ...(saved.kind === "text" ? [] : [{ // only programs can be run
           id: "tests", label: "Tests",
           content: <TestsTab id={saved.id} title={saved.title} submissions={saved.submissions} result={result}
                              tests={tests} onChange={onSettings} onResults={onResults} />,
-        },
+        }]),
         {
           id: "skipped", label: "Skipped", count: skipped.length,
           content: skipped.length ? (

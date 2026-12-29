@@ -1,8 +1,8 @@
 /** The bar at the top of every page: all tools in a menu, the other pages, the theme and the account. */
-import { type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { Bars, Book, Dna, Down, Glow, Lock, Menu, Moon, Right, Sun } from "../ui/icons";
 import { nextTheme, type Theme } from "../ui/theme";
-import { type Tool, TOOLS } from "../ui/tools";
+import { type Group, type Tool, TOOLS } from "../ui/tools";
 import type { Tint } from "../ui/world";
 import { type Account, logOut, useAccount } from "../account/account";
 import { initial } from "../ui/initial";
@@ -87,8 +87,13 @@ export function Header({ route, tool, theme, onTheme, said = null, accounts = tr
   ));
   const tools = (says: boolean) => (
     <>
-      {TOOLS.map((t, i) => <Way key={t.id} turn={i} path={t.path} tint={t.tint} icon={t.icon} name={t.label} says={says ? t.blurb : undefined} here={t.id === tool?.id && !route.startsWith("/class/")} onGo={close} />)}
-      <Way turn={TOOLS.length} path="/class/sample" tint="violet" icon={<Right />} name="Try a sample class" says={says ? "Seventeen invented students, ready to look at." : undefined} here={route === "/class/sample"} onGo={close} />
+      {(["Code", "Writing"] satisfies Group[]).map((group) => (
+        <Fragment key={group}>
+          <p className="ways-title">{group}</p>
+          {TOOLS.map((t, i) => t.group === group && <Way key={t.id} turn={i} path={t.path} tint={t.tint} icon={t.icon} name={t.label} says={says ? t.blurb : undefined} here={t.id === tool?.id && !route.startsWith("/class/")} onGo={close} />)}
+          {group === "Code" && <Way turn={TOOLS.length} path="/class/sample" tint="violet" icon={<Right />} name="Try a sample class" says={says ? "Seventeen invented students, ready to look at." : undefined} here={route === "/class/sample"} onGo={close} />}
+        </Fragment>
+      ))}
     </>
   );
   const themeName = `Switch to ${nextTheme(theme)} theme`;

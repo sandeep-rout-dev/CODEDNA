@@ -1,6 +1,7 @@
 /** Saved classes, in this browser only. */
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { ClassResult, EarlierClass, SourceFile, Submission } from "../engine/types";
+import type { Kind } from "../intake/read";
 import type { SavedTests, TestResults, TestSettings } from "../tester/types";
 
 export type SavedClass = {
@@ -13,6 +14,8 @@ export type SavedClass = {
   comparedAt: string | null;
   changedAt: string;
   backedUpAt: string | null;
+  /** Left out for programs, as in every class saved before essays could be compared. */
+  kind?: Kind;
   /** Ids of earlier classes to compare with. One of them may have been deleted since. */
   earlier?: string[];
 };
@@ -24,7 +27,7 @@ export type Review = {
 };
 
 /** What the list of classes needs, kept apart so that listing never loads student code. */
-export type ClassInfo = Pick<SavedClass, "id" | "title" | "createdAt" | "changedAt" | "backedUpAt"> & {
+export type ClassInfo = Pick<SavedClass, "id" | "title" | "createdAt" | "changedAt" | "backedUpAt" | "kind"> & {
   count: number;
   /** Kept in this tab only, because the browser had no room. */
   unsaved?: true;

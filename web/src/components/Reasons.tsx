@@ -24,6 +24,7 @@ const KINDS: Record<string, [drawing: ReactNode, tint: string]> = {
   same_messages: [<Speech />, "pink"], same_comments: [<Speech />, "pink"], names_differ: [<Label />, "pink"], names_shared: [<Label />, "pink"],
   class_context: [<Bars />, "blue"], stands_out: [<Above />, "blue"], usual_for_class: [<Bars />, "blue"], common_ignored: [<Minus />, "blue"],
   timeline: [<Clock />, "coral"],
+  passages: [<Blocks />, "violet"], quoted: [<Speech />, "pink"], disguised: [<Label />, "pink"], left_out: [<Minus />, "blue"], lengths: [<Order />, "violet"],
 };
 const OTHER: [ReactNode, string] = [<Info />, "violet"];
 
@@ -31,6 +32,7 @@ const OTHER: [ReactNode, string] = [<Info />, "violet"];
 export function Reasons({ detail, a, b, onPick, tested = null }: {
   detail: PairDetail; a: string; b: string; onPick?(reason: Reason): void; tested?: FromTests | null;
 }) {
+  const where = detail.text ? "text" : "code";
   return (
     <section className="reasons" aria-labelledby="why">
       <h2 id="why">Why these two?</h2>
@@ -52,8 +54,8 @@ export function Reasons({ detail, a, b, onPick, tested = null }: {
               <span className="tool-icon">{drawing}</span>
               <p>{fillNames(reason.text, a, b)}</p>
               {onPick && (reason.a.length > 0 || reason.b.length > 0) && (
-                <button type="button" className="small" aria-label={`Show in the code: reason ${i + 1}`} onClick={() => onPick(reason)}>
-                  Show in the code
+                <button type="button" className="small" aria-label={`Show in the ${where}: reason ${i + 1}`} onClick={() => onPick(reason)}>
+                  Show in the {where}
                 </button>
               )}
             </li>

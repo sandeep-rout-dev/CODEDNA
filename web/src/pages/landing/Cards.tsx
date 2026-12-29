@@ -1,4 +1,4 @@
-/** The seven tools as a row of cards that slides, by finger, by keyboard or with its two buttons. */
+/** The nine tools as a row of cards that slides, by finger, by keyboard or with its two buttons. */
 import { useEffect, useRef, useState } from "react";
 import { Left, Right } from "../../ui/icons";
 import { useReducedMotion } from "../../ui/motion";
@@ -27,7 +27,7 @@ export function Cards() {
     <section className="cards-section" aria-labelledby="tools">
       <div className="wide-row">
         <div>
-          <FloatIn id="tools" sub="Start with two programs, or check a whole class.">Seven tools, one engine</FloatIn>
+          <FloatIn id="tools" sub="Start with two programs, two essays, or a whole class.">Nine tools, all private</FloatIn>
         </div>
         <div className="arrows">
           <button type="button" aria-label="Previous tools" aria-disabled={at === "start"} onClick={() => at !== "start" && move(-1)}><Left size={20} /></button>

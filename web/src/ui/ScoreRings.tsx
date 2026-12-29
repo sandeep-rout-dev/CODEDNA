@@ -53,7 +53,7 @@ export function EmptyRings({ size = 176, two = false, only, working = false }: {
   return <Drawing size={size} rings={signals.map((signal) => ({ signal, value: working ? 0.2 : null }))} still working={working}>{working ? "" : "–"}</Drawing>;
 }
 
-function Drawing({ size, rings, still, label, working = false, children }: {
+export function Drawing({ size, rings, still, label, working = false, children }: {
   size: number; rings: { signal: Signal; value: number | null }[]; still: boolean; label?: string; working?: boolean; children: ReactNode;
 }) {
   return (

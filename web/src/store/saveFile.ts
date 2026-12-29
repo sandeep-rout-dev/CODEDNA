@@ -7,7 +7,7 @@
  * anything but text.
  */
 import { Gunzip, gzipSync, strToU8 } from "fflate";
-import type { ClassResult, EarlierResult, FileSpan, Lines, PairDetail, SourceFile, Submission } from "../engine/types";
+import type { ClassResult, EarlierResult, FileSpan, Lines, Match, PairDetail, Span, SourceFile, Submission } from "../engine/types";
 import { MAX_SECONDS, MAX_TESTS } from "../tester/types";
 import type { CaseStatus, JudgedCase, SavedTests, TestResults, TestSettings } from "../tester/types";
 import type { Review, SavedClass } from "./db";
@@ -102,13 +102,28 @@ const readSpan = (v: any): FileSpan => {
   const [first, last] = readLines([v.first, v.last]);
   return { path: text(v.path), first, last };
 };
+const readPart = (v: unknown): Span => {
+  const [from, to] = two(v);
+  ok(Number.isInteger(from) && Number.isInteger(to) && from >= 0 && to >= from, "characters");
+  return [from, to];
+};
+const two = (v: unknown): [number, number] => {
+  const both = list(v, number);
+  ok(both.length === 2, "two numbers");
+  return both as [number, number];
+};
+const readMatch = (v: any): Match => ({
+  a: readRanges(v.a), b: readRanges(v.b), size: number(v.size),
+  ...(v.charsA !== undefined && { charsA: list(v.charsA, readPart), charsB: list(v.charsB, readPart) }),
+});
 const readDetail = (v: any): PairDetail => ({
   summary: text(v.summary),
   reasons: list(v.reasons, (r) => ({ code: text(r.code), text: text(r.text), a: list(r.a, readLines), b: list(r.b, readLines) })),
-  regions: list(v.regions, (r) => ({ a: readRanges(r.a), b: readRanges(r.b), size: number(r.size) })),
+  regions: list(v.regions, readMatch),
   filesA: list(v.filesA, readSpan),
   filesB: list(v.filesB, readSpan),
   ...(v.signals === undefined ? {} : { signals: { structure: maybe(v.signals.structure, number), tokens: number(v.signals.tokens), added: number(v.signals.added) } }),
+  ...(v.text !== undefined && { text: { shares: two(v.text.shares), words: two(v.text.words), quoted: list(v.text.quoted, readMatch) } }),
 });
 
 function readResult(v: any, names: Set<string>): ClassResult {
@@ -153,6 +168,7 @@ function readClass(v: any): SavedClass {
     title: text(v.title), createdAt: time(v.createdAt), submissions, starter: list(v.starter, readFile),
     result: maybe(v.result, (r) => readResult(r, names)), comparedAt: maybe(v.comparedAt, time), changedAt: opened, backedUpAt: opened,
     ...(v.earlier !== undefined && { earlier: list(v.earlier, text) }),
+    ...(v.kind === "text" && { kind: "text" as const }),
   };
 }
 

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { CodeView, layOut } from "../components/CodeView";
+import { passagesOf, TextView } from "../components/TextView";
 import { fromTests, Reasons } from "../components/Reasons";
 import { day, moment, STATUS } from "../components/words";
 import { earlierView } from "../engine/earlier";
@@ -11,6 +12,7 @@ import { Printer } from "../ui/classIcons";
 import { Left } from "../ui/icons";
 import { Parts } from "../ui/Legend";
 import { ScoreRings } from "../ui/ScoreRings";
+import { ShareParts, ShareRings } from "../ui/Shares";
 import { State } from "../ui/ToolPage";
 import { type Among, useDetail } from "./Pair";
 import { NoClass, NoPair } from "./Results";
@@ -37,6 +39,8 @@ function Paper({ saved, result, index, among, reviews, tests }: {
   const b = hideB ? "Student B" : pair.b;
   const [one, two] = [pair.a, pair.b].map((name) => saved.submissions.find((s) => s.name === name)!);
   const review = reviews[pairKey(pair.a, pair.b)];
+  const essays = saved.kind === "text";
+  const passages = (side: "charsA" | "charsB") => passagesOf(detail?.regions ?? [], detail?.text?.quoted ?? [], side);
   const regions = (side: "a" | "b") => (detail?.regions ?? []).map((r, i) => ({ number: i + 1, lines: r[side] }));
 
   return (
@@ -51,7 +55,7 @@ function Paper({ saved, result, index, among, reviews, tests }: {
           <label><input type="checkbox" checked={withNotes} onChange={(e) => setWithNotes(e.target.checked)} /> Include my notes</label>
           {tested && <label><input type="checkbox" checked={withTests} onChange={(e) => setWithTests(e.target.checked)} /> Include what your tests found</label>}
         </div>
-        {(hideA || hideB) && <p className="notice">Names inside the code or file names are not hidden.</p>}
+        {(hideA || hideB) && <p className="notice">Names inside the {essays ? "text" : "code"} or file names are not hidden.</p>}
         <button type="button" className="main" disabled={!detail} onClick={() => window.print()}><Printer />Print or save as PDF</button>
         {failed && (
           <State kind="error">
@@ -62,29 +66,47 @@ function Paper({ saved, result, index, among, reviews, tests }: {
       </div>
       <article className="paper">
         <h2 className="title">{a} and {b}</h2>
-        <p>{saved.title}. Compared by structure on {day(saved.comparedAt ?? saved.createdAt)}; report made on {day(new Date().toISOString())} with CodeDNA engine {result.engineVersion}.</p>
+        <p>{saved.title}. Compared by {essays ? "their words" : "structure"} on {day(saved.comparedAt ?? saved.createdAt)}; report made on {day(new Date().toISOString())} with CodeDNA engine {result.engineVersion}.</p>
         {one.submittedAt && two.submittedAt && (
           <p>Submitted: {a} on {moment(one.submittedAt)}; {b} on {moment(two.submittedAt)}.</p>
         )}
         <div className="score-row">
-          <ScoreRings key={detail ? "parts" : "score"} score={pair.score} structure={detail?.signals?.structure ?? null}
-                      tokens={detail?.signals?.tokens ?? null} behaviour={null} size={150} two still />
-          {detail?.signals && (
-            <Parts signals={detail.signals} />
+          {essays ? (
+            <>
+              <ShareRings key={detail ? "parts" : "score"} score={pair.score} shares={detail?.text?.shares} a={a} b={b} size={150} still />
+              {detail?.text && <ShareParts facts={detail.text} a={a} b={b} passages={detail.regions.length} />}
+            </>
+          ) : (
+            <>
+              <ScoreRings key={detail ? "parts" : "score"} score={pair.score} structure={detail?.signals?.structure ?? null}
+                          tokens={detail?.signals?.tokens ?? null} behaviour={null} size={150} two still />
+              {detail?.signals && <Parts signals={detail.signals} />}
+            </>
           )}
         </div>
         {detail ? <Reasons detail={detail} a={a} b={b} tested={withTests ? tested : null} /> : !failed && <State kind="loading">Working out what matches…</State>}
-        <p className="limits">A score describes similarity in structure. It does not show how the similarity came about, or who wrote the code first. Short solutions to the same task often look alike.</p>
+        <p className="limits">{essays
+          ? "A score describes how many words two texts have in common, in the same order. It does not show how that came about, or who wrote them first. Both may quote or follow the same source."
+          : "A score describes similarity in structure. It does not show how the similarity came about, or who wrote the code first. Short solutions to the same task often look alike."}</p>
         {withNotes && (
           <section className="notes">
             <h2>Reviewer's notes</h2>
             <p>{STATUS[review?.status ?? "none"]}. <span className="note">{review?.note}</span></p>
           </section>
         )}
-        <p className="quiet same-lines">Lines with the same number and colour match each other.</p>
+        <p className="quiet same-lines">{essays ? "Words" : "Lines"} with the same number and colour match each other.</p>
         <div className="programs">
-          <CodeView name={a} files={one.files} spans={detail?.filesA ?? layOut(one.files)} regions={regions("a")} />
-          <CodeView name={b} files={two.files} spans={detail?.filesB ?? layOut(two.files)} regions={regions("b")} />
+          {essays ? (
+            <>
+              <TextView name={a} files={one.files} spans={detail?.filesA ?? layOut(one.files)} passages={passages("charsA")} />
+              <TextView name={b} files={two.files} spans={detail?.filesB ?? layOut(two.files)} passages={passages("charsB")} />
+            </>
+          ) : (
+            <>
+              <CodeView name={a} files={one.files} spans={detail?.filesA ?? layOut(one.files)} regions={regions("a")} />
+              <CodeView name={b} files={two.files} spans={detail?.filesB ?? layOut(two.files)} regions={regions("b")} />
+            </>
+          )}
         </div>
       </article>
     </div>

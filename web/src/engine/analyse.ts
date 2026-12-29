@@ -1,4 +1,5 @@
 /** Analyse a class across several workers. All scoring happens in Python. */
+import type { Kind } from "../intake/read";
 import { Pool, workerCount } from "./pool";
 import { labelled } from "./earlier";
 import { type ClassResult, type EarlierClass, type EarlierResult, type PairComparison, type PairDetail, pairKey, type PairSummary, type SourceFile,
@@ -16,6 +17,8 @@ type Options = {
   workers?: number;
   /** Classes from an earlier time to compare this one with as well. */
   earlier?: EarlierClass[];
+  /** Essays are compared by their words, programs by their structure. */
+  kind?: Kind;
 };
 
 export async function analyseClass(
@@ -35,7 +38,7 @@ export async function analyseClass(
 
 async function attempt(
   submissions: Submission[], starter: SourceFile[],
-  { onProgress, signal, startPool = Pool.start, earlier = [] }: Options, size: number, careful: boolean,
+  { onProgress, signal, startPool = Pool.start, earlier = [], kind = "code" }: Options, size: number, careful: boolean,
 ): Promise<ClassResult> {
   signal.throwIfAborted();
   onProgress({ stage: "loading", done: 0, total: size });
@@ -52,7 +55,7 @@ async function attempt(
   signal.addEventListener("abort", abort, { once: true });
   try {
     if (signal.aborted) pool.stop();
-    const result = await compareAll(pool, submissions, starter, onProgress, careful, earlier);
+    const result = await compareAll(pool, submissions, starter, onProgress, careful, earlier, kind);
     signal.throwIfAborted();
     pool.release();
     return result;
@@ -74,7 +77,7 @@ const MAX_SKIPPED = 5; // more crashes than this are not the fault of single sub
  *  skipped and named instead of stopping the class. */
 async function compareAll(
   pool: Pool, submissions: Submission[], starter: SourceFile[], onProgress: Options["onProgress"],
-  careful: boolean, earlier: EarlierClass[],
+  careful: boolean, earlier: EarlierClass[], kind: Kind,
 ): Promise<ClassResult> {
   const workers = Array.from({ length: pool.size }, (_, i) => i);
 
@@ -86,7 +89,7 @@ async function compareAll(
   /** Reads some submissions in slices, in order; those a crash skipped are left out. */
   const readAll = async (all: Submission[], given: SourceFile[], before: number) => (await share(workers, all.length, perSlice,
     async (worker, from, to) => {
-      const request = JSON.stringify({ submissions: all.slice(from, to), starter: given });
+      const request = JSON.stringify({ submissions: all.slice(from, to), starter: given, ...(kind === "text" && { kind }) });
       try {
         return await pool.call<Uint8Array>(worker, "prepare_slice", [request]);
       } catch (error) {
@@ -159,12 +162,12 @@ async function share<T>(
 /** The stored explanation of a pair, or a new one worked out from its two submissions. */
 export async function explainPair(
   result: ClassResult, pair: PairSummary, submissions: Submission[], starter: SourceFile[],
-  startPool: typeof Pool.start = Pool.start,
+  startPool: typeof Pool.start = Pool.start, kind: Kind = "code",
 ): Promise<PairDetail> {
   const stored = result.details[pairKey(pair.a, pair.b)];
   if (stored) return stored;
   const find = (name: string) => submissions.find((s) => s.name === name);
-  const request = { a: find(pair.a), b: find(pair.b), starter,
+  const request = { a: find(pair.a), b: find(pair.b), starter, ...(kind === "text" && { kind }),
                     percentile: pair.percentile, standout: pair.standout };
   const pool = await startPool(1);
   try {
@@ -189,6 +192,11 @@ export async function comparePair(
   a: Submission, b: Submission, starter: SourceFile[], startPool: typeof Pool.start = Pool.start,
 ): Promise<PairComparison> {
   return ask("compare_pair", { a, b, starter }, startPool);
+}
+
+/** Two essays side by side, for Text Similarity. */
+export async function compareEssays(a: Submission, b: Submission, startPool: typeof Pool.start = Pool.start): Promise<PairComparison> {
+  return ask("compare_essays", { a, b }, startPool);
 }
 
 /** One question to one engine worker. */

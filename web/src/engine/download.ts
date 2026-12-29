@@ -12,8 +12,10 @@ class NotThere extends Error {}
  * which may be the broken one. The same goes for one that stops without ending. How long a
  * download takes doesn't matter, as long as something arrives.
  */
-export async function download(name: string, { sizes = __SIZES__, pause = 400, still = STILL, onProgress = () => {} }: {
-  sizes?: Record<string, number>; pause?: number; still?: number; onProgress?(): void;
+export async function download(name: string, { sizes = __SIZES__, address = `/vendor/${__VENDOR__}/${name}`, pause = 400, still = STILL, onProgress = () => {} }: {
+  sizes?: Record<string, number>; address?: string; pause?: number; still?: number;
+  /** Called with the number of bytes that have just arrived. */
+  onProgress?(bytes: number): void;
 } = {}): Promise<Uint8Array> {
   for (let time = 1; ; time++) {
     const stop = new AbortController();
@@ -27,7 +29,7 @@ export async function download(name: string, { sizes = __SIZES__, pause = 400, s
     };
     try {
       goesOn();
-      const asked = fetch(`/vendor/${__VENDOR__}/${name}`, { signal: stop.signal, ...(time > 1 && { cache: "reload" }) });
+      const asked = fetch(address, { signal: stop.signal, ...(time > 1 && { cache: "reload" }) });
       const response = await Promise.race([asked, stalled]);
       if (response.status >= 400 && response.status < 500) throw new NotThere(`${name} could not be downloaded (${response.status})`);
       if (!response.ok) throw new Error(`${name} could not be downloaded (${response.status})`);
@@ -37,7 +39,7 @@ export async function download(name: string, { sizes = __SIZES__, pause = 400, s
         const { done, value } = await Promise.race([reader.read(), stalled]);
         if (done) break;
         parts.push(value);
-        onProgress();
+        onProgress(value.length);
       }
       const bytes = joined(parts);
       if (name in sizes && bytes.length !== sizes[name]) throw new Error(`${name} was cut short`);

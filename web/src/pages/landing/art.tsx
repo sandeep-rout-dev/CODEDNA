@@ -53,6 +53,22 @@ const Ticks = ({ title, children }: { title: string; children: string[] }) => (
   <div className="ticks"><b>{title}</b>{children.map((text) => <span key={text}><Check size={17} />{text}</span>)}</div>
 );
 
+const SharedPassage = () => (
+  <svg width="222" height="150" viewBox="0 0 222 150">
+    {[0, 118].map((x, side) => (
+      <g key={x}>
+        <rect x={x + 1} y="1" width="102" height="148" rx="12" className="sheet-edge" />
+        {[0, 1, 2, 3, 4, 5].map((i) => {
+          const shared = side ? i === 1 || i === 2 : i === 3 || i === 4;
+          return <rect key={i} x={x + 13} y={18 + i * 21} width={[78, 70, 76, 74, 58, 64][i]} height="9" rx="4.5" className={shared ? "p-pink" : "p-rest"} />;
+        })}
+      </g>
+    ))}
+    <path className="links" d="M94 93C108 93 108 51 128 51" />
+  </svg>
+);
+const Corrected = () => <div className="ticks"><b>recieved</b><span><Check size={17} />received</span><span><Check size={17} />did not go</span></div>;
+
 /** One picture for each tool's card. */
 export const ART: Record<ToolId, ReactNode> = {
   similarity: <ScoreRings score={1} structure={1} tokens={1} behaviour={null} size={164} two still />,
@@ -62,4 +78,6 @@ export const ART: Record<ToolId, ReactNode> = {
   tester: <Ticks title="Both programs, same inputs">{["The same on 10 of 10 inputs", "No network", "No saved data"]}</Ticks>,
   explain: <Ticks title="Why these two?">{DEMO.detail!.reasons.slice(0, 2).map((r) => fillNames(r.text, "A", "B"))}</Ticks>,
   templates: <pre className="struck"><s>{"def read_marks():\n    return input().split()"}</s>{"\n"}<mark>best = max(marks)</mark></pre>,
+  text: <SharedPassage />,
+  writing: <Corrected />,
 };

@@ -68,6 +68,14 @@ export function Benchmarks() {
         <p><b>TypeScript, Go and Kotlin are new: accuracy not measured yet.</b> No public set of translated programs was found for them.</p>
       </section>
 
+      <section className="panel">
+        <h2>Essays</h2>
+        <p><b>Copied text is found almost completely:</b> 99% of it, in 1,000 pairs of web texts with copied passages. None of 1,000 unrelated pairs was marked.</p>
+        <p><b>Reworded text is found in part.</b> Where a machine had shuffled and replaced words, 52% was found. In summaries, only 25%.</p>
+        <p><b>Student answers are a small test:</b> 25 answers written from an article and 36 honest pairs on the same questions. A score of 0.30 or more was given to 8 of 9 copied answers, 7 of 9 lightly revised and 4 of 7 heavily revised ones, and to 1 of the 36 honest pairs.</p>
+        <p>For the Writing Check no accuracy is claimed. It misses mistakes and can be wrong.</p>
+      </section>
+
       <section className="workspace side-left">
         <div className="panel">
           <h2>Finding one copy in an honest class</h2>

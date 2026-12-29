@@ -4,7 +4,7 @@ import { SavedClasses } from "../components/SavedClasses";
 import { warmUp } from "../engine/pool";
 import { droppedFiles } from "../intake/drop";
 import { type Draft, groupFiles } from "../intake/group";
-import { IntakeError, readUpload } from "../intake/read";
+import { IntakeError, type Kind, readClass } from "../intake/read";
 import { ToolPage } from "../ui/ToolPage";
 import { TOOLS } from "../ui/tools";
 import { Found } from "./Found";
@@ -19,6 +19,8 @@ export function Batch() {
   const named = useRef(""); // the title taken from the files, which other files may replace
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [added, setAdded] = useState(0);
+  const [kind, setKind] = useState<Kind>("code");
+  const chosen = useRef<File[]>([]); // to read them again as the other kind
   const [over, setOver] = useState(false);
   const { busy, problem, run } = useWork();
   useEffect(() => void warmUp(), []);
@@ -32,10 +34,13 @@ export function Batch() {
     return () => window.removeEventListener("dragover", stay);
   }, []);
 
-  async function add(files: File[]) {
+  async function add(files: File[], as?: Kind) {
     if (!files.length) return;
-    const found = groupFiles(await readUpload(files));
+    const read = await readClass(files, { kind: as });
+    const found = groupFiles(read.files, read.kind);
     if (!found.length) throw new IntakeError("No files were found here.");
+    chosen.current = files;
+    setKind(read.kind);
     setDrafts(found);
     setAdded((n) => n + 1);
     const [folder, inside] = (files[0].webkitRelativePath ?? "").split("/");
@@ -67,7 +72,7 @@ export function Batch() {
                onDragOver={(e) => { e.preventDefault(); setOver(true); }}>
             <Papers>{busy ? <span className="spinner" /> : ICON}</Papers>
             {busy ? <p className="drop-title" role="status">Reading files…</p> : <h2 className="drop-title">Drop a zip, folder or files here</h2>}
-            <p className="quiet"><span>One folder or file per student.</span> <span>{languageList("and")}.</span></p>
+            <p className="quiet"><span>One folder or file per student.</span> <span>Programs in {languageList("and")}.</span> <span>Or essays: Word, PDF or text.</span></p>
             {problem && <p className="notice bad" role="alert">{problem}</p>}
             <div className="actions">
               <label className={`button file${drafts ? "" : " main"}`}>Choose files
@@ -81,6 +86,7 @@ export function Batch() {
         </div>
       )}
       right={<SavedClasses />}
-      below={drafts && <Found title={title} drafts={drafts} added={added} onChange={setDrafts} />} />
+      below={drafts && <Found key={kind} title={title} kind={kind} drafts={drafts} added={added} onChange={setDrafts}
+                                onKind={(next) => void run(() => add(chosen.current, next))} />} />
   );
 }

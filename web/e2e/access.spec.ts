@@ -13,7 +13,7 @@ for (const theme of ["light", "dark", "glow"])
       await ready();
       expect(await problems(page), hash).toEqual([]);
     };
-    await check("/", () => page.getByRole("heading", { name: "Seven tools, one engine" }).waitFor());
+    await check("/", () => page.getByRole("heading", { name: "Nine tools, all private" }).waitFor());
     await page.getByRole("button", { name: "Tools", exact: true }).click();
     expect(await problems(page), "the Tools menu").toEqual([]);
     await page.getByRole("button", { name: "Log in" }).click();

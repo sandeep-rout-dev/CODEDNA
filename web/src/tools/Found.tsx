@@ -5,7 +5,8 @@ import { MAX_PAIRS, pairsWith } from "../engine/earlier";
 import type { SourceFile } from "../engine/types";
 import { type Draft, nameProblems } from "../intake/group";
 import { isSource } from "../intake/languages";
-import { decode, IntakeError, readUpload } from "../intake/read";
+import { DOCUMENTS, isDocument } from "../intake/documents";
+import { decode, IntakeError, type Kind, readUpload } from "../intake/read";
 import { readTimes } from "../intake/times";
 import { go } from "../route";
 import { useAccount } from "../account/account";
@@ -23,8 +24,8 @@ const MANY = 10; // names worth skipping for somebody who moves with the Tab key
 type Starter = { name: string; files: SourceFile[] };
 type Sheet = { name: string; text: string };
 
-export function Found({ title, drafts, added, onChange }: {
-  title: string; drafts: Draft[]; onChange(drafts: Draft[]): void;
+export function Found({ title, kind, drafts, added, onChange, onKind }: {
+  title: string; kind: Kind; onKind(kind: Kind): void; drafts: Draft[]; onChange(drafts: Draft[]): void;
   /** Goes up each time files are added. The page then moves to this panel. */
   added: number;
 }) {
@@ -63,7 +64,7 @@ export function Found({ title, drafts, added, onChange }: {
     });
     await putClass({ id: made, title: title.trim() || "Untitled class", createdAt: now, submissions, starter: starter?.files ?? [],
                      result: null, comparedAt: null, changedAt: now, backedUpAt: null,
-                     ...(earlier.length && { earlier: earlier.map((c) => c.id) }) }).catch((error) => {
+                     ...(kind === "text" && { kind }), ...(earlier.length && { earlier: earlier.map((c) => c.id) }) }).catch((error) => {
       if (!isUnsaved(made)) throw error; // otherwise the class page says that it is not saved
     });
     void askToPersist();
@@ -85,19 +86,23 @@ export function Found({ title, drafts, added, onChange }: {
         <div className="found-head">
           <h2 id={`${id}-title`} ref={heading} tabIndex={-1}>Found {plural(drafts.length, "submission")}</h2>
           <p className="quiet">Check that each row is one student. You can rename or remove rows.</p>
-          <ul className="tally" aria-label="Languages">
+          <div className="modes" role="group" aria-label="What was handed in">
+            <button type="button" aria-pressed={kind === "code"} onClick={() => kind === "code" || onKind("code")}>Programs</button>
+            <button type="button" aria-pressed={kind === "text"} onClick={() => kind === "text" || onKind("text")}>Essays</button>
+          </div>
+          <ul className="tally" aria-label={kind === "text" ? "Kinds of file" : "Languages"}>
             {languages.map(([language, n]) => <li key={language}>{language} <b>{n.toLocaleString("en")}</b></li>)}
           </ul>
         </div>
         {drafts.length > MANY && <button type="button" className="skip-names" onClick={() => extras.current!.focus()}>Skip the names</button>}
-        <Names id={id} drafts={drafts} wrong={wrong} onChange={onChange} />
+        <Names id={id} kind={kind} drafts={drafts} wrong={wrong} onChange={onChange} />
       </div>
       <div className="panel">
         <div className="extras" ref={extras} tabIndex={-1}>
-          <StarterCode starter={starter} onChange={setStarter} />
+          <StarterCode kind={kind} starter={starter} onChange={setStarter} />
           <Times sheet={sheet} onChange={setSheet} problems={times.problems}
                  known={`${Object.keys(times.times).length} of ${drafts.length} submissions have a time.`} />
-          <Earlier chosen={earlier} onChange={setEarlier} />
+          <Earlier kind={kind} chosen={earlier} onChange={setEarlier} />
         </div>
       </div>
       <div className="actions">
@@ -106,7 +111,7 @@ export function Found({ title, drafts, added, onChange }: {
         <div className="quiet" id={`${id}-why`}>
           {clashes.length > 0 ? (
             <span>{`${plural(clashes.length, "name")} ${clashes.length === 1 ? "needs" : "need"} correcting first.`} <button type="button" className="link" onClick={showFirst}>Show the first one</button></span>
-          ) : ready < 2 ? <span>Add at least two submissions with code.</span> : tooMany ? (
+          ) : ready < 2 ? <span>Add at least two submissions with {kind === "text" ? "text" : "code"}.</span> : tooMany ? (
             <span className="warn">{`That makes ${pairsWith(ready, old).toLocaleString("en")} pairs, and the limit is ${MAX_PAIRS.toLocaleString("en")}. Choose fewer earlier classes.`}</span>
           ) : (
             <>
@@ -123,14 +128,14 @@ export function Found({ title, drafts, added, onChange }: {
 }
 
 /** One row for each submission. On a phone each row becomes a block, and some browsers then forget that it is a table: hence the roles. */
-function Names({ id, drafts, wrong, onChange }: {
-  id: string; drafts: Draft[]; wrong: Record<number, string>; onChange(drafts: Draft[]): void;
+function Names({ id, kind, drafts, wrong, onChange }: {
+  id: string; kind: Kind; drafts: Draft[]; wrong: Record<number, string>; onChange(drafts: Draft[]): void;
 }) {
   return (
     <table className="names" role="table">
       <thead role="rowgroup">
         <tr role="row">
-          <th role="columnheader" scope="col">Name</th><th role="columnheader" scope="col">Files</th><th role="columnheader" scope="col">Languages</th>
+          <th role="columnheader" scope="col">Name</th><th role="columnheader" scope="col">Files</th><th role="columnheader" scope="col">{kind === "text" ? "Kind" : "Languages"}</th>
           <th role="columnheader" scope="col"><span className="sr-text">Remove</span></th>
         </tr>
       </thead>
@@ -156,22 +161,24 @@ function Names({ id, drafts, wrong, onChange }: {
   );
 }
 
-function StarterCode({ starter, onChange }: { starter: Starter | null; onChange(starter: Starter | null): void }) {
+function StarterCode({ kind, starter, onChange }: { kind: Kind; starter: Starter | null; onChange(starter: Starter | null): void }) {
   const [templates, setTemplates] = useState<Template[]>([]);
   const who = __ACCOUNTS__ ? useAccount().is : "out";
   useEffect(() => void allTemplates().then(({ rows }) => setTemplates(rows), () => {}), [who]); // storage problems are reported beside the saved classes
   const work = useWork();
+  const essays = kind === "text";
   const add = (files: File[]) => files.length && void work.run(async () => {
-    const found = (await readUpload(files, { starter: true })).filter((f) => isSource(f.path) && !f.problem);
+    const found = (await readUpload(files, { starter: true, kind })).filter((f) => (essays ? isDocument : isSource)(f.path) && !f.problem);
     onChange(found.length ? { name: files.length === 1 ? files[0].name : "", files: found.map(({ path, text }) => ({ path, text })) } : null);
-    if (!found.length) throw new IntakeError("The starter code has no supported source files.");
+    if (!found.length) throw new IntakeError(essays ? "No text could be read in these files. Add Word, PDF or text files." : "The starter code has no supported source files.");
   });
   return (
-    <Extra title="Starter code (optional)" button="Add starter files" multiple onPick={add} {...work}
-           hint="Code you gave everyone. It is left out of the comparison."
-           chosen={starter && `${starter.name && `${starter.name}: `}${plural(starter.files.length, "file")} will be left out wherever students kept the code.`}
-           remove="Remove the starter code" onRemove={() => onChange(null)}>
-      {templates.length > 0 && (
+    <Extra title={essays ? "Text everyone was given (optional)" : "Starter code (optional)"} button={essays ? "Add the question or text" : "Add starter files"} multiple
+           accept={essays ? DOCUMENTS : undefined} onPick={add} {...work}
+           hint={essays ? "The question, or a text to read. What students repeat of it is left out." : "Code you gave everyone. It is left out of the comparison."}
+           chosen={starter && `${starter.name && `${starter.name}: `}${plural(starter.files.length, "file")} will be left out wherever students kept ${essays ? "its words" : "the code"}.`}
+           remove={essays ? "Remove the text" : "Remove the starter code"} onRemove={() => onChange(null)}>
+      {!essays && templates.length > 0 && (
         <label className="from-template">Use a saved template{" "}
           <select value="" onChange={(e) => {
             const template = templates.find((t) => t.id === e.target.value);
@@ -210,8 +217,9 @@ function Times({ sheet, problems, known, onChange }: {
 }
 
 /** Classes saved in this browser that this one is compared with as well. */
-function Earlier({ chosen, onChange }: { chosen: ClassInfo[]; onChange(classes: ClassInfo[]): void }) {
-  const [classes, setClasses] = useState<ClassInfo[]>([]);
+function Earlier({ kind, chosen, onChange }: { kind: Kind; chosen: ClassInfo[]; onChange(classes: ClassInfo[]): void }) {
+  const [every, setClasses] = useState<ClassInfo[]>([]);
+  const classes = every.filter((c) => (c.kind ?? "code") === kind); // essays can't be compared with programs
   useEffect(() => void listClasses().then(setClasses, () => {}), []); // storage problems are reported beside the saved classes
   const work = useWork();
   const add = ([file]: File[]) => file && void work.run(async () => {
@@ -220,6 +228,8 @@ function Earlier({ chosen, onChange }: { chosen: ClassInfo[]; onChange(classes: 
     });
     const all = await listClasses();
     setClasses(all);
+    if ((all.find((c) => c.id === id)?.kind ?? "code") !== kind)
+      throw new IntakeError(kind === "text" ? "This file is a class of programs. Essays can be compared with essays only." : "This file is a class of essays. Programs can be compared with programs only.");
     onChange([...chosen, ...all.filter((c) => c.id === id)]);
   });
   return (

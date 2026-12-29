@@ -84,3 +84,22 @@ export const earlier = (): EarlierResult => ({
   })),
 });
 export const withEarlier = (): SavedClass => ({ ...exampleClass(), earlier: ["old"], result: { ...result, earlier: earlier() } });
+
+/** Two essays with a passage and a quotation in common. */
+export const essayClass = (): SavedClass => ({
+  ...exampleClass("e1"), title: "Rivers", kind: "text",
+  submissions: [
+    { name: "asha", submittedAt: null, files: [{ path: "a.docx", text: "My start.\nThe river runs to the sea." }] },
+    { name: "bilal", submittedAt: null, files: [{ path: "b.pdf", text: "The river runs, \"slowly\"." }] },
+  ],
+  result: {
+    ...result, analysed: ["asha", "bilal"], failed: {}, totalPairs: 1, compared: 1, groups: Object.fromEntries(steps.map((s) => [s, []])),
+    pairs: [{ a: "asha", b: "bilal", score: 0.6, standout: null, percentile: 0, review: true }],
+    details: { [pairKey("asha", "bilal")]: {
+      summary: "Moderate similarity (0.60) between ⟦A⟧ and ⟦B⟧.", reasons: [{ code: "passages", text: "1 passage makes up 40% of ⟦A⟧.", a: [[2, 2]], b: [[1, 1]] }],
+      regions: [{ a: [[2, 2]], b: [[1, 1]], size: 3, charsA: [[10, 24]], charsB: [[0, 14]] }],
+      filesA: [{ path: "a.docx", first: 1, last: 2 }], filesB: [{ path: "b.pdf", first: 1, last: 1 }], signals: { structure: null, tokens: 0.6, added: 0 },
+      text: { shares: [0.4, 0.6], words: [8, 4], quoted: [{ a: [[2, 2]], b: [[1, 1]], size: 1, charsA: [[25, 27]], charsB: [[17, 23]] }] },
+    } },
+  },
+});

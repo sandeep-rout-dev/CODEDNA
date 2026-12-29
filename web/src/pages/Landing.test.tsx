@@ -36,7 +36,7 @@ const open = async (hash = "#/") => {
 test("the landing page leads to a class, the demo and every tool", async () => {
   await open();
   expect(screen.getByRole("link", { name: "Check a class" })).toHaveAttribute("href", "#/tools/batch");
-  const tools = screen.getByRole("region", { name: "Seven tools, one engine" });
+  const tools = screen.getByRole("region", { name: "Nine tools, all private" });
   expect(within(tools).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(TOOLS.map((t) => `#${t.path}`));
   expect(screen.getByText(/Your students' code never leaves this computer\./)).toBeVisible();
 });

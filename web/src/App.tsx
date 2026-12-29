@@ -9,7 +9,7 @@ import { unsavedWork } from "./store/db";
 import { useReducedMotion } from "./ui/motion";
 import { World } from "./ui/PageStrand";
 import { nextTheme, useTheme } from "./ui/theme";
-import { type Tool, toolAt, TOOLS } from "./ui/tools";
+import { tabsOf, type Tool, toolAt, TOOLS } from "./ui/tools";
 import { enter, type Tint } from "./ui/world";
 
 // Each page is downloaded when it is first opened, so that the first one shows quickly.
@@ -18,6 +18,8 @@ const Batch = lazy(() => import("./tools/Batch").then((m) => ({ default: m.Batch
 const GraphTool = lazy(() => import("./tools/ClassTools").then((m) => ({ default: m.GraphTool })));
 const TesterTool = lazy(() => import("./tools/ClassTools").then((m) => ({ default: m.TesterTool })));
 const ExplainTool = lazy(() => import("./tools/Explain").then((m) => ({ default: m.ExplainTool })));
+const TextSimilarity = lazy(() => import("./tools/TextSimilarity").then((m) => ({ default: m.TextSimilarity })));
+const WritingCheck = lazy(() => import("./writing/WritingCheck").then((m) => ({ default: m.WritingCheck })));
 const Templates = lazy(() => import("./tools/Templates").then((m) => ({ default: m.Templates })));
 const Docs = lazy(() => import("./pages/Plain").then((m) => ({ default: m.Docs })));
 const About = lazy(() => import("./pages/Plain").then((m) => ({ default: m.About })));
@@ -46,6 +48,8 @@ function page(route: string) {
       if (id === "cross-language") return <Similarity key="cross" mode="cross" />;
       if (id === "batch") return <Batch />;
       if (id === "templates") return <Templates />;
+      if (id === "text") return <TextSimilarity />;
+      if (id === "writing") return <WritingCheck />;
     }
   }
   if (kind === "class" && id && !rest.length) return <Results key={id} id={id} />;
@@ -137,7 +141,7 @@ export function App({ said = null }: { said?: string | null }) {
       {tool && (
         <nav className="tools flooded" aria-label="Tools">
           <ul ref={tabs}>
-            {TOOLS.map((t) => (
+            {tabsOf(tool).map((t) => (
               <li key={t.id}>
                 <a href={`#${t.path}`} className={`tint-${t.tint}`} aria-label={t.label} aria-current={t.id === tool.id ? "page" : undefined}>
                   {t.icon}<span>{t.short}</span>

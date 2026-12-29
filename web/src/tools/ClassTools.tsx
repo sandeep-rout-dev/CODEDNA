@@ -19,8 +19,8 @@ import { ProgramEditors, UploadAndExample, useTwoPrograms } from "./TwoPrograms"
 
 type Loaded = ReturnType<typeof useClass> & { saved: SavedClass; result: ClassResult };
 
-export function WithClass({ asked, path, children }: { asked?: string; path: string; children(loaded: Loaded): ReactNode }) {
-  const { classes, id } = useChosenClass(asked);
+export function WithClass({ asked, path, programsOnly, children }: { asked?: string; path: string; programsOnly?: boolean; children(loaded: Loaded): ReactNode }) {
+  const { classes, id } = useChosenClass(asked, programsOnly);
   if (!id) return <Instead><State kind="loading">Opening…</State></Instead>;
   return (
     <>
@@ -78,8 +78,8 @@ export function TesterTool({ id }: { id?: string }) {
         </div>
       </ToolHead>
       {two ? <TwoTester /> : (
-        <WithClass asked={id} path="/tools/tester">
-          {({ saved, result, tests, saveSettings, saveResults }) => (
+        <WithClass asked={id} path="/tools/tester" programsOnly>
+          {({ saved, result, tests, saveSettings, saveResults }) => saved.kind === "text" ? <Instead><p>These are essays. Only programs can be run.</p></Instead> : (
             <TestsTab id={saved.id} title={saved.title} submissions={saved.submissions} result={result} tests={tests}
                       onChange={(settings) => void saveSettings(settings)} onResults={saveResults} />
           )}

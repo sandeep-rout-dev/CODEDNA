@@ -29,16 +29,32 @@ export type Reason = { code: string; text: string; a: Lines[]; b: Lines[] };
 /** The lines of the joined program that belong to one file. */
 export type FileSpan = { path: string; first: number; last: number };
 
+/** Characters of a submission's joined text: [first, one past the last]. */
+export type Span = [from: number, to: number];
+
+/** What matches. Essays also say which words, because a paragraph is one long line. */
+export type Match = { a: Lines[]; b: Lines[]; size: number; charsA?: Span[]; charsB?: Span[] };
+
+export type TextFacts = {
+  /** The share of each text that is also in the other, without quotations. */
+  shares: [a: number, b: number];
+  /** Passages in quotation marks, which don't count. */
+  quoted: Match[];
+  words: [a: number, b: number];
+};
+
 export type PairDetail = {
   /** Names appear as ⟦A⟧ and ⟦B⟧ here and in the reasons; see names.ts. */
   summary: string;
   reasons: Reason[];
   /** The lines that match, as ranges; lines in between belong to neither side's match. */
-  regions: { a: Lines[]; b: Lines[]; size: number }[];
+  regions: Match[];
   filesA: FileSpan[];
   filesB: FileSpan[];
   /** Missing in classes compared before signals were kept. */
   signals?: Signals;
+  /** Only for essays. */
+  text?: TextFacts;
 };
 
 /**

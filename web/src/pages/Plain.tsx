@@ -16,6 +16,8 @@ const HOW: Record<ToolId, string> = {
   tester: "Write inputs and, if you like, the expected answers. Every student's Python program runs on them in a sealed part of the browser. A rare wrong answer shared by two students is pointed out, because one misunderstanding can cause it too.",
   explain: "Each reason comes from something the engine measured, and points to the lines where it can. Your marks and notes are kept beside it, and a report can be printed with either name hidden.",
   templates: "Code you gave everyone is left out before anything is compared. Large pieces are found even where students renamed things or translated them. Save it here once and Batch Check offers it.",
+  text: "Both texts are read as lists of words, without capitals or punctuation. Passages with at least 12 words in common are marked, also when a few words inside them differ. The score is the share of the shorter text that is also in the other. Quotations are shown apart and don't count, and a list of references is left out. A whole class of essays goes into Batch Check.",
+  writing: "Spelling and grammar are checked by Harper, a free checker for English that is downloaded once, about 8 MB, and then works on your computer. It knows Indian, British, American, Australian and Canadian English. Names that it doesn't know are listed apart. It misses mistakes and can be wrong, so nothing changes until you press Change.",
 };
 
 const METHODS: { title: string; picture: ReactNode; says: string }[] = [
@@ -66,6 +68,7 @@ export function Docs() {
               <li><b>It can miss a match,</b> most of all when the logic itself was rewritten. A pair that isn't listed has not been cleared.</li>
               <li><b>It can list an honest pair,</b> most of all on short tasks.</li>
               <li><b>It can't say who wrote the code,</b> or who wrote it first.</li>
+              <li><b>In essays it finds the same words, not the same thoughts.</b> A text that was written again in other words, or translated, is not found.</li>
               <li><b>In a browser it can run Python only,</b> and it refuses files over 1 MB or nested more than 410 levels deep.</li>
             </ul>
             <p>The <a href="#/benchmarks">benchmarks</a> say how often it misses a match or lists an honest pair.</p>
@@ -132,16 +135,16 @@ export function Privacy() {
         {POINTS.map((p) => <li key={p.title} className={`tint-${p.tint}`}><span className="tool-icon">{p.icon}</span><b>{p.title}</b><span>{p.says}</span></li>)}
       </ul>
       <Part title="Comparing sends nothing">
-        <p>The whole engine is downloaded to your browser and works there. The part that reads C#, TypeScript, Go, PHP or Kotlin follows when a program first needs it. Your students' programs, names, results and notes are never sent to our server, with or without an account. The site has no analytics and no outside fonts or scripts, and its security policy tells the browser to block every other address.</p>
+        <p>This is true for programs and for essays. The whole engine is downloaded to your browser and works there. The part that reads C#, TypeScript, Go, PHP or Kotlin follows when a program first needs it, and so do the readers of PDF files and the English checker, about 8 MB. Your students' programs, names, results and notes are never sent to our server, with or without an account. The site has no analytics and no outside fonts or scripts, and its security policy tells the browser to block every other address.</p>
         <p>Like every website, this one is delivered by a host, Vercel, which sees the internet address of each visit.</p>
       </Part>
       <Part title="What is kept in this browser">
         <ul>
           <li>Classes you check, with their code, results, marks, notes and tests.</li>
           <li>If you compare a class with an earlier one: a copy of the earlier submissions that matched. It stays with the newer class, even if you delete the earlier one, and goes when you delete the newer class.</li>
-          <li>Templates you add, and the theme you chose.</li>
+          <li>Templates you add, words you add to the Writing Check, and the theme you chose.</li>
         </ul>
-        <p>Programs you paste into the two-program tools are not kept at all. They are gone when you leave the page.</p>
+        <p>Programs and texts that you paste into the other tools are not kept at all. They are gone when you leave the page.</p>
       </Part>
       <Part title="Who else can see it">
         <p>Anyone who uses the same browser profile on this computer can open your saved classes. On a shared computer, save the class to a file, then delete it here.</p>

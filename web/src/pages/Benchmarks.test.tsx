@@ -38,6 +38,21 @@ test("the newer languages are described as measured", () => {
   expect(screen.getByText(/TypeScript, Go and Kotlin are new: accuracy not measured yet/)).toBeVisible();
 });
 
+test("the numbers about essays are those that were measured", () => {
+  render(<Benchmarks />);
+  const read = (name: string) => JSON.parse(readFileSync(`../bench/results/${name}.json`, "utf8"));
+  const [web] = Object.values<any>(read("text"));
+  const answers = read("answers");
+  const share = (n: number) => `${Math.round(n * 100)}%`;
+  expect(screen.getByText(/Copied text is found almost completely/).parentElement).toHaveTextContent(`${share(web["copied as it is"].recall)} of it, in 1,000 pairs`);
+  expect(web["nothing copied"]).toMatchObject({ pairs: 1000, "with a passage": 0 });
+  expect(screen.getByText(/Reworded text is found in part/).parentElement)
+    .toHaveTextContent(`${share(web["shuffled and reworded by machine"].recall)} was found. In summaries, only ${share(web["summed up"].recall)}`);
+  const of = (level: string) => `${answers[level]["0.30 or more"]} of ${answers[level].answers}`;
+  expect(screen.getByText(/Student answers are a small test/).parentElement).toHaveTextContent(
+    `${of("copied")} copied answers, ${of("lightly revised")} lightly revised and ${of("heavily revised")} heavily revised ones, and to ${answers["honest pairs on one question"]["0.30 or more"]} of the ${answers["honest pairs on one question"].pairs} honest pairs`);
+});
+
 test("the limits are stated, inside an element marked as claims", () => {
   render(<Benchmarks />);
   expect(screen.getByText(/about half of the copies/i)).toBeVisible();

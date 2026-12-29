@@ -17,7 +17,7 @@ test("no page uses a word that states a verdict", async ({ page }) => {
     expect(text, where).not.toContain("more typical of edited versions");
   };
   await page.goto("/#/");
-  await page.getByRole("heading", { name: "Seven tools, one engine" }).waitFor();
+  await page.getByRole("heading", { name: "Nine tools, all private" }).waitFor();
   await page.getByRole("button", { name: "Tools", exact: true }).click();
   await check("landing, with its menu and account window");
   for (const path of ["docs", "about", "privacy", "tools/similarity", "tools/cross-language", "tools/batch", "tools/graph", "tools/tester",

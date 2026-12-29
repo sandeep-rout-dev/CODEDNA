@@ -12,6 +12,9 @@ if (typeof Range !== "undefined") { // not in tests that run without a page
   Range.prototype.getBoundingClientRect ??= () => new DOMRect();
 }
 
+// Nothing is drawn in tests, also where a package brought a canvas along.
+if (typeof HTMLCanvasElement !== "undefined") HTMLCanvasElement.prototype.getContext = () => null;
+
 // jsdom knows <dialog>, but can't open or close it.
 if (typeof HTMLDialogElement !== "undefined") {
   HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };

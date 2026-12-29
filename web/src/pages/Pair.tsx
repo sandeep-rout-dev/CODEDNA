@@ -1,6 +1,7 @@
 import { PageStrand } from "../ui/PageStrand";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CodeView, layOut } from "../components/CodeView";
+import { passagesOf, TextView } from "../components/TextView";
 import { NotSaved } from "../components/NotSaved";
 import { type FromTests, fromTests, Reasons } from "../components/Reasons";
 import { ReviewForm } from "../components/ReviewForm";
@@ -16,6 +17,7 @@ import { Left, Right } from "../ui/icons";
 import { Parts } from "../ui/Legend";
 import { useReducedMotion } from "../ui/motion";
 import { ScoreRings } from "../ui/ScoreRings";
+import { ShareParts, ShareRings } from "../ui/Shares";
 import { State } from "../ui/ToolPage";
 import { NoClass, NoPair } from "./Results";
 
@@ -32,7 +34,7 @@ export function useDetail(saved: SavedClass, result: ClassResult, index: number)
   useEffect(() => {
     let current = true;
     setFailed(false);
-    explainPair(result, result.pairs[index], saved.submissions, saved.starter).then(
+    explainPair(result, result.pairs[index], saved.submissions, saved.starter, undefined, saved.kind).then(
       (found) => current && setDetail(found),
       (error) => {
         console.error(error);
@@ -75,10 +77,15 @@ export function PairFound({ saved, result, index, among = "pair", tested, childr
   const programs = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const filesOf = (name: string) => saved.submissions.find((s) => s.name === name)!.files;
+  const essays = saved.kind === "text";
+  const matches = useMemo(() => [...(detail?.regions ?? []), ...(detail?.text?.quoted ?? [])], [detail]); // a quotation can be chosen as well
+  const passages = useMemo(() => ({
+    a: passagesOf(detail?.regions ?? [], detail?.text?.quoted ?? [], "charsA"), b: passagesOf(detail?.regions ?? [], detail?.text?.quoted ?? [], "charsB"),
+  }), [detail]);
   const regions = useMemo(() => {
-    const of = (side: "a" | "b") => (detail?.regions ?? []).map((r, i) => ({ number: i + 1, lines: r[side] }));
+    const of = (side: "a" | "b") => matches.map((r, i) => ({ number: i + 1, lines: r[side] }));
     return { a: of("a"), b: of("b") };
-  }, [detail]);
+  }, [matches]);
 
   const show = useCallback((lines: { a: Lines[]; b: Lines[] }) => {
     setActive(lines);
@@ -134,9 +141,18 @@ export function PairFound({ saved, result, index, among = "pair", tested, childr
           {chosen !== index && <button type="button" className="open-pair" onClick={() => go(`/class/${saved.id}/${among}/${chosen}`)}>Open this pair</button>}
           <div className="result">
             <ResultHead summary={detail?.summary} />
-            <ScoreRings key={detail ? "parts" : "score"} score={pair.score} structure={detail?.signals?.structure ?? null}
-                        tokens={detail?.signals?.tokens ?? null} behaviour={null} size={190} two />
-            {detail?.signals && <Parts signals={detail.signals} />}
+            {essays ? (
+              <>
+                <ShareRings key={detail ? "parts" : "score"} score={pair.score} shares={detail?.text?.shares} a={pair.a} b={pair.b} />
+                {detail?.text && <ShareParts facts={detail.text} a={pair.a} b={pair.b} passages={detail.regions.length} />}
+              </>
+            ) : (
+              <>
+                <ScoreRings key={detail ? "parts" : "score"} score={pair.score} structure={detail?.signals?.structure ?? null}
+                            tokens={detail?.signals?.tokens ?? null} behaviour={null} size={190} two />
+                {detail?.signals && <Parts signals={detail.signals} />}
+              </>
+            )}
           </div>
           {children}
         </div>
@@ -144,17 +160,17 @@ export function PairFound({ saved, result, index, among = "pair", tested, childr
           {detail ? <Reasons detail={detail} a={pair.a} b={pair.b} onPick={show} tested={tested} />
             : failed ? (
               <State kind="error">
-                <p>The reasons could not be worked out. You can still read both programs.</p>
+                <p>The reasons could not be worked out. You can still read both.</p>
                 <button type="button" onClick={retry}>Try again</button>
               </State>
             ) : <State kind="loading">Working out what matches…</State>}
         </div>
       </div>
       <div className="programs" ref={programs}>
-        <CodeView name={pair.a} files={filesOf(pair.a)} spans={detail?.filesA ?? layOut(filesOf(pair.a))}
-                  regions={regions.a} active={active.a} onPick={pick} scroller={left} />
-        <CodeView name={pair.b} files={filesOf(pair.b)} spans={detail?.filesB ?? layOut(filesOf(pair.b))}
-                  regions={regions.b} active={active.b} onPick={pick} scroller={right} />
+        {([["a", pair.a, detail?.filesA, left], ["b", pair.b, detail?.filesB, right]] as const).map(([side, name, spans, scroller]) => {
+          const shared = { name, files: filesOf(name), spans: spans ?? layOut(filesOf(name)), active: active[side], onPick: pick, scroller };
+          return essays ? <TextView key={side} {...shared} passages={passages[side]} /> : <CodeView key={side} {...shared} regions={regions[side]} />;
+        })}
       </div>
     </>
   );

@@ -445,11 +445,11 @@ test("a heading floats in when it comes into view, but not for people who asked 
   await expect(line).toHaveCSS("opacity", "1");
 });
 
-test("the seven cards slide with the buttons, to the end and back", async ({ page }) => {
+test("the nine cards slide with the buttons, to the end and back", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const [back, on] = [page.getByRole("button", { name: "Previous tools" }), page.getByRole("button", { name: "More tools" })];
-  const last = page.getByRole("region", { name: "Seven tools, one engine" }).getByRole("link", { name: /^Templates/ });
+  const last = page.getByRole("region", { name: "Nine tools, all private" }).getByRole("link", { name: /^Writing Check/ });
   await expect(back).toBeDisabled();
   for (let i = 0; i < 7 && (await on.isEnabled()); i++) {
     await on.click();

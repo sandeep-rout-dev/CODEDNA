@@ -1,6 +1,7 @@
 /** Turn what the teacher drops (zips, folders, files) into paths and text. */
 import { Inflate } from "fflate";
 import type { SourceFile } from "../engine/types";
+import { looksLikeDocument, readDocument } from "./documents";
 import { isSource, isZip } from "./languages";
 
 /** The message is safe to show to the teacher. */
@@ -20,8 +21,16 @@ const BUILD = new Set(["build", "dist", "target", "bin", "obj"]);
 
 type Item = { parts: string[]; folder: boolean; read(): Uint8Array | Promise<Uint8Array>; problem?: string };
 
+/** What a class handed in: programs, or essays and reports. */
+export type Kind = "code" | "text";
+
 /** Read everything. `starter` code has no students, so every build folder is left out. */
-export async function readUpload(files: File[], { limits = LIMITS, starter = false } = {}): Promise<ReadFile[]> {
+export async function readUpload(files: File[], options: { limits?: Limits; starter?: boolean; kind?: Kind } = {}): Promise<ReadFile[]> {
+  return (await readClass(files, { kind: "code", ...options })).files;
+}
+
+/** The same, for a class whose kind isn't known: documents without a single program are essays. */
+export async function readClass(files: File[], { limits = LIMITS, starter = false, kind }: { limits?: Limits; starter?: boolean; kind?: Kind } = {}): Promise<{ kind: Kind; files: ReadFile[] }> {
   let bytes = 0;
   const spend = (more: number) => {
     bytes += more;
@@ -90,12 +99,23 @@ export async function readUpload(files: File[], { limits = LIMITS, starter = fal
 
   const { kept, folders } = sift(items, level());
   if (kept.length > limits.files) throw tooMany();
+  const paths = kept.map((i) => i.parts.join("/"));
+  const is = kind ?? (!paths.some(isSource) && paths.some(looksLikeDocument) ? "text" : "code");
   const found: ReadFile[] = [];
   for (const { parts, read, problem } of kept) {
     const path = parts.join("/");
     if (problem) found.push({ path, text: "", problem });
     else if (isZip(path)) found.push({ path, text: "", problem: "is a zip inside another zip" });
-    else if (!isSource(path)) found.push({ path, text: "" });
+    else if (is === "text" ? !looksLikeDocument(path) : !isSource(path)) found.push({ path, text: "" });
+    else if (is === "text") {
+      try {
+        const got = await readDocument(path, await read());
+        found.push("text" in got ? { path, text: got.text } : { path, text: "", problem: got.problem });
+      } catch (error) {
+        if (!(error instanceof BadZip)) throw error;
+        found.push({ path, text: "", problem: error.problem });
+      }
+    }
     else {
       try {
         const text = decode(await read());
@@ -107,7 +127,7 @@ export async function readUpload(files: File[], { limits = LIMITS, starter = fal
     }
   }
   for (const [path, problem] of folders) found.push({ path: `${path}/`, text: "", problem });
-  return found;
+  return { kind: is, files: found };
 }
 
 /** Where a path is left out: the position of the hidden or build folder, or -1. */
@@ -175,7 +195,7 @@ function asUtf8(bytes: Uint8Array): string | null {
   }
 }
 
-class BadZip extends IntakeError {
+export class BadZip extends IntakeError {
   constructor(label: string, readonly problem: string, advice = "") {
     super(`${label} ${problem}${advice}.`);
   }
@@ -187,7 +207,7 @@ type Entry = { path: string; read(spend: (bytes: number) => void): Uint8Array };
  * The files in a zip, from its central directory (the list at the end of the file).
  * Sizes stated in the zip are not trusted: `read` counts bytes as they unpack.
  */
-function zipEntries(data: Uint8Array, label: string): Entry[] {
+export function zipEntries(data: Uint8Array, label: string): Entry[] {
   const damaged = () => new BadZip(label, "is damaged", " or is not a zip file");
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   let end = data.length - 22;

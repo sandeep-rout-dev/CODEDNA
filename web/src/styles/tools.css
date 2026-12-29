@@ -114,3 +114,30 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .modes { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 1.4rem; padding: 0.3rem; border-radius: 13px; background: var(--sheet); border: 1px solid var(--line); }
 .modes button { --high: 3px; min-height: 2.5rem; }
 .modes button[aria-pressed="true"] { transform: translateY(2px); border-color: transparent; background: var(--go); color: var(--on-go); box-shadow: inset 0 3px 5px #0000004d; }
+
+/* Essays: boxes to write in, and the text with the words that both share */
+.essay-box { display: block; width: 100%; min-height: 26rem; padding: 1rem 1.15rem; border: 0; border-radius: 0; background: transparent; font: 0.98rem/1.7 var(--text); resize: vertical; }
+.essay-box:focus-visible { outline-offset: -3px; }
+.programs.inside { flex: 1; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.essay .files > div { min-width: 0; padding: 0 0 1rem; }
+.essay p { max-width: none; margin: 0; padding: 0.3rem 1.15rem; font-size: 0.96rem; line-height: 1.75; overflow-wrap: anywhere; }
+.essay p.active { box-shadow: inset 4px 0 var(--focus); }
+.essay mark { padding: 0.08em 0.1em; border-radius: 4px; background: var(--tint); color: var(--ink); box-shadow: inset 0 -2px var(--mark); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.essay mark.quoted { background: none; box-shadow: inset 0 -2px var(--line); }
+.essay .number { min-width: 1.5rem; min-height: 1.5rem; margin-right: 0.25rem; padding: 0 0.35rem; border: 0; border-radius: 7px; background: var(--mark); color: var(--sheet); font: 600 0.75rem/1.5rem var(--text); vertical-align: baseline; }
+@media (max-width: 48rem) { .essay-box { min-height: 14rem; } }
+
+/* Writing Check */
+.editor-box.prose-box { flex: 1; max-height: min(44rem, 100vh - 14rem); }
+.english { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; font-size: 0.92rem; font-weight: 500; }
+.english select { min-height: 2.5rem; }
+.writing { gap: 0.9rem; } .writing .facts-line, .writing .found-count { margin: 0; font-weight: 600; } .writing .found-count { margin-top: 0.4rem; } .writing .found-count svg { vertical-align: -0.2em; margin-right: 0.4rem; }
+.writing progress { display: block; width: 100%; margin-top: 0.5rem; }
+.issues { max-height: min(34rem, 100vh - 18rem); margin: 0; padding: 0; overflow: auto; list-style: none; border-block: 1px solid var(--line); }
+.issues li { padding: 0.85rem 0.25rem; } .issues li + li { border-top: 1px solid var(--line); }
+.issues li.on { box-shadow: inset 4px 0 var(--focus); padding-left: 0.9rem; }
+.issues p { margin: 0.15rem 0 0; font-size: 0.93rem; } .issues .actions { gap: 0.4rem; margin: 0.55rem 0 0; }
+.issues .where { color: var(--ink); text-align: left; overflow-wrap: anywhere; } .issues s { text-decoration-color: var(--bad); }
+.names-found h2 { margin: 0; font: 600 1rem/1.6 var(--text); letter-spacing: 0; } .names-found p { margin: 0.15rem 0 0.5rem; overflow-wrap: anywhere; }
+.own-words ul { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; margin: 0.5rem 0; padding: 0; list-style: none; font-size: 0.92rem; }
+@media (max-width: 48rem) { .english { margin-left: 0; } .issues { max-height: none; } }

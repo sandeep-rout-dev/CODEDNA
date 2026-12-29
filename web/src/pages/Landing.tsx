@@ -34,6 +34,7 @@ const QUESTIONS: [string, string][] = [
   ["Which languages can it read?", "C, C++, C#, Java, JavaScript, TypeScript, Python, Go, PHP and Kotlin, in any combination. TypeScript, Go and Kotlin are new, and their accuracy has not been measured yet. Only Python programs can also be run on your tests, because the sealed part of the browser that runs them is built for Python."],
   ["How is it different from MOSS, JPlag or Dolos?", "Those compare programs within one language. CodeDNA reads ten languages into one neutral form, so it can also set a C++ program beside its Python translation. On tiny tasks every tool is much less certain, including this one."],
   ["Can it say who wrote the code first?", "No. An estimate was built and tested, and it did no better than the submission times. So CodeDNA shows the times and leaves it there."],
+  ["Can it check essays too?", "Yes. Text Similarity compares two texts, and Batch Check a whole class of Word, PDF and text files. Both look for the same words, so a text that was written again in other words is not found. Writing Check looks at spelling and grammar, in English."],
   ["What does it cost?", "Nothing. There are no payments."],
   ["Do I need an account?", "No. Every tool works without one. A free account only keeps the starter code you choose, so that you have it on another computer."],
 ];
