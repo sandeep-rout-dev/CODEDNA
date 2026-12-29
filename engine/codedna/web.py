@@ -27,7 +27,7 @@ from collections import defaultdict
 from dataclasses import replace
 from datetime import UTC, datetime
 
-from . import __version__, classtest, pipeline
+from . import __version__, classtest, pipeline, prose
 from .batch import (
     MIN_STANDOUT_CLASS,
     REVIEW_SCORE,
@@ -37,8 +37,8 @@ from .batch import (
     prepare_submission,
 )
 from .batch import finish as rank
-from .direction import estimate_direction
-from .explain import LANGUAGES, explain
+from .direction import Profile, estimate_direction
+from .explain import LANGUAGES, _band, _direction_reason, explain
 from .graph import groups
 from .parsing import detect_language
 from .similarity import NOTHING_COMMON, compare
@@ -53,11 +53,11 @@ _class = {"prepared": [], "failed": {}, "profiles": {}, "files": {}, "chosen": [
 
 def prepare_slice(request):
     asked = json.loads(request)
-    starter = _starter(asked["starter"])
-    done = []  # (name, Prepared, Profile, files) or (name, reason)
+    prepare = _reader(asked)
+    done = []  # (name, Prepared or Prose, Profile, files) or (name, reason)
     for item in asked["submissions"]:
         try:
-            prepared, profile = prepare_submission(_submission(item), starter)
+            prepared, profile = prepare(item)
             _flatten(prepared)
             done.append((item["name"], prepared, profile, _files(item, prepared)))
         except ValueError as error:
@@ -65,11 +65,31 @@ def prepare_slice(request):
     return pickle.dumps(done)
 
 
+def _reader(asked):
+    """What turns one submission into (Prepared, Profile), or for essays (Prose, Profile)."""
+    if asked.get("kind") == "text":
+        given = [f["text"] for f in asked.get("starter", [])]
+        return lambda item: _essay(item, given)
+    starter = _starter(asked.get("starter", []))
+    return lambda item: prepare_submission(_submission(item), starter)
+
+
+def _essay(item, given):
+    text = prose.prepare_text({f["path"]: f["text"] for f in item["files"]}, given)
+    return text, Profile(item["name"], "text", _time(item["submittedAt"]), text)
+
+
+def _compare(one, two):
+    if isinstance(one, prose.Prose):
+        return prose.compare_texts(one, two)
+    return compare(one, two, NOTHING_COMMON)
+
+
 def _flatten(prepared):
     """Take the trees apart. Comparing needs each node's lines, never its children, and
     pickling a deeply nested tree overflows the small stack a browser gives Python."""
     for view in (prepared, prepared.expanded):
-        for entry in view.tree.entries if view else ():
+        for entry in view.tree.entries if hasattr(view, "tree") else ():
             entry.node.children = []
 
 
@@ -90,7 +110,7 @@ def load(parts):
 def compare_range(start, end):
     programs = [p for _, p in _class["prepared"]]
     return pickle.dumps(
-        [compare(programs[i], programs[j], NOTHING_COMMON) for i, j in _class["chosen"][start:end]]
+        [_compare(programs[i], programs[j]) for i, j in _class["chosen"][start:end]]
     )
 
 
@@ -141,7 +161,7 @@ def compare_earlier(start, end):
     out = []
     for at in range(start, end):
         i, j = _earlier_pair(at)
-        out.append(compare(_class["prepared"][i][1], _class["earlier"][j][1], NOTHING_COMMON))
+        out.append(_compare(_class["prepared"][i][1], _class["earlier"][j][1]))
     return pickle.dumps(out)
 
 
@@ -184,9 +204,9 @@ def finish_earlier(chunks):
 def explain_pair(request):
     """The detail of one pair, worked out again from its two submissions."""
     asked = json.loads(request)
-    starter = _starter(asked["starter"])
-    (one, a), (two, b) = (prepare_submission(_submission(asked[s]), starter) for s in "ab")
-    return _json(_detail(a, b, compare(one, two, NOTHING_COMMON), asked["percentile"],
+    prepare = _reader(asked)
+    (one, a), (two, b) = (prepare(asked[s]) for s in "ab")
+    return _json(_detail(a, b, _compare(one, two), asked["percentile"],
                          asked["standout"], _files(asked["a"], one), _files(asked["b"], two)))  # fmt: skip
 
 
@@ -225,6 +245,24 @@ def compare_pair(request):
                   "detail": detail, "problems": {}, "warnings": warnings})  # fmt: skip
 
 
+def compare_essays(request):
+    """Two texts, for Text Similarity; the answer has the form of compare_pair's."""
+    asked = json.loads(request)
+    ready, problems = {}, {}
+    for side in "ab":
+        try:
+            ready[side] = _essay(asked[side], [f["text"] for f in asked.get("starter", [])])
+        except ValueError as error:
+            problems[side] = str(error)
+    if problems:
+        return _json({"score": None, "signals": None, "detail": None, "problems": problems, "warnings": {}})
+    (one, a), (two, b) = ready["a"], ready["b"]
+    comparison = _compare(one, two)
+    detail = _detail(a, b, comparison, None, None, None, None)
+    return _json({"score": comparison.score, "signals": detail["signals"], "detail": detail,
+                  "problems": {}, "warnings": {}})  # fmt: skip
+
+
 def _json(value):
     """Compact, like JSON.stringify, so that pair keys are spelled the same on both sides."""
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
@@ -239,17 +277,22 @@ def _submission(item):
     known = {path: text for path, text in files.items() if detect_language(path)}
     if not known:
         raise ValueError("No supported source files in this submission")
-    at = datetime.fromisoformat(item["submittedAt"]) if item["submittedAt"] else None
-    if at and at.tzinfo is None:
-        at = at.replace(tzinfo=UTC)
+    at = _time(item["submittedAt"])
     if len(known) == 1:
         [(path, text)] = known.items()
         return Submission(item["name"], text, detect_language(path), at)
     return Submission(item["name"], files, None, at)
 
 
+def _time(text):
+    at = datetime.fromisoformat(text) if text else None
+    return at.replace(tzinfo=UTC) if at and at.tzinfo is None else at
+
+
 def _files(item, prepared):
     """Which lines of the joined program belong to which file."""
+    if isinstance(prepared, prose.Prose):
+        return None  # a text's own description says it
     spans = prepared.program.files
     if not spans:  # a single file
         [file] = [f for f in item["files"] if detect_language(f["path"])]
@@ -260,6 +303,9 @@ def _files(item, prepared):
 def _detail(a, b, comparison, percentile, standout, files_a, files_b):
     a, b = replace(a, name=A), replace(b, name=B)
     direction = estimate_direction(a, b, comparison)
+    if isinstance(a.prepared, prose.Prose):
+        timeline = _direction_reason(direction).text if direction.evidence else None
+        return prose.describe(a.prepared, b.prepared, comparison, _band, percentile, standout, timeline)
     # Only the submission times are facts; no benchmark supports the other hints.
     direction = replace(
         direction, evidence=[e for e in direction.evidence if e.name == "timestamps"]

@@ -1,0 +1,31 @@
+{
+  "honest pairs on one question": {
+    "pairs": 36,
+    "with a passage": 6,
+    "0.30 or more": 1,
+    "highest": 0.32222222222222224
+  },
+  "honest answers against the article": {
+    "pairs": 13,
+    "with a passage": 1,
+    "0.30 or more": 0
+  },
+  "copied": {
+    "answers": 9,
+    "auc": 0.9938271604938271,
+    "0.30 or more": 8,
+    "middle score": 0.9147058823529411
+  },
+  "lightly revised": {
+    "answers": 9,
+    "auc": 0.9135802469135802,
+    "0.30 or more": 7,
+    "middle score": 0.64
+  },
+  "heavily revised": {
+    "answers": 7,
+    "auc": 0.8809523809523809,
+    "0.30 or more": 4,
+    "middle score": 0.37815126050420167
+  }
+}

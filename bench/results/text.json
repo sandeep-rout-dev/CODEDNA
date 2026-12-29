@@ -1,0 +1,39 @@
+{
+  "seed 3, gap 12, least 12": {
+    "nothing copied": {
+      "pairs": 1000,
+      "recall": null,
+      "precision": null,
+      "with a passage": 0,
+      "auc": null
+    },
+    "copied as it is": {
+      "pairs": 1000,
+      "recall": 0.994156426514782,
+      "precision": 0.9910005426650815,
+      "with a passage": 999,
+      "auc": 0.996
+    },
+    "shuffled and reworded by machine": {
+      "pairs": 1000,
+      "recall": 0.5216722110930829,
+      "precision": 0.9963367553624293,
+      "with a passage": 838,
+      "auc": 0.914
+    },
+    "translated there and back": {
+      "pairs": 1000,
+      "recall": 0.4712641857934039,
+      "precision": 0.9955022215193915,
+      "with a passage": 706,
+      "auc": 0.8445
+    },
+    "summed up": {
+      "pairs": 1185,
+      "recall": 0.2480575597946998,
+      "precision": 0.9898807275082303,
+      "with a passage": 153,
+      "auc": 0.5624472573839663
+    }
+  }
+}
