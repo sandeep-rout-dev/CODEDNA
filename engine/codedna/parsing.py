@@ -3,6 +3,8 @@
 import sys
 from pathlib import PurePath
 
+from .dialects import DIALECTS, translate
+
 if sys.platform == "emscripten":  # inside a web browser, where the stack is smaller
     from .browser_parser import parse_tree
 
@@ -14,12 +16,14 @@ else:
 
 MAX_BYTES = 1_000_000
 
-LANGUAGES = ("c", "cpp", "java", "javascript", "python")
+LANGUAGES = ("c", "cpp", "java", "javascript", "python", *DIALECTS)
 
 EXTENSIONS = {
     "c": "c", "h": "cpp", "cc": "cpp", "cpp": "cpp", "cxx": "cpp", "hh": "cpp", "hpp": "cpp",
     "java": "java", "js": "javascript", "mjs": "javascript", "cjs": "javascript",
     "jsx": "javascript", "py": "python",
+    "ts": "typescript", "mts": "typescript", "cts": "typescript", "tsx": "tsx", "cs": "csharp",
+    "go": "go", "php": "php", "kt": "kotlin", "kts": "kotlin",
 }  # fmt: skip
 
 
@@ -32,15 +36,18 @@ def detect_language(filename):
 
 
 def parse(source, language):
-    """Return the tree-sitter tree, or raise SourceError."""
+    """Return the tree-sitter tree (translated, for the languages in dialects.py), or raise
+    SourceError."""
     if language not in LANGUAGES:
         raise SourceError(f"Unsupported language: {language}")
+    if language == "php" and "<?" not in source and "<" not in source[:1]:
+        source = "<?php " + source  # only the code was handed in
     data = source.encode("utf8", "replace")
     if len(data) > MAX_BYTES:
         raise SourceError(f"File is too large (limit {MAX_BYTES:,} bytes)")
     tree = parse_tree(data, language)
     _check_depth(tree)
-    return tree
+    return translate(tree, language) if language in DIALECTS else tree
 
 
 def _check_depth(tree):
@@ -58,9 +65,14 @@ def _check_depth(tree):
             depth -= 1
 
 
+def original(tree):
+    """The tree as it was parsed, before any translation."""
+    return getattr(tree, "original", tree)
+
+
 def leaves(tree):
     """All non-comment leaf tokens as (text, start_byte, end_byte), in source order."""
-    out, stack = [], [tree.root_node]
+    out, stack = [], [original(tree).root_node]
     while stack:
         node = stack.pop()
         if "comment" in node.type:

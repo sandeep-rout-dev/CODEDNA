@@ -5,6 +5,7 @@ where known, which file is the original.
 """
 
 import csv
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -100,11 +101,20 @@ def progpedia_class(data, problem, limit=None):
 XLCOST_PAIRS = ["C++-Python", "Java-Python", "C-Python", "Java-C++", "C++-C", "Java-C",
                 "C++-Javascript", "C-Javascript", "Java-Javascript", "Python-Javascript"]
 XLCOST_EXT = {"C++": ("cpp", "cpp"), "Java": ("java", "java"), "Python": ("python", "py"),
-              "C": ("c", "c"), "Javascript": ("javascript", "js")}  # fmt: skip
+              "C": ("c", "c"), "Javascript": ("javascript", "js"),
+              "C#": ("csharp", "cs"), "PHP": ("php", "php")}  # fmt: skip
+# Added with C# and PHP; kept apart so that the first table stays comparable.
+XLCOST_NEWER = ["C++-C#", "Java-C#", "Python-C#", "C-C#", "Javascript-C#",
+                "C++-PHP", "Java-PHP", "Python-PHP", "C-PHP", "Javascript-PHP", "PHP-C#"]  # fmt: skip
 
 
 def _untokenise(tokens, language):
     """XLCoST stores programs as one line of tokens; rebuild parsable source."""
+    if language == "php":
+        joined = re.sub(r"\$ (?=\w)", "$", " ".join(tokens))
+        for apart, whole in (("< ? php", "<?php"), ("? >", "?>"), ("= >", "=>")):
+            joined = joined.replace(apart, whole)
+        return joined
     if language != "python":
         return " ".join(tokens).replace(" NEW_LINE ", "\n").replace("NEW_LINE", "\n")
     lines, current, depth = [], [], 0
@@ -123,14 +133,14 @@ def _untokenise(tokens, language):
     return "\n".join(lines) + "\n"
 
 
-def xlcost(data, per_pair=300):
+def xlcost(data, per_pair=300, names=XLCOST_PAIRS):
     """XLCoST test split: the same program translated between two languages (plagiarised
     translation, label 1) against a different program of similar length in the same two
     languages (label 0). Used only as a fresh, unseen test set."""
     base = Path(data, "xlcost/XLCoST_data/generation/pair_data_tok_full")
     out = Path(data, "xlcost/programs")
     pairs = []
-    for name in XLCOST_PAIRS:
+    for name in names:
         left, right = name.split("-")
         sides = []
         for lang in (left, right):

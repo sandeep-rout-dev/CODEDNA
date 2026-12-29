@@ -10,7 +10,7 @@ from .deadcode import Removed, strip_dead_code
 from .ir import Node, Token, flatten
 from .lowering import Lowerer, text
 from .macros import expand_macros
-from .parsing import MAX_DEPTH, SourceError, detect_language, leaves, parse
+from .parsing import MAX_DEPTH, SourceError, detect_language, leaves, original, parse
 from .restructure import fold_temporaries, inline_functions, recursion_to_loops
 
 # Lowering uses a few Python frames per syntax level; parse() caps the level at MAX_DEPTH.
@@ -20,6 +20,13 @@ LOOP_FORMS = {
     "while_statement": "while", "do_statement": "do-while", "for_statement": "for",
     "enhanced_for_statement": "for-each", "for_range_loop": "for-each",
     "for_in_statement": "for-each",
+}  # fmt: skip
+
+
+STRINGS = {"string", "string_literal", "template_string"}
+NEWER_STRINGS = STRINGS | {  # in the languages of dialects.py
+    "interpolated_string_expression", "verbatim_string_literal", "raw_string_literal",
+    "interpreted_string_literal", "encapsed_string", "heredoc", "nowdoc", "multiline_string_literal",
 }  # fmt: skip
 
 
@@ -74,12 +81,13 @@ def _restructure(program, thorough):
 
 def _words(tree):
     """(words in string literals, words in comments)."""
-    messages, comments, stack = Counter(), Counter(), [tree.root_node]
+    messages, comments, stack = Counter(), Counter(), [original(tree).root_node]
+    strings = STRINGS if original(tree) is tree else NEWER_STRINGS
     while stack:
         node = stack.pop()
         if "comment" in node.type:
             comments.update(re.findall(r"\w+", text(node).lower()))
-        elif node.type in ("string", "string_literal", "template_string"):
+        elif node.type in strings:
             messages.update(re.findall(r"\w+", text(node).lower()))
         else:
             stack.extend(node.children)
@@ -115,7 +123,7 @@ def _analyse(source, language, templates, thorough):
         given = _words(_syntax(src, lang))
         messages, comments = messages - given[0], comments - given[1]
     return Program(
-        language, root, tree.root_node.has_error, removed, names, _loop_forms(tree, language),
+        language, root, original(tree).root_node.has_error, removed, names, _loop_forms(tree, language),
         messages=messages, comments=comments,
     )  # fmt: skip
 

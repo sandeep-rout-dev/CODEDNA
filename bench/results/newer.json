@@ -1,0 +1,114 @@
+{
+  "C++-C#": {
+    "pairs": 600,
+    "copies": 300,
+    "auc": 0.9969277777777777,
+    "caught": 267,
+    "flagged": 0,
+    "read without errors": 449
+  },
+  "Java-C#": {
+    "pairs": 600,
+    "copies": 300,
+    "auc": 0.9926611111111111,
+    "caught": 277,
+    "flagged": 2,
+    "read without errors": 456
+  },
+  "Python-C#": {
+    "pairs": 600,
+    "copies": 300,
+    "auc": 0.9960555555555556,
+    "caught": 256,
+    "flagged": 0,
+    "read without errors": 464
+  },
+  "C-C#": {
+    "pairs": 98,
+    "copies": 49,
+    "auc": 0.9954185755935027,
+    "caught": 44,
+    "flagged": 0,
+    "read without errors": 81
+  },
+  "Javascript-C#": {
+    "pairs": 600,
+    "copies": 300,
+    "auc": 0.9863444444444445,
+    "caught": 251,
+    "flagged": 0,
+    "read without errors": 419
+  },
+  "C++-PHP": {
+    "pairs": 600,
+    "copies": 300,
+    "auc": 0.9941777777777778,
+    "caught": 284,
+    "flagged": 1,
+    "read without errors": 513
+  },
+  "Java-PHP": {
+    "pairs": 600,
+    "copies": 300,
+    "auc": 0.9944666666666667,
+    "caught": 277,
+    "flagged": 0,
+    "read without errors": 500
+  },
+  "Python-PHP": {
+    "pairs": 600,
+    "copies": 300,
+    "auc": 0.9931833333333333,
+    "caught": 273,
+    "flagged": 0,
+    "read without errors": 526
+  },
+  "C-PHP": {
+    "pairs": 86,
+    "copies": 43,
+    "auc": 0.997025419145484,
+    "caught": 42,
+    "flagged": 0,
+    "read without errors": 73
+  },
+  "Javascript-PHP": {
+    "pairs": 600,
+    "copies": 300,
+    "auc": 0.9856333333333334,
+    "caught": 265,
+    "flagged": 0,
+    "read without errors": 497
+  },
+  "PHP-C#": {
+    "pairs": 600,
+    "copies": 300,
+    "auc": 0.9895666666666667,
+    "caught": 274,
+    "flagged": 1,
+    "read without errors": 479
+  },
+  "all with C#": {
+    "pairs": 3098,
+    "copies": 1549,
+    "auc": 0.9921261598207219,
+    "caught": 1369,
+    "flagged": 3,
+    "read without errors": 2348
+  },
+  "all with PHP": {
+    "pairs": 3086,
+    "copies": 1543,
+    "auc": 0.9912793713503041,
+    "caught": 1415,
+    "flagged": 2,
+    "read without errors": 2588
+  },
+  "all": {
+    "pairs": 5584,
+    "copies": 2792,
+    "auc": 0.9918923207732284,
+    "caught": 2510,
+    "flagged": 4,
+    "read without errors": 4457
+  }
+}

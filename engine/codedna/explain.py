@@ -12,7 +12,8 @@ from .pipeline import locate
 BANNED = ("cheat", "plagiar", "copied", "copying", "guilt", "stole", "steal", "dishonest",
           "fraud", "proof", "proves")  # fmt: skip
 LANGUAGES = {"c": "C", "cpp": "C++", "java": "Java", "python": "Python",
-             "javascript": "JavaScript"}  # fmt: skip
+             "javascript": "JavaScript", "typescript": "TypeScript", "tsx": "TypeScript",
+             "csharp": "C#", "go": "Go", "php": "PHP", "kotlin": "Kotlin"}  # fmt: skip
 SHORT = 40  # tokens; below this, chance similarity is common
 RELEVANT = 0.4  # explain the details of pairs at least this similar
 MAX_LINES = 5

@@ -1,12 +1,14 @@
 """The browser gives us flat arrays instead of a tree; the engine must not notice."""
 
 import pytest
-from samples import SAMPLES
+from newer_samples import NEWER, WIDE
+from samples import SAMPLES as OLDER
 
 from codedna import SourceError, normalise, parsing
 from codedna.browser_parser import build_tree
 from codedna.native_parser import parse_tree as native_parse_tree
 
+SAMPLES = {**{task: {**OLDER[task], **NEWER.get(task, {})} for task in OLDER}, "wide": WIDE}
 CASES = [(task, language) for task, by_language in SAMPLES.items() for language in by_language]
 
 

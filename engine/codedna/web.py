@@ -7,6 +7,12 @@ A class is analysed in steps, so that several browser workers can share the work
     compare_range (each worker, ranges of pairs)
     finish        (one worker, everyone's ranges)
 
+Earlier classes, if the teacher chose any, come after that and change nothing above:
+
+    load_earlier    (every worker, the earlier submissions' slices)
+    compare_earlier (each worker, ranges of pairs of one new and one earlier submission)
+    finish_earlier  (one worker, everyone's ranges)
+
 The byte strings passed between steps are pickles. They only ever travel between the
 workers of one run: nothing saved, opened or uploaded may be passed to `load` or `finish`.
 
@@ -16,11 +22,20 @@ report can hide one without calling the engine again.
 
 import json
 import pickle
+from bisect import bisect_left
+from collections import defaultdict
 from dataclasses import replace
 from datetime import UTC, datetime
 
 from . import __version__, classtest, pipeline
-from .batch import Submission, choose_pairs, prepare_submission
+from .batch import (
+    MIN_STANDOUT_CLASS,
+    REVIEW_SCORE,
+    REVIEW_STANDOUT,
+    Submission,
+    choose_pairs,
+    prepare_submission,
+)
 from .batch import finish as rank
 from .direction import estimate_direction
 from .explain import LANGUAGES, explain
@@ -32,7 +47,8 @@ A, B = "⟦A⟧", "⟦B⟧"
 THRESHOLDS = [round(0.30 + 0.05 * i, 2) for i in range(14)]  # steps of the groups slider
 MAX_DETAILS = 200  # pairs explained in advance; the rest are explained when opened
 
-_class = {"prepared": [], "failed": {}, "profiles": {}, "files": {}, "chosen": [], "method": ""}
+_class = {"prepared": [], "failed": {}, "profiles": {}, "files": {}, "chosen": [], "method": "",
+          "earlier": []}
 
 
 def prepare_slice(request):
@@ -105,6 +121,64 @@ def finish(chunks):
             for p in to_review[:MAX_DETAILS]
         },
     })  # fmt: skip
+
+
+def load_earlier(parts, class_of):
+    """`class_of` is JSON: which earlier class each submission belongs to, by its name."""
+    done = [entry for part in parts for entry in pickle.loads(bytes(part)) if len(entry) == 4]
+    class_of = json.loads(class_of)
+    _class["earlier"] = [(name, prepared, profile, files, class_of[name])
+                         for name, prepared, profile, files in done]  # fmt: skip
+    return json.dumps({"pairs": len(_class["earlier"]) * len(_class["prepared"])})
+
+
+def _earlier_pair(at):
+    """(index of the new submission, index of the earlier one); never two earlier ones."""
+    return divmod(at, len(_class["earlier"]))
+
+
+def compare_earlier(start, end):
+    out = []
+    for at in range(start, end):
+        i, j = _earlier_pair(at)
+        out.append(compare(_class["prepared"][i][1], _class["earlier"][j][1], NOTHING_COMMON))
+    return pickle.dumps(out)
+
+
+def finish_earlier(chunks):
+    """The pairs to review, by the class's own rule: a real score that is also unusual for both
+    programs. The usual is taken over each earlier class apart, so that a class that did
+    another task doesn't make an honest pair look unusual."""
+    comparisons = [c for chunk in chunks for c in pickle.loads(bytes(chunk))]
+    new, earlier = _class["prepared"], _class["earlier"]
+    found = []
+    for which in sorted({e[4] for e in earlier}):
+        rows = [(i, j, c) for at, c in enumerate(comparisons)
+                for i, j in [_earlier_pair(at)] if earlier[j][4] == which]  # fmt: skip
+        members = sum(e[4] == which for e in earlier)
+        ranked = sorted(c.score for *_, c in rows)
+        of_new, of_old = defaultdict(float), defaultdict(float)
+        for i, j, c in rows:
+            of_new[i] += c.score / members
+            of_old[j] += c.score / len(new)
+        for i, j, c in rows:
+            above = c.score - max(of_new[i], of_old[j])
+            standout = above if min(members, len(new)) >= MIN_STANDOUT_CLASS else None
+            if c.score >= REVIEW_SCORE and (standout is None or standout >= REVIEW_STANDOUT):
+                found.append((i, j, c, standout, bisect_left(ranked, c.score) / len(ranked)))
+    found.sort(key=lambda f: (-(f[3] or 0.0), -f[2].score, new[f[0]][0], earlier[f[1]][0]))
+    pairs, details = [], {}
+    for i, j, c, standout, percentile in found[:MAX_DETAILS]:
+        name, (other, _, profile, files, _) = new[i][0], earlier[j]
+        pairs.append({"a": name, "b": other, "score": c.score, "standout": standout,
+                      "percentile": percentile, "review": True})  # fmt: skip
+        detail = _detail(_class["profiles"][name], profile, c, percentile, standout,
+                         _class["files"][name], files)  # fmt: skip
+        for reason in detail["reasons"]:
+            reason["text"] = reason["text"].replace("in this class", "between the two classes")
+        details[_json([name, other])] = detail
+    return _json({"compared": len(comparisons), "found": len(found), "pairs": pairs,
+                  "details": details})  # fmt: skip
 
 
 def explain_pair(request):

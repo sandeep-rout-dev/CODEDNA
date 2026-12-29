@@ -50,6 +50,10 @@ class Cursor:
         siblings, position = self._path[-1]
         return siblings[position]
 
+    @property
+    def field_name(self):
+        return self.node.field
+
     def goto_first_child(self):
         children = self.node.children
         if children:
