@@ -14,7 +14,7 @@ const HOW: Record<ToolId, string> = {
   batch: "Add a zip or a folder with one folder or file per student. Pairs are ranked by how far they rise above what those two usually score in the class, so a task where everyone writes the same thing doesn't flood the list. The heatmap shows every pair at once, and marks those that were not compared in full. You can add classes from earlier years: their matches get a list of their own and change nothing else. The results can be exported to a spreadsheet. The Marks tab adds up a mark from your tests, levels and numbers, keeps comments to use again, and fills in the file that Moodle or Canvas gave you. A similarity score is never part of a mark.",
   graph: "Submissions that score at least the slider's value are linked, and chains of links make groups. If you added submission times, arrows show which one came in earlier. They don't show who wrote the code.",
   tester: "Write inputs and, if you like, the expected answers. Every student's Python program runs on them in a sealed part of the browser. A rare wrong answer shared by two students is pointed out, because one misunderstanding can cause it too.",
-  explain: "Each reason comes from something the engine measured, and points to the lines where it can. Your marks and notes are kept beside it, and a report can be printed with either name hidden.",
+  explain: "Each reason comes from something the engine measured, and points to the lines where it can. Your marks and notes are kept beside it, and a report can be printed with either name hidden. Find on GitHub looks for up to three lines you choose in public code: it finds exact lines only, so nothing found doesn't mean original.",
   templates: "Code you gave everyone is left out before anything is compared. Large pieces are found even where students renamed things or translated them. Save it here once and Batch Check offers it.",
   text: "Both texts are read as lists of words, without capitals or punctuation. Passages with at least 12 words in common are marked, also when a few words inside them differ. The score is the share of the shorter text that is also in the other. Quotations are shown apart and don't count, and a list of references is left out. A whole class of essays goes into Batch Check.",
   writing: "Spelling and grammar are checked by Harper, a free checker for English that is downloaded once, about 8 MB, and then works on your computer. It knows Indian, British, American, Australian and Canadian English. Names that it doesn't know are listed apart. It misses mistakes and can be wrong, so nothing changes until you press Change.",
@@ -121,7 +121,7 @@ export function About() {
 }
 
 const POINTS: { tint: string; icon: ReactNode; title: string; says: string }[] = [
-  { tint: "violet", icon: <Lock />, title: "Students' code stays here", says: "The engine works in your browser. Comparing sends nothing anywhere." },
+  { tint: "violet", icon: <Lock />, title: "Students' code stays here", says: "The engine works in your browser. Comparing sends nothing anywhere. Find on GitHub shows what it would send, and asks every time." },
   { tint: "pink", icon: Unwatched, title: "No analytics", says: "And no outside fonts or scripts. Every other address is blocked." },
   { tint: "amber", icon: Laptop, title: "Saved in this browser", says: "Classes are kept only here. Templates too, unless you put one in an account." },
   { tint: "teal", icon: Sealed, title: "Programs run sealed", says: "Python runs only when you ask, and can't reach your files or the internet." },
@@ -130,13 +130,22 @@ const POINTS: { tint: string; icon: ReactNode; title: string; says: string }[] =
 export function Privacy() {
   return (
     <>
-      <ToolHead title="Privacy" subtitle="Your students' code stays on your computer. This is how, and what that means for you." />
+      <ToolHead title="Privacy" subtitle="Your students' code stays on your computer unless you choose to send a few lines. This is how, and what that means for you." />
       <ul className="points" aria-label="In short">
         {POINTS.map((p) => <li key={p.title} className={`tint-${p.tint}`}><span className="tool-icon">{p.icon}</span><b>{p.title}</b><span>{p.says}</span></li>)}
       </ul>
       <Part title="Comparing sends nothing">
         <p>This is true for programs and for essays. The whole engine is downloaded to your browser and works there. The part that reads C#, TypeScript, Go, PHP or Kotlin follows when a program first needs it, and so do the readers of PDF files and the English checker, about 8 MB. Your students' programs, names, results and notes are never sent to our server, with or without an account. The site has no analytics and no outside fonts or scripts, and its security policy tells the browser to block every other address.</p>
         <p>Like every website, this one is delivered by a host, Vercel, which sees the internet address of each visit.</p>
+      </Part>
+      <Part title="The one thing you can send: Find on GitHub">
+        <p>On a student's program you can look for a few lines in public code. This is off until you use it, and it asks every time.</p>
+        <ul>
+          <li>A window shows the exact lines first. Nothing is sent until you press <b>Send and open GitHub</b>, and then only those lines, at most three.</li>
+          <li>They go from your browser to GitHub, a company owned by Microsoft, which sees them, your internet address and your GitHub account. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> says what it does with them. Our server gets nothing.</li>
+          <li>The search stays in this browser's history, and may stay in GitHub's.</li>
+          <li>Lines that seem to hold a student's name, an email address or a long number are pointed out and not ticked. This can miss some, so read the lines before you send them.</li>
+        </ul>
       </Part>
       <Part title="What is kept in this browser">
         <ul>

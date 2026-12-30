@@ -29,7 +29,7 @@ const NUMBERS = [
 const BESIDE = [["CodeDNA", "0.958"], ["JPlag", "0.928"], ["Dolos", "0.908"]];
 
 const QUESTIONS: [string, string][] = [
-  ["Is my students' code uploaded?", "No. The engine is downloaded to your browser and runs there. Nothing about your students is sent to our server, with or without an account, and the site's own security policy blocks every other address."],
+  ["Is my students' code uploaded?", "No. The engine is downloaded to your browser and runs there. Nothing about your students is sent to our server, with or without an account. One extra can send something: Find on GitHub looks for up to three lines that you choose. It shows them first, every time, and sends nothing until you press its button."],
   ["Does a high score mean that one was taken from the other?", "No. It means they are built alike. Short tasks have few sensible answers, so honest programs can look the same. CodeDNA shows you what matches; you decide what it means."],
   ["Which languages can it read?", "C, C++, C#, Java, JavaScript, TypeScript, Python, Go, PHP and Kotlin, in any combination. TypeScript, Go and Kotlin are new, and their accuracy has not been measured yet. Only Python programs can also be run on your tests, because the sealed part of the browser that runs them is built for Python."],
   ["How is it different from MOSS, JPlag or Dolos?", "Those compare programs within one language. CodeDNA reads ten languages into one neutral form, so it can also set a C++ program beside its Python translation. On tiny tasks every tool is much less certain, including this one."],
@@ -153,7 +153,7 @@ export function Landing({ theme, onTheme }: { theme: Theme; onTheme(chosen: Them
 
         <section className="feature flooded tint-green" aria-labelledby="private">
           <div>
-            <FloatIn id="private" sub="Your students' code never leaves this computer. The engine is downloaded to your browser and works there, so comparing sends nothing anywhere.">Private by design</FloatIn>
+            <FloatIn id="private" sub="The engine is downloaded to your browser and works there, so comparing sends nothing anywhere. Only you can send something: a few lines you choose, if you look for them on GitHub.">Private by design</FloatIn>
             <p><a className="button main" href="#/privacy">How it stays private</a></p>
           </div>
           <Rise className="stage guarded" as="div" aria-hidden="true">

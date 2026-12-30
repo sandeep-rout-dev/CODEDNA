@@ -6,7 +6,7 @@
   .its-dna, .sliding li, .promises li, .picture { forced-color-adjust: none; } .picture { background: #160a33; }
   .tiny mark, nav.tools a[aria-current], .way[aria-current], .tools-button.here, .tabs button[aria-selected="true"], .steps button[aria-selected="true"], button[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight !important; color: HighlightText !important; }
   :is(.way[aria-current], button[aria-pressed="true"], .steps button[aria-selected="true"]) :is(b, span) { background: none !important; color: HighlightText !important; }
-  .mega, .sheet, .mine-menu, .account, .your-code, .panel, .workspace, .tabbed, .sheet-of, .tool-card, .worlds button { border: 1px solid CanvasText; }
+  .mega, .sheet, .mine-menu, .account, .find-window, .your-code, .panel, .workspace, .tabbed, .sheet-of, .tool-card, .worlds button { border: 1px solid CanvasText; }
   .class-head { border-image-source: none; }
   .tool-head :is(h1, .pair-names) { filter: none; }
   .site-head .pages > a[aria-current]::after { forced-color-adjust: none; background: Highlight; }

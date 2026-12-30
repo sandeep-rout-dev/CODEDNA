@@ -33,7 +33,7 @@ export function Footer({ theme, onTheme }: { theme: Theme; onTheme(chosen: Theme
         </div>
       </nav>
       <div className="end">
-        <p>Free to use. Your work stays in your browser.</p>
+        <p>Free to use. Comparing happens in your browser.</p>
         <div className="themes" role="group" aria-label="Theme">
           {THEMES.map((t) => <button key={t} type="button" className={t} aria-pressed={t === theme} onClick={(e) => onTheme(t, e.currentTarget)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
         </div>

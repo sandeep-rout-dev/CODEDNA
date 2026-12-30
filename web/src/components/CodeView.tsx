@@ -1,4 +1,4 @@
-import { type CSSProperties, type RefObject, useMemo } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useMemo } from "react";
 import type { FileSpan, Lines, SourceFile } from "../engine/types";
 
 export type Region = { number: number; lines: Lines[] };
@@ -20,9 +20,11 @@ const linesOf = (text: string) => (text.endsWith("\n") ? text.slice(0, -1) : tex
  * One program, file by file, with its matching regions numbered and coloured. Regions use the
  * joined line numbers of `spans`; each line shows its number within its own file.
  */
-export function CodeView({ name, files, spans, regions, active, onPick, scroller }: {
+export function CodeView({ name, files, spans, regions, active, onPick, scroller, extra }: {
   name: string; files: SourceFile[]; spans: FileSpan[]; regions: Region[];
   active?: Lines[]; onPick?(region: number): void; scroller?: RefObject<HTMLDivElement | null>;
+  /** Something to do with this program, beside its name. */
+  extra?: ReactNode;
 }) {
   const byLine = useMemo(() => {
     const found = new Map<number, Region[]>();
@@ -36,7 +38,7 @@ export function CodeView({ name, files, spans, regions, active, onPick, scroller
 
   return (
     <section className="code" aria-label={`${name}'s code`}>
-      <h2>{name}</h2>
+      {extra ? <div className="code-head"><h2>{name}</h2>{extra}</div> : <h2>{name}</h2>}
       <div className="files" ref={scroller} tabIndex={0} role="group" aria-label={`${name}'s files`} style={{ "--numbers": most } as CSSProperties}>
         {spans.map((span) => (
           <div key={span.path}>

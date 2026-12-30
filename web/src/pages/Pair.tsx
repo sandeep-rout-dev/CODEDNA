@@ -8,6 +8,7 @@ import { ReviewForm } from "../components/ReviewForm";
 import { explainPair } from "../engine/analyse";
 import { earlierView } from "../engine/earlier";
 import { type ClassResult, type Lines, type PairDetail, pairKey } from "../engine/types";
+import { FindOnGitHub } from "../online/FindOnGitHub";
 import type { SavedClass } from "../store/db";
 import { go } from "../route";
 import { useClass } from "../store/useClass";
@@ -169,7 +170,10 @@ export function PairFound({ saved, result, index, among = "pair", tested, childr
       <div className="programs" ref={programs}>
         {([["a", pair.a, detail?.filesA, left], ["b", pair.b, detail?.filesB, right]] as const).map(([side, name, spans, scroller]) => {
           const shared = { name, files: filesOf(name), spans: spans ?? layOut(filesOf(name)), active: active[side], onPick: pick, scroller };
-          return essays ? <TextView key={side} {...shared} passages={passages[side]} /> : <CodeView key={side} {...shared} regions={regions[side]} />;
+          return essays ? <TextView key={side} {...shared} passages={passages[side]} /> : (
+            <CodeView key={side} {...shared} regions={regions[side]}
+                      extra={<FindOnGitHub student={saved.submissions.find((s) => s.name === name)!} everyone={saved.submissions} starter={saved.starter} />} />
+          );
         })}
       </div>
     </>

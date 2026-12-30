@@ -2,6 +2,7 @@
 import { useId, useMemo, useState } from "react";
 import { CodeView, layOut } from "../components/CodeView";
 import { TextView } from "../components/TextView";
+import { FindOnGitHub } from "../online/FindOnGitHub";
 import type { MarkChange, SavedClass } from "../store/db";
 import { type SavedTests, sameSettings } from "../tester/types";
 import { Check, Left, Right } from "../ui/icons";
@@ -92,7 +93,9 @@ function OneByOne({ saved, at, onAt, done, children }: { saved: SavedClass; at: 
       </div>
       <div className="programs one">
         {!student.files.length ? <p className="notice">{student.problem ? `Nothing to show: ${student.problem}.` : "There is nothing to show for this student."}</p>
-          : saved.kind === "text" ? <TextView {...shared} passages={NONE} /> : <CodeView {...shared} regions={NONE} />}
+          : saved.kind === "text" ? <TextView {...shared} passages={NONE} /> : (
+            <CodeView {...shared} regions={NONE} extra={<FindOnGitHub key={student.name} student={student} everyone={students} starter={saved.starter} />} />
+          )}
       </div>
     </div>
   );
