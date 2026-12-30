@@ -126,7 +126,7 @@ test("the page is light on a dark computer, and a visitor who chose dark never s
   const colour = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(await colour()).toBe("rgb(255, 255, 255)");
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
-  expect(await colour()).toBe("rgb(12, 10, 20)");
+  await expect.poll(colour).toBe("rgb(12, 10, 20)"); // the change takes a moment to spread
   await page.route("**/assets/*.js", (route) => route.abort()); // so only what comes before the page itself has run
   await page.reload();
   expect(await colour()).toBe("rgb(12, 10, 20)");

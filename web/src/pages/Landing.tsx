@@ -88,7 +88,7 @@ export function Landing({ theme, onTheme }: { theme: Theme; onTheme(chosen: Them
         <div>
           <p className="sub">CodeDNA is a free code similarity checker. It compares how programs are built, even when the names, the layout and the language are different.</p>
           <p className="big-buttons">
-            <button type="button" className="main" onClick={start}>Compare two programs</button>
+            <button type="button" className="main beam" onClick={start}>Compare two programs</button>
             <a className="button" href="#/tools/batch">Check a class</a>
           </p>
         </div>

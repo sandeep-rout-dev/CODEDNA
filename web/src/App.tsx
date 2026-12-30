@@ -7,6 +7,7 @@ import { NotFound } from "./pages/NotFound";
 import { useRoute } from "./route";
 import { unsavedWork } from "./store/db";
 import { useReducedMotion } from "./ui/motion";
+import { useDock } from "./ui/useDock";
 import { World } from "./ui/PageStrand";
 import { nextTheme, useTheme } from "./ui/theme";
 import { tabsOf, type Tool, toolAt, TOOLS } from "./ui/tools";
@@ -93,6 +94,7 @@ export function App({ said = null }: { said?: string | null }) {
   const place = useRef(0);
   const first = useRef(true);
   const tabs = useRef<HTMLUListElement>(null);
+  useDock(tabs, tool ? tabsOf(tool).map((t) => t.id).join() : "", reduced);
   useEffect(() => {
     if (!first.current) {
       // A menu that is still there keeps the focus: it changed what the page shows, not the page.

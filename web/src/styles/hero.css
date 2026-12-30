@@ -60,3 +60,15 @@
 .promises { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; list-style: none; margin: 2.75rem 0 0; padding: 0; }
 .promises li { display: flex; align-items: center; gap: 0.55rem; padding: 0.55rem 1.05rem; border-radius: 99px; background: var(--flood); color: var(--on); font-size: 0.97rem; font-weight: 600; }
 @media (max-width: 40rem) { .promises { flex-direction: column; align-items: center; } .try { padding-top: 3.5rem; } }
+
+/* One light runs round the edge of the first button, in the colours of the strand. Only this one: a light that is everywhere points at nothing. */
+@property --beam-at { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes beam { to { --beam-at: 360deg; } }
+.beam { --beam-1: #a18bff; --beam-2: #ffffff; --beam-3: #37d3dd; position: relative; }
+.beam::before { content: ""; position: absolute; inset: 0; padding: 3px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--beam-at), transparent 0 30%, var(--beam-1) 52%, var(--beam-2) 68% 74%, var(--beam-3) 84%, transparent 94%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: beam 3.6s linear infinite; }
+:root:is([data-theme="dark"], [data-theme="glow"]) .beam { --beam-1: #4a2fd0; --beam-2: #ffffff; --beam-3: #4a2fd0; } /* the button itself is bright there: a deep colour on both sides makes the light stand out */
+.landing.still .beam::before { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .beam::before { content: none; } }
+@media (forced-colors: active) { .beam::before { content: none; } }
