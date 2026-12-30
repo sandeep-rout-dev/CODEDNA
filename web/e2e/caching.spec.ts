@@ -15,3 +15,19 @@ test("the engine is kept by the browser, under an address that changes with its 
   expect((await page.request.get("/")).headers()["cache-control"] ?? "").not.toContain("immutable");
   expect((await page.request.get("/vendor/third-party.txt")).status()).toBe(200);
 });
+
+test("a file that isn't there is never kept, so a gap while publishing heals by itself", async ({ page }) => {
+  let there = false;
+  for (const path of ["/assets/index-old.css", "/vendor/000000000000/engine.zip"]) {
+    const answer = await page.request.get(path);
+    expect([answer.status(), answer.headers()["cache-control"]], path).toEqual([404, "no-store"]);
+  }
+  const missing = (await (await page.request.get("/assets/index-old.css")).headers());
+  await page.route("**/assets/*.css", (route) => (there ? route.continue() : route.fulfill({ status: 404, headers: missing, body: "Not found" })));
+  await page.goto("/");
+  const colour = () => page.evaluate(() => getComputedStyle(document.body).marginTop);
+  expect(await colour()).toBe("8px"); // no stylesheet: the browser's own margin
+  there = true;
+  await page.reload();
+  await expect.poll(colour).toBe("0px");
+});

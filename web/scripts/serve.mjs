@@ -5,6 +5,7 @@
 import { createReadStream, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
+import missing from "../api/missing.ts";
 
 const [folder = "dist", port = "4817"] = process.argv.slice(2);
 const root = resolve(folder);
@@ -44,7 +45,10 @@ const server = createServer(async (request, response) => {
     if (!file.startsWith(root) || !info.isFile()) throw new Error("not a file");
     size = info.size;
   } catch {
-    response.writeHead(404).end("Not found");
+    if (/^\/(vendor|assets)\//.test(path)) { // as vercel.json sends it on; its headers win over the rules above
+      const answer = missing.fetch();
+      response.writeHead(answer.status, Object.fromEntries(answer.headers)).end(await answer.text());
+    } else response.writeHead(404).end("Not found");
     return;
   }
   response.writeHead(200, {
