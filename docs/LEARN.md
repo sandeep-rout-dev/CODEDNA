@@ -728,6 +728,32 @@ After looking at a class, a teacher still had to work out marks and type them in
 
 **2. Why fill in the teacher's file instead of making a new one?** It holds the numbers that name each student, and Moodle compares its dates to protect newer marks. Neither can be made up.
 
+## All in one, step 4a: Find on GitHub
+
+### What we built and why
+A program can come from a public project instead of a classmate. Teachers can now look for a few of its lines on GitHub. It is the first thing on the site that sends student work anywhere, so most of the effort went into asking first. The design is in [ONLINE_EXTRAS.md](ONLINE_EXTRAS.md).
+
+| Part | Job |
+|---|---|
+| `web/src/online/lines.ts` | Chooses unusual lines, points out possible names, and writes the search |
+| `web/src/online/FindOnGitHub.tsx` | The button and the window |
+
+### Key ideas, simply
+- **No server in between.** The browser opens GitHub's own search page. We can't leak or lose what we never receive.
+- **A button, not a link.** Some browsers load where a link leads before it is pressed. A button gives them nothing to load.
+- **Unusual lines say more.** A line that half of the class wrote came from the task. Starter code, comments and common lines are left out.
+
+### Found by testing
+- A name in Odia letters can be three characters long, and the rule for short names missed it.
+- Safari doesn't focus a button when it is clicked, so closing the window lost a keyboard user's place.
+
+### Known limits
+- Only exact lines are found, and GitHub doesn't search every public project.
+- The check for names can miss one. That is why the window shows everything that is sent.
+
+### Quiz
+**1. Why does the page say that "nothing found" doesn't mean original?** Changing one name in a line is enough for the search to miss it.
+
 ## Final phase: CV and interview sheet
 
 Earlier sections record what was true at that phase. **Where a number differs, use the one here**: it matches `docs/BENCHMARKS.md`.

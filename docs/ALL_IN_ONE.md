@@ -17,7 +17,7 @@ Each step is designed, approved and published before the next one starts.
 | **1. Stronger code checking** | Five more languages, comparing with earlier classes, spreadsheet export, a command-line version | No |
 | **2. Text tools** | Text Similarity, Writing Check, reading PDF and Word files | No |
 | **3. Grading tools** | Marks from tests, rubrics, feedback comments, export for Moodle and Canvas. See [GRADING.md](GRADING.md) | No |
-| **4. Online extras** | Search public GitHub code; AI rewriting of the person's own text | **Yes, only after a warning** |
+| **4. Online extras** | Search public GitHub code; AI rewriting of the person's own text. See [ONLINE_EXTRAS.md](ONLINE_EXTRAS.md) | **Yes, only after a warning** |
 
 ### Rules for step 4 (decided 2026-12-29)
 - Both are off until used, and ask **every time**. The question shows the exact text to be sent and who gets it.

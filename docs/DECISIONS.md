@@ -108,3 +108,5 @@
 | 104 | Only tests whose answer the teacher wrote give points, and a program that was not run gets no mark instead of 0 | The answer that most students gave can be wrong, and a 0 must be somebody's decision | Done |
 | 105 | CodeDNA fills in the file that Moodle or Canvas gave out, and changes no other character of it. Students are found by number or by exactly the same name; the rest is asked | A mark on the wrong student is the worst mistake this could make | Done |
 | 106 | Loose files named as Canvas names them are put together for each student | Somebody who handed in two files was counted as two students | Done |
+| 107 | Find on GitHub opens GitHub's own search page with the chosen lines. Our server is not involved | Free, no key to protect, students' code never passes through our server, and GitHub's page has the newer, exact search. See ONLINE_EXTRAS.md | Done |
+| 108 | Lines that may hold a name, an email address or a long number are pointed out and never ticked in advance | It can miss some, so the window always shows exactly what is sent | Done |

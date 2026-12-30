@@ -2,7 +2,7 @@
 
 **Cross-language code-similarity engine.** CodeDNA reduces a program to its language-neutral *DNA* — its structure, stripped of names, formatting and boilerplate — and compares two submissions by that, so it can find similar submissions even across different programming languages, and explain what matches.
 
-> **Try it:** https://codedna-ochre.vercel.app — everything runs in your browser; no code is uploaded.
+> **Try it:** https://codedna-ochre.vercel.app — comparing runs in your browser and uploads no code.
 >
 > Scores are evidence for a person to review, not a verdict. Very short programs often look alike by chance: see [the benchmarks](docs/BENCHMARKS.md), including what doesn't work.
 
@@ -94,7 +94,7 @@ JPlag and Dolos are built for one language at a time. Method, confidence interva
 
 ## Website
 
-Nine tools run inside the browser, so **student work never leaves the computer**: seven for programs, and two for essays. Every tool works without an account:
+Nine tools run inside the browser, so **comparing never sends student work anywhere**: seven for programs, and two for essays. Every tool works without an account:
 
 | Tool | What it does |
 |---|---|
@@ -109,6 +109,8 @@ Nine tools run inside the browser, so **student work never leaves the computer**
 | Writing Check | Spelling, grammar and readability of an English text |
 
 Every class also has a **Marks** tab: marks from your tests, levels or numbers, comments to use again, and the filled marks file for Moodle or Canvas. Similarity never changes a mark. See [docs/GRADING.md](docs/GRADING.md).
+
+**Find on GitHub** looks for up to three lines of a program in public code. It is the only thing that can send student work: it shows the exact lines and asks every time, and they go to GitHub, not to CodeDNA's server. See [docs/ONLINE_EXTRAS.md](docs/ONLINE_EXTRAS.md).
 
 On its front page you can put your own name in a small program and see that its DNA stays the same, and compare two real programs. A sample class is ready to look at.
 
