@@ -141,3 +141,6 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .names-found h2 { margin: 0; font: 600 1rem/1.6 var(--text); letter-spacing: 0; } .names-found p { margin: 0.15rem 0 0.5rem; overflow-wrap: anywhere; }
 .own-words ul { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; margin: 0.5rem 0; padding: 0; list-style: none; font-size: 0.92rem; }
 @media (max-width: 48rem) { .english { margin-left: 0; } .issues { max-height: none; } }
+.clearer { flex: 1 1 100%; min-width: 0; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); } .clearer:focus { outline: none; }
+.clearer p { margin: 0 0 0.5rem; } .clearer ul { display: grid; gap: 0.7rem; margin: 0.7rem 0 0; padding: 0; list-style: none; } .clearer li { padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); overflow-wrap: anywhere; } .clearer s { color: var(--soft); }
+.find-window .goes pre { max-height: 14rem; overflow: auto; white-space: pre-wrap; }

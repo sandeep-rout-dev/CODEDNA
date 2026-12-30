@@ -1,4 +1,5 @@
 /** Docs, About and Privacy. */
+import { COMPANY_ASKED } from "../writing/clearer";
 import type { ReactNode } from "react";
 import { SOURCE } from "../components/Footer";
 import { Check, Lock, Right } from "../ui/icons";
@@ -138,7 +139,7 @@ export function Privacy() {
         <p>This is true for programs and for essays. The whole engine is downloaded to your browser and works there. The part that reads C#, TypeScript, Go, PHP or Kotlin follows when a program first needs it, and so do the readers of PDF files and the English checker, about 8 MB. Your students' programs, names, results and notes are never sent to our server, with or without an account. The site has no analytics and no outside fonts or scripts, and its security policy tells the browser to block every other address.</p>
         <p>Like every website, this one is delivered by a host, Vercel, which sees the internet address of each visit.</p>
       </Part>
-      <Part title="The one thing you can send: Find on GitHub">
+      <Part title="What you can choose to send: Find on GitHub">
         <p>On a student's program you can look for a few lines in public code. This is off until you use it, and it asks every time.</p>
         <ul>
           <li>A window shows the exact lines first. Nothing is sent until you press <b>Send and open GitHub</b>, and then only those lines, at most three.</li>
@@ -147,6 +148,18 @@ export function Privacy() {
           <li>Lines that seem to hold a student's name, an email address or a long number are pointed out and not ticked. This can miss some, so read the lines before you send them.</li>
         </ul>
       </Part>
+      {__WORDING__ && (
+        <Part title="What you can choose to send: clearer wording">
+          <p>In the Writing Check you can ask an AI to suggest clearer wording for a passage of your own text. This is off until you use it, needs an account, and asks every time.</p>
+          <ul>
+            <li>A window shows the exact passage first. Nothing is sent until you press <b>Send this passage</b>.</li>
+            <li>The passage goes through our server and Vercel's AI Gateway to {COMPANY_ASKED}, and to no other company. Your name, email address and internet address are not sent with it.</li>
+            <li>Every request requires that the company doesn't keep the passage and doesn't train its AI on it. That is {COMPANY_ASKED}'s own statement, which Vercel passes on; we can't check it ourselves.</li>
+            <li>Our server doesn't store the passage or the answer, and doesn't write them to a log. It keeps only how many suggestions your account used on the last day you asked.</li>
+          </ul>
+          <p>It is never offered for a student's work in a class.</p>
+        </Part>
+      )}
       <Part title="What is kept in this browser">
         <ul>
           <li>Classes you check, with their code, results, notes and tests, and the marks and comments you give. If the files came from Moodle or Canvas, the student's number there is kept too.</li>
@@ -159,11 +172,12 @@ export function Privacy() {
         <p>Anyone who uses the same browser profile on this computer can open your saved classes. On a shared computer, save the class to a file, then delete it here.</p>
       </Part>
       <Part title="If you make an account">
-        <p>You never need one. An account does one thing: it keeps the templates you choose, so that you find them on another computer. Without one, the site sets no cookies and never asks our server about you.</p>
+        <p>You never need one. {__WORDING__ ? "An account does two things: it keeps the templates you choose, so that you find them on another computer, and it lets you ask for clearer wording." : "An account does one thing: it keeps the templates you choose, so that you find them on another computer."} Without one, the site sets no cookies and never asks our server about you.</p>
         <p>This is all that is stored in it:</p>
         <ul>
           <li>Your name and email address, from Google or GitHub, and the number they know you by.</li>
           <li>Templates for which you pressed <b>Keep in my account</b>.</li>
+          {__WORDING__ && <li>How many suggestions for clearer wording you used on the last day you asked. Never the text.</li>}
           <li>When you logged in, and until when. A login lasts 7 days, and longer while you use it. It needs one cookie.</li>
         </ul>
         <p>Your internet address, browser details, photo and password are not stored, and your data is not sold or used for advertising. Put only your own starter code in a template, never a student's work.</p>

@@ -29,6 +29,20 @@ export async function standIn(site) {
     const code = new URLSearchParams(String(init?.body ?? "")).get("code");
     return Response.json({ access_token: code, refresh_token: "REFRESHKEY", token_type: "bearer", scope: "user:email" });
   };
+  // The AI that suggests clearer wording: a pretend one, which knows a few words and some ways to go wrong.
+  const passedOn = []; // what it was sent, for the tests
+  const pretendAI = async (address, init) => {
+    const body = JSON.parse(init.body);
+    passedOn.push({ address, key: init.headers.authorization, body });
+    const { sentences } = JSON.parse(body.messages.at(-1).content);
+    const text = sentences.join(" ");
+    if (text.includes("CREDITGONE")) return new Response("{}", { status: 402 });
+    if (text.includes("AIDOWN")) return new Response("SECRET details", { status: 500 });
+    if (text.includes("AISILENT")) throw new DOMException("too slow", "TimeoutError");
+    const better = sentences.map((s) => s.replace(/\bbuild in\b/, "built in").replace("it is very important", "is very important").replace("We was", "We were"));
+    const said = text.includes("NONSENSE") ? "Sure! Here you go." : JSON.stringify({ sentences: text.includes("TOOFEW") ? better.slice(1) : better });
+    return Response.json({ choices: [{ message: { content: said } }] });
+  };
   const provider = (name) => ({
     clientId: `stand-in-${name}`, clientSecret: "stand-in",
     authorizationEndpoint: `${site}/stand-in/${name}`,
@@ -37,7 +51,8 @@ export async function standIn(site) {
       return { user: { ...PEOPLE[accessToken], id, emailVerified: true, image: "https://pictures.test/face.png" }, data: { id, sub: id } };
     },
   });
-  const answer = accounts({ pool, site, secret: "only-for-this-computer-Zr1mXv7LkP0sYt4WnB6d", google: provider("google"), github: provider("github") });
+  const answer = accounts({ pool, site, secret: "only-for-this-computer-Zr1mXv7LkP0sYt4WnB6d", google: provider("google"), github: provider("github"),
+    writer: { key: "PRETENDKEY", fetch: pretendAI } });
 
   /** The page where a visitor would choose an account at Google or GitHub. */
   const choose = (url) => {
@@ -49,7 +64,7 @@ export async function standIn(site) {
   };
 
   return {
-    pool,
+    pool, passedOn,
     /** For tests: whether the server answers at all. */
     set broken(now) { broken = now; },
     /** The answer to a request, or null if it is not for this server. */

@@ -1,5 +1,5 @@
 -- What the database holds: run once in a new, empty database.
--- The first four tables are the ones the sign-in library expects; the last is CodeDNA's own.
+-- The first four tables are the ones the sign-in library expects; the last two are CodeDNA's own.
 -- Deleting a person deletes everything of theirs.
 
 create table "user" (
@@ -58,4 +58,10 @@ create table "template" (
   "files" text not null, -- [{"path", "text"}] as JSON
   "createdAt" timestamptz not null,
   primary key ("userId", "id")
+);
+
+create table "wording" ( -- how many suggestions for clearer wording an account used on its last such day; never the text
+  "userId" text primary key references "user" ("id") on delete cascade,
+  "day" date not null,
+  "used" int not null
 );

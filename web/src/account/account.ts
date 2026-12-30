@@ -64,15 +64,18 @@ const SAYS: Record<string, string> = {
 };
 const DOWN = "Your account can't be reached right now. Every tool still works.";
 
-async function ask<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** What to say when something other than an account doesn't work, and how long to wait for it. */
+type Manner = { says: Record<string, string>; otherwise: string; patience: number };
+
+export async function ask<T>(method: string, path: string, body?: unknown, { says, otherwise, patience }: Manner = { says: SAYS, otherwise: DOWN, patience: 20_000 }): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api/${path}`, {
-      method, signal: AbortSignal.timeout(20_000),
+      method, signal: AbortSignal.timeout(patience),
       ...(method === "GET" ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) }),
     });
   } catch {
-    throw new AccountError(DOWN);
+    throw new AccountError(otherwise);
   }
   const said = await response.json().catch(() => null);
   if (response.ok && said) return said as T;
@@ -81,7 +84,7 @@ async function ask<T>(method: string, path: string, body?: unknown): Promise<T> 
     flag(false);
     set({ is: "out" });
   }
-  throw new AccountError(SAYS[code] ?? DOWN, code);
+  throw new AccountError(says[code] ?? otherwise, code);
 }
 
 /** Leaves the page for Google or GitHub, which send the visitor back to where they were. */

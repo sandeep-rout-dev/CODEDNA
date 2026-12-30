@@ -8,7 +8,7 @@ import { Decoration, type DecorationSet, EditorView, keymap, placeholder } from 
 import { type Ref, useEffect, useImperativeHandle, useRef } from "react";
 import type { Issue } from "./types";
 
-export type Writer = { change(from: number, to: number, words: string): void; show(from: number, to: number): void };
+export type Writer = { change(from: number, to: number, words: string): void; show(from: number, to: number): void; selected(): { from: number; to: number } };
 
 const frame = EditorView.theme({
   "&": { color: "var(--ink)", backgroundColor: "transparent", fontSize: "16px" },
@@ -79,6 +79,7 @@ export function ProseEditor({ value, onChange, issues, active, onPick, writer }:
   useImperativeHandle(writer, () => ({
     change: (from, to, words) => view.current!.dispatch({ changes: { from, to, insert: words }, userEvent: "input.correct" }),
     show: (from, to) => view.current!.dispatch({ selection: { anchor: from, head: to }, effects: EditorView.scrollIntoView(from, { y: "center" }) }),
+    selected: () => view.current!.state.selection.main,
   }), []);
   return <div ref={host} className="editor-box prose-box" />;
 }

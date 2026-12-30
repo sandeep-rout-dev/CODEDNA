@@ -6,6 +6,7 @@ import { IntakeError } from "../intake/read";
 import { useWork } from "../tools/useWork";
 import { Check, Upload } from "../ui/icons";
 import { State, ToolPage } from "../ui/ToolPage";
+import { ClearerWording } from "./ClearerWording";
 import { ProseEditor, type Writer } from "./ProseEditor";
 import { measure } from "./readable";
 import { type English, ENGLISHES, type Issue, MAX_WORDS } from "./types";
@@ -68,6 +69,8 @@ export function WritingCheck() {
             {Object.entries(ENGLISHES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
+        {__WORDING__ && <ClearerWording text={text} english={english} selected={() => writer.current!.selected()}
+                                        onUse={(from, to, words) => { writer.current!.change(from, to, words); setActive(null); }} />}
         {reading.problem && <p className="notice bad" role="alert">{reading.problem}</p>}
       </div>
     </>
@@ -88,7 +91,7 @@ export function WritingCheck() {
           <div>Getting the checker, about 8 MB, once.<progress aria-label="Getting the checker" value={loaded} max={1} /></div>
         </div>
       ) : tooLong ? <p className="notice">{`Texts of up to ${MAX_WORDS.toLocaleString("en")} words can be checked. Try one chapter at a time.`}</p>
-        : !measures.words ? <p className="quiet">What the checker finds appears here. Your text is not uploaded or kept: it is gone when you leave this page.</p>
+        : !measures.words ? <p className="quiet">What the checker finds appears here. Checking doesn't upload or keep your text: it is gone when you leave this page.</p>
           : !checked.english ? <p className="notice">This doesn't look like English. The checker knows English only. To compare texts in other languages, use <a href="#/tools/text">Text Similarity</a>.</p>
             : (
               <>
@@ -136,5 +139,5 @@ export function WritingCheck() {
     </div>
   );
 
-  return <ToolPage title="Writing Check" subtitle="Spelling, grammar and how easy your English is to read. Your text never leaves this computer." left={left} right={right} flush />;
+  return <ToolPage title="Writing Check" subtitle="Spelling, grammar and how easy your English is to read. Checking happens on this computer." left={left} right={right} flush />;
 }

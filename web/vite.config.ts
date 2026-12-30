@@ -30,6 +30,8 @@ export default defineConfig(({ mode }) => ({
     __SIZES__: existsSync(sizes) ? readFileSync(sizes, "utf8") : "{}",
     // Whether people can sign up and log in. "false" hides it everywhere: the tools never need it.
     __ACCOUNTS__: "true",
+    // Clearer wording by an AI, which costs money: only where the key for it exists, and in tests with a pretend one.
+    __WORDING__: String(mode !== "production" || !!process.env.AI_GATEWAY_API_KEY),
   },
   worker: { format: "es" },
   build: {

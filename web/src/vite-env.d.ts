@@ -5,3 +5,5 @@ declare const __VENDOR__: string;
 declare const __SIZES__: Record<string, number>;
 /** Whether people can sign up and log in; see vite.config.ts. */
 declare const __ACCOUNTS__: boolean;
+/** Whether clearer wording by an AI is offered: see vite.config.ts. */
+declare const __WORDING__: boolean;
