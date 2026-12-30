@@ -114,3 +114,4 @@
 | 110 | Only the company that the window names may answer, although the gateway could use others | "Who gets it" must be true every time, even if a request then fails | Done |
 | 111 | The AI gets sentences and must give back the same number, which are offered one by one | Each change can be judged alone, and an answer that doesn't fit is thrown away | Done |
 | 112 | The dock effect and the light round a button were written again instead of taken over | The originals need Tailwind and three more packages, put styles into the page that the security policy refuses, and hide the tools' names. See DESIGN.md | Done |
+| 113 | A missing file under /assets or /vendor is answered by `web/api/missing.ts` with `no-store` | Vercel's one-year rule for those folders also covered "not found". Seconds after publishing on 30 December 2026 a browser got the page before its stylesheet, and would have kept that gap | Done |
