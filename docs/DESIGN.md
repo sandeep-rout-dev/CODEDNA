@@ -83,6 +83,14 @@ Only menus and windows that open over the page have a soft shadow. Buttons, card
 colour around them, and buttons go down when pressed. The page, tab or language that is open is the key
 that is down. Anything that is on or off is a switch. Panels are never put inside panels.
 
+Two effects were rebuilt from outside ideas in our own shapes and colours, without their code:
+- **The tools swell towards the pointer**, like a dock (`web/src/ui/useDock.ts`). The names always stay, because a
+  picture alone doesn't say what a tool does. Not on a touch screen, nor where the row is full.
+- **One light runs round the main button of the front page** (`.beam`), and nowhere else: a light that is everywhere
+  points at nothing. It stops with the page's pause button.
+
+Both are left out for people who asked for less motion.
+
 ## Every screen and every reader
 
 - From a phone 320 pixels wide to a 4K screen nothing is cut off. In windows wider than 1,920 and at

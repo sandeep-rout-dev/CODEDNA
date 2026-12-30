@@ -110,3 +110,7 @@
 | 106 | Loose files named as Canvas names them are put together for each student | Somebody who handed in two files was counted as two students | Done |
 | 107 | Find on GitHub opens GitHub's own search page with the chosen lines. Our server is not involved | Free, no key to protect, students' code never passes through our server, and GitHub's page has the newer, exact search. See ONLINE_EXTRAS.md | Done |
 | 108 | Lines that may hold a name, an email address or a long number are pointed out and never ticked in advance | It can miss some, so the window always shows exactly what is sent | Done |
+| 109 | Clearer wording comes from an AI through our server and Vercel's AI Gateway, paid from prepaid credit with $5 a month at most | The user's choice of 30 December 2026. Prepaid credit is what allows requiring that the text isn't kept | Built, off until its key exists |
+| 110 | Only the company that the window names may answer, although the gateway could use others | "Who gets it" must be true every time, even if a request then fails | Done |
+| 111 | The AI gets sentences and must give back the same number, which are offered one by one | Each change can be judged alone, and an answer that doesn't fit is thrown away | Done |
+| 112 | The dock effect and the light round a button were written again instead of taken over | The originals need Tailwind and three more packages, put styles into the page that the security policy refuses, and hide the tools' names. See DESIGN.md | Done |

@@ -754,6 +754,31 @@ A program can come from a public project instead of a classmate. Teachers can no
 ### Quiz
 **1. Why does the page say that "nothing found" doesn't mean original?** Changing one name in a line is enough for the search to miss it.
 
+## All in one, step 4b: Clearer wording
+
+### What we built and why
+The Writing Check finds mistakes but can't make a clumsy sentence clear. An AI can, but it costs money and gets to see the text. So it is off until somebody asks, shows what it sends, and stops at a limit. The design is in [ONLINE_EXTRAS.md](ONLINE_EXTRAS.md), the setup in [WORDING_SETUP.md](WORDING_SETUP.md).
+
+| Part | Job |
+|---|---|
+| `web/api/index.ts`: `toAsk`, `readAnswer`, `improve` | Writes the request, checks the answer, counts the day's use |
+| `web/src/writing/clearer.ts` | Splits a passage into sentences and finds their place again |
+| `web/src/writing/ClearerWording.tsx` | The window and the suggestions |
+| `bench/wording.mjs` | Compares small AIs on 40 passages |
+
+### Key ideas, simply
+- **Sentences in, the same number out.** Then each change can be offered alone, and an answer that doesn't fit is thrown away.
+- **Count first, ask second.** Today's place is taken in one step before the AI is asked. Otherwise two tabs could both take the last one.
+- **A text can hold orders.** "Ignore your rules" in a passage is only words to improve. Even if the AI obeyed, nothing would happen: its answer is plain text that a person has to accept.
+- **Brakes that don't depend on each other.** If our counting had a mistake, the key's budget would still stop the cost, and after it the prepaid credit.
+
+### Known limits
+- "Not kept" is the company's own statement. We require it, but can't check it.
+- An AI can change what somebody meant. That is why nothing is changed until **Use** is pressed.
+
+### Quiz
+**1. Why does a failed answer sometimes still use up one of the day's 20?** If the AI answered with nonsense, it still cost money. Only a request that was refused is given back.
+
 ## Final phase: CV and interview sheet
 
 Earlier sections record what was true at that phase. **Where a number differs, use the one here**: it matches `docs/BENCHMARKS.md`.

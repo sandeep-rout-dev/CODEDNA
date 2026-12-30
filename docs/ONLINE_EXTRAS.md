@@ -1,6 +1,7 @@
 # Step 4: online extras (design)
 
-**Status:** 4a approved on 2026-12-30 and built. 4b is not approved, and nothing of it is built. Written 2026-12-30. The whole plan is in
+**Status:** 4a approved on 2026-12-30 and built. 4b approved on the same day, with prepaid credit and $5 a
+month, and built with a pretend AI. It stays hidden until the owner follows [WORDING_SETUP.md](WORDING_SETUP.md). Written 2026-12-30. The whole plan is in
 [ALL_IN_ONE.md](ALL_IN_ONE.md). Prices, plans and limits were read on that day and can change.
 
 Two extras that can't work inside the browser alone. They are independent, so they go live one after the other:

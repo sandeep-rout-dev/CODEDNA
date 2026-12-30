@@ -41,6 +41,9 @@ The website reads submitted code inside the visitor's browser. It runs it only i
 | A name that is a spreadsheet formula | In an exported spreadsheet, a name or note that begins like a formula gets a `'` in front, so that Excel shows it instead of running it |
 | Marks for Moodle or Canvas | Made in the browser and carried over by the teacher. No `'` is added there, because it would become part of a comment; `<`, `>` and `&` in comments for Moodle are escaped, because Moodle shows them as HTML |
 | Student code leaving through Find on GitHub | Only chosen lines, shown in full first, by a button that opens GitHub in a new tab. It is not a link, because browsers may load those early. `connect-src` stays `'self'`, and no referrer is sent |
+| A passage sent for clearer wording | Shown in full first, by a button, signed in, from this site only. The server passes it to one named company, requires that it isn't kept or used for training, and stores and logs neither it nor the answer |
+| Somebody running up the AI's cost | An account, 20 a day, 500 words, a monthly budget on the key, and prepaid credit that isn't refilled |
+| Orders hidden in a passage | It is sent as data, and an answer counts only if it has the same number of sentences of a fitting length. It is shown as plain text, and changes nothing until **Use** is pressed |
 | A hostile backup file | Plain data only. Every field is checked and copied, unknown fields are dropped, and nothing in it is ever unpickled |
 | Someone else uses the same browser | Not prevented: saved classes are open to anyone using that browser profile. The site says so and offers Delete |
 
