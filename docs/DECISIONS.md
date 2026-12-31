@@ -119,3 +119,7 @@
 | 115 | What a program needs and the site doesn't have (a package, a web page, the internet) counts as neither right nor wrong, and gives no mark | It isn't the student's mistake. For Python a missing module still counts as before, so that old results don't change | Done |
 | 116 | Input asked for with readline waits for the question, where Node drops lines that come too early | Programs are written for a person at a keyboard, who waits | Done |
 | 117 | Java is not run yet | Tried on 2026-12-31 with TeaVM's compiler: `Scanner`, `getMessage()` and `System.exit()` are missing, so right programs would fail | Tried |
+| 118 | C and C++ are compiled in the browser by Clang, in a sealed area of its own that serves the whole class | Student code stays on the computer. Starting a compiler for every student would take longer than compiling. See MORE_LANGUAGES.md | Done |
+| 119 | Programs in C and C++ are compiled without optimising | An optimiser may remove a division by zero or an endless loop, and hide the mistake that a test should show | Done |
+| 120 | A thrown C++ exception ends the program with "can't be run here" | The compiler's library has none. The page must not call it a crash | Done |
+| 121 | "Did not compile" counts as not passed, unless the program needs something that only another system has, such as windows.h | A program that doesn't compile doesn't work; one written for Windows may | Done |

@@ -809,6 +809,39 @@ CodeDNA compared ten languages and ran one. Now a class can mix Python, JavaScri
 ### Quiz
 **1. Why is an endless loop timed from outside?** A program could change its own clock. The page's clock is out of its reach.
 
+## More languages, part 2: C and C++
+
+### What we built and why
+C and C++ are what many first courses teach. They have to be compiled before they run, and that now happens in the browser too, so no student code goes to a server.
+
+| Part | Job |
+|---|---|
+| `web/src/tester/native/compiler.js` | Compiles with Clang, and says what went wrong and on which line |
+| `web/src/tester/native/runner.js` | Runs the compiled program: gives it the input, takes the output, names crashes |
+| `web/src/tester/native/support.c` | Small functions that common courses use, and the mark for exceptions |
+| `web/src/tester/compile.ts` | Two compilers for a whole class, and a queue |
+| `web/scripts/native-runner.mjs` | Leaves out what we don't need of Clang and cuts it into pieces |
+| `bench/native.mjs` | Compares public programs with gcc and g++ |
+
+### Key ideas, simply
+- **WebAssembly is a sealed box by nature.** A compiled program can only touch its own memory and call the functions it is given. We give it about twenty.
+- **Read or run, never both.** The compiler reads everybody's programs but runs none. A program that runs sees nobody else's.
+- **Pieces, not one big file.** If the connection breaks at 24 of 25 MB, only the last piece is asked for again.
+- **A mistake must stay visible.** An optimiser may remove `1/0`. So we compile without it.
+
+### Found by testing
+- Pressing Stop while programs waited for the compiler could have hung for ever. A test of the queue alone showed it.
+- Safari can't read a Blob in an area without an origin, so the compiler never started there. Chrome could.
+- Three things that g++ takes and Clang doesn't are common in student code, such as `int a[n] = {0};`. Only the comparison with real programs showed them.
+
+### Known limits
+- No exceptions, threads, files or Windows functions.
+- `long` has 32 bits.
+- A C++ program takes some seconds to compile, and a phone may have too little memory for it.
+
+### Quiz
+**1. Why doesn't the page run the compiled program itself?** The page can reach saved classes. The program must not be anywhere near it.
+
 ## Final phase: CV and interview sheet
 
 Earlier sections record what was true at that phase. **Where a number differs, use the one here**: it matches `docs/BENCHMARKS.md`.

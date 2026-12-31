@@ -1,6 +1,7 @@
 # Running more languages in the Code Tester (design)
 
-**Status:** approved on 2026-12-31. JavaScript and TypeScript are built; C and C++ are not yet. Written 2026-12-31. How Python is run today is in
+**Status:** approved on 2026-12-31. JavaScript and TypeScript are live since that
+day; C and C++ are built. What turned out differently is at the end. Written 2026-12-31. How Python is run today is in
 [CODE_TESTER.md](CODE_TESTER.md); its seal and its rules stay.
 
 ## Why
@@ -136,3 +137,18 @@ policy forbids. I suggest a separate trial after this release.
 1. JavaScript and TypeScript, then approval to publish
 2. C and C++, then approval to publish
 3. A trial for Java, with its own answer: yes or no
+
+## What turned out differently
+
+- The compiler's download is **about 25 MB**, not 21: browsers can unpack gzip everywhere, but not the tighter format
+  that the first number came from. It comes in seven pieces, so a broken download costs one of them.
+- Programs are compiled **without optimising**, as most people compile. Optimising removed divisions by zero and
+  endless loops, and with them the student's mistake.
+- What common courses use also works: `conio.h` with `getch()` and `clrscr()`, `gets()`, `system("pause")`, `void main()`
+  in C, a forgotten `#include`, and three things that only GCC takes in C++.
+- **`long` has 32 bits here**, as on Windows. On Linux and Macs it has 64. A wrong answer of a program that uses `long`
+  says so.
+- Questions such as "Enter n:" can't be told from answers in C and C++, so they count as output.
+- Compared with gcc and g++ 6.3 on public programs: of 50 in C, 41 print the same, 8 don't compile in either, and 1
+  compiles only here. Of 200 in C++, 156 print the same, 37 don't compile and 2 crash in both. 3 differ because they read
+  values that were never set, and 2 compile only with g++.
