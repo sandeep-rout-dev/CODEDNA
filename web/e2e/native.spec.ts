@@ -75,6 +75,7 @@ test("a mixed class: the download is announced, seen and kept, and what can't be
   await expect(page.getByRole("row", { name: /^asha/ })).toContainText("C++");
   await expect(page.getByRole("row", { name: /^chitra/ })).toContainText("Did not compile: line 3: expected ';' at end of declaration");
   await expect(page.getByRole("row", { name: /^dev/ })).toContainText("Can't be run here: it uses windows.h");
+  await expect(page.getByRole("row", { name: /^dev/ }).locator(".passed")).toHaveText("–"); // not "0 of 1"
   await expect(page.locator(".shared")).toContainText(/asha and bilal|bilal and asha/);
   await page.getByRole("tab", { name: "Marks" }).click();
   await page.getByRole("button", { name: "From your tests" }).click();

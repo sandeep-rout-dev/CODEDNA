@@ -65,6 +65,8 @@ export function TestResults({ id, results, result, languages }: {
   const base = useId();
   const tests = settings.tests;
   const stopped = students.filter((s) => s.cases.some((c) => c.status === "timeout")).length;
+  /** How many tests say something about this program: not those that couldn't be run here. */
+  const judged = (student: Results["students"][number]) => (references.some((r) => r) ? student.cases.filter((c) => c.status !== "unsupported").length : 0);
   const notRunList = Object.entries(notRun);
 
   return (
@@ -106,8 +108,8 @@ export function TestResults({ id, results, result, languages }: {
                         </td>
                       ))}
                       <td className="passed">
-                        {references.some((r) => r) ? `${student.passed} of ${tests.length}` : "–"}
-                        {references.some((r) => r) && <i className="bar" aria-hidden="true"><i style={{ width: `${(student.passed / tests.length) * 100}%` }} /></i>}
+                        {judged(student) ? `${student.passed} of ${judged(student)}` : "–"}
+                        {judged(student) > 0 && <i className="bar" aria-hidden="true"><i style={{ width: `${(student.passed / judged(student)) * 100}%` }} /></i>}
                       </td>
                     </tr>
                     {shown && (
