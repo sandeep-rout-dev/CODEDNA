@@ -89,7 +89,7 @@ test("a class without Python can't be tested, and says why", async () => {
   saved.submissions = saved.submissions.map((s) => ({ ...s, files: s.files.map((f) => ({ ...f, path: "Main.java" })) }));
   await open({ settings, results: null }, saved);
   expect(runButton()).toBeDisabled();
-  expect(runButton()).toHaveAccessibleDescription("Nobody in this class used a language that can be run here: Python, JavaScript or TypeScript.");
+  expect(runButton()).toHaveAccessibleDescription("Nobody in this class used a language that can be run here: Python, JavaScript, TypeScript, C or C++.");
 });
 
 test("the teacher is told what running means, sees progress and the results", async () => {

@@ -10,9 +10,12 @@ const INSIDE_PYODIDE = {
   Emscripten: "emscripten", "musl libc": "musl", bzip2: "bzip2", Zstandard: "zstandard",
 };
 
+const INSIDE_CLANG = { "LLVM, with Clang, LLD, libc++ and compiler-rt": "llvm", "wasi-libc, which contains musl": "wasi-libc" };
+
 /** A package's licence file: LICENSE, or LICENSE.md where that is what it ships. */
 export function licenseFile(name) {
   if (name === "pyodide") return "licenses/pyodide.txt";
+  if (name === "@yowasp/clang") return "licenses/yowasp-clang.txt";
   for (const file of ["LICENSE", "LICENSE.md", "LICENSE.txt"])
     try {
       readFileSync(new URL(`node_modules/${name}/${file}`, here));
@@ -27,12 +30,14 @@ export function thirdParty() {
   const list = read("THIRD_PARTY.md");
   const part = (title, text) => `${"=".repeat(80)}\n${title}\n${"=".repeat(80)}\n\n${text}\n`;
   const parts = [list, ""];
-  for (const [, name, version] of list.matchAll(/^\| ([@a-z0-9/._-]+) \| ([\d.]+) \|/gm)) {
+  for (const [, name, version] of list.matchAll(/^\| ([@a-z0-9/._-]+) \| ([\d.]+(?:-[\w.-]+)?) \|/gm)) {
     const installed = JSON.parse(read(`node_modules/${name}/package.json`)).version;
     if (installed !== version) throw new Error(`THIRD_PARTY.md lists ${name} ${version}, but ${installed} is installed`);
     parts.push(part(`${name} ${version}`, read(licenseFile(name))));
   }
   for (const [name, file] of Object.entries(INSIDE_PYODIDE))
     parts.push(part(`Inside pyodide: ${name}`, read(`licenses/${file}.txt`)));
+  for (const [name, file] of Object.entries(INSIDE_CLANG))
+    parts.push(part(`Inside @yowasp/clang: ${name}`, read(`licenses/${file}.txt`)));
   return parts.join("\n");
 }

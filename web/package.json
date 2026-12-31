@@ -29,6 +29,7 @@
     "@lezer/highlight": "1.2.5",
     "@tree-sitter-grammars/tree-sitter-kotlin": "1.1.0",
     "@vercel/functions": "4.0.8",
+    "@yowasp/clang": "22.0.0-git20695-13",
     "better-auth": "1.7.32",
     "cytoscape": "3.35.1",
     "d3-force": "3.0.1",

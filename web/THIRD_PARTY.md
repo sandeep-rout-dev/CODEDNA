@@ -1,6 +1,6 @@
 # Third-party software
 
-The website ships these libraries unmodified, except for one font. The headings are set in CodeDNA Display, a modified version of Hubot Sans: a plain zero, and only the widths and weights that the site uses. Copyright 2021 The Hubot Sans Project Authors; SIL Open Font License 1.1, the same text as under @fontsource-variable/hubot-sans below.
+The website ships these libraries unmodified, except for one font and for the C and C++ compiler, whose headers and libraries for other processors are left out. The headings are set in CodeDNA Display, a modified version of Hubot Sans: a plain zero, and only the widths and weights that the site uses. Copyright 2021 The Hubot Sans Project Authors; SIL Open Font License 1.1, the same text as under @fontsource-variable/hubot-sans below.
 
 | Library | Version | Licence | Source |
 |---|---|---|---|
@@ -8,6 +8,7 @@ The website ships these libraries unmodified, except for one font. The headings 
 | quickjs-emscripten-core | 0.32.0 | MIT | https://github.com/justjake/quickjs-emscripten |
 | @jitl/quickjs-ffi-types | 0.32.0 | MIT | https://github.com/justjake/quickjs-emscripten |
 | @jitl/quickjs-wasmfile-release-sync | 0.32.0 | MIT | https://github.com/justjake/quickjs-emscripten |
+| @yowasp/clang | 22.0.0-git20695-13 | ISC, and Apache-2.0 WITH LLVM-exception | https://github.com/YoWASP/clang |
 | sucrase | 3.35.1 | MIT | https://github.com/alangpierce/sucrase |
 | node-inspect-extracted | 3.3.6 | MIT | https://github.com/hildjj/node-inspect-extracted |
 | web-tree-sitter | 0.27.3 | MIT | https://github.com/tree-sitter/tree-sitter |

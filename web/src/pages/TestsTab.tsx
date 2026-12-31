@@ -5,7 +5,8 @@ import { TestEditor } from "../components/TestEditor";
 import { TestResults } from "../components/TestResults";
 import type { ClassResult, Submission } from "../engine/types";
 import { startRun, stopRun, useRun, useRunFailure } from "../tester/currentRun";
-import { languageOf, RUNS } from "../intake/languages";
+import { languageOf, runnerOf, RUNS } from "../intake/languages";
+import { COMPILER_BYTES } from "../tester/seal";
 import { checkTests, chooseFile } from "../tester/runTests";
 import { Flask } from "../ui/classIcons";
 import { Play } from "../ui/icons";
@@ -61,6 +62,7 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
   const runnable = chosen.some(({ chosen: c }) => !("notRun" in c));
   // The language of each program that can run, to show where a class has several.
   const languages = Object.fromEntries(chosen.flatMap(({ name, chosen: c }) => ("main" in c ? [[name, languageOf(c.main)]] : [])));
+  const native = chosen.filter(({ chosen: c }) => "main" in c && runnerOf(c.main) === "native").length;
   const mixed = new Set(Object.values(languages)).size > 1;
   const running = run?.classId === id;
 
@@ -113,13 +115,16 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
           files, saved classes or the internet.
         </p>
       )}
+      {native > 0 && !running && (
+        <p className="quiet">{`C and C++ need a compiler of about ${Math.round(COMPILER_BYTES / 1e6)} MB. It is downloaded once, when you press Run tests, and then stays in this browser. A C++ program takes some seconds to compile. ${settings.kind === "function" ? "For them only whole programs can be tested, not a function." : "Questions such as \"Enter n:\" count as output in C and C++, so Compare numbers only may help."}`}</p>
+      )}
       {mixed && !running && settings.kind === "program" && !settings.numbersOnly && (
         <p className="quiet">This class uses several languages, which can print the same number differently, such as 30 and 30.0. <b>Compare numbers only</b> helps if the words don't matter.</p>
       )}
       {failed && <p className="notice bad" role="alert">{failed}</p>}
       {running ? (
         <div className="run-bar running">
-          <p role="status">{run.total ? `${run.done} of ${run.total} programs tested` : "Starting…"}</p>
+          <p role="status">{run.got > 0 && run.got < COMPILER_BYTES ? `Getting the C and C++ compiler, once: ${Math.floor((run.got / COMPILER_BYTES) * 20) * 5}%` : run.total ? `${run.done} of ${run.total} programs tested` : "Starting…"}</p>
           <progress max={run.total || 1} value={run.done} aria-hidden="true" />
           <p className="quiet">You can look at other pages meanwhile. Closing this tab stops the run.</p>
           <button type="button" onClick={() => void stopRun()}>Stop</button>

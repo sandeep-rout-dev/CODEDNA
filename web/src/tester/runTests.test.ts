@@ -16,7 +16,7 @@ const ok = (output: string): RawCase => ({ status: "ok", output, detail: "", pat
 
 test.each<[string, Submission, object]>([
   ["no Python", person("a", { "Main.java": "", "B.java": "" }), { notRun: "Java, so it was not run" }],
-  ["two other languages", person("a", { "Main.java": "", "b.c": "" }), { notRun: "Java and C, so it was not run" }],
+  ["two other languages", person("a", { "Main.java": "", "b.go": "", "x.h": "" }), { notRun: "Java and Go and C++, so it was not run" }],
   ["nothing to read", person("a", {}, { problem: "The zip is damaged" }), { notRun: "The zip is damaged" }],
   ["no code at all", person("a", { "notes.txt": "" }), { notRun: "No program file" }],
   ["the only Python file", person("a", { "Main.java": "", "x.py": "", "notes.txt": "" }), { main: "x.py" }],
@@ -25,6 +25,9 @@ test.each<[string, Submission, object]>([
   ["the one that isn't imported", person("a", { "run.py": "from  shapes import (\n  area)\nimport util as u, os", "shapes.py": "import math", "util.py": "" }), { main: "run.py" }],
   ["a package", person("a", { "run.py": "from parts import one", "parts/__init__.py": "", "parts/one.py": "" }), { main: "run.py" }],
   ["a name in a comment is no import", person("a", { "a.py": "# import b", "b.py": "x = 'import a'" }), { choose: ["a.py", "b.py"] }],
+  ["C with a header", person("a", { "Main.java": "", "x.c": "", "x.h": "" }), { main: "x.c" }],
+  ["the C++ file with main", person("a", { "a.cpp": "// int main() here?\nint f() { return 1; }", "z.cpp": "#include \"a.h\"\nint main() { }", "a.h": "int main_menu();" }), { main: "z.cpp" }],
+  ["two programs in C", person("a", { "one.c": "int main(void) {}", "two.c": "void main() {}", "lib.c": "" }), { choose: ["one.c", "two.c"] }],
   ["the only script", person("a", { "Main.java": "", "x.js": "" }), { main: "x.js" }],
   ["Python before a script, as always", person("a", { "x.js": "", "y.py": "" }), { main: "y.py" }],
   ["index.js, when nothing is called main", person("a", { "index.js": "", "app.js": "", "z.js": "" }), { main: "index.js" }],

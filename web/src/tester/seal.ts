@@ -1,5 +1,6 @@
 /**
- * The sealed area: one new Python, or one new JavaScript engine, for one student's program.
+ * The sealed area: a new Python, a new JavaScript engine or a new worker for one student's program. The compiler for
+ * C and C++ has a sealed area as well; it only reads programs, so one serves a whole class.
  *
  * The program runs in a worker inside a hidden frame that the browser treats as another
  * website, with every connection turned off (see runner.html and vercel.json). Whatever
@@ -7,6 +8,8 @@
  */
 import { download } from "../engine/download";
 import type { Runner } from "../intake/languages";
+import compiler from "./compilerWorker.js?raw";
+import native from "./nativeWorker.js?raw";
 import script from "./scriptWorker.js?raw";
 import python from "./sealedWorker.js?raw";
 import type { CaseStatus, RawCase } from "./types";
@@ -21,23 +24,28 @@ const MAX_STARTING = 60_000; // milliseconds
 const AFTER_LOAD = 5_000;
 const MAX_SILENT = 10_000;
 const FROM_DRIVER = new Set<unknown>([
-  "ok", "error", "more_input", "output_limit", "memory", "missing_module", "missing_function", "unsupported",
+  "ok", "error", "more_input", "output_limit", "memory", "missing_module", "missing_function", "unsupported", "not_compiled",
 ] satisfies CaseStatus[]);
 const STOPPED = new Set<CaseStatus>(["output_limit", "memory"]); // the driver doesn't go on after these
 
-const RUNNERS: Record<Runner, { label: string; worker: string; files: string[] }> = {
+type Kind = Runner | "compiler";
+const RUNNERS: Record<Kind, { label: string; worker: string; files: string[] }> = {
   python: { label: "Python", worker: python, files: [
     "pyodide.mjs", "pyodide.sealed.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json", "sandbox.py",
   ] },
   script: { label: "JavaScript", worker: script, files: ["script-runner.mjs", "quickjs.wasm"] },
+  native: { label: "C and C++", worker: native, files: ["native-runner.mjs"] },
+  compiler: { label: "The compiler for C and C++", worker: compiler, files: ["compiler.mjs", ...Object.keys(__SIZES__).filter((n) => /^clang-\d+\.gz$/.test(n))] },
 };
-export const labelOf = (runner: Runner) => RUNNERS[runner].label;
-const kept: Partial<Record<Runner, Promise<Record<string, Uint8Array>>>> = {};
+/** How much the compiler's download is, in bytes. */
+export const COMPILER_BYTES = RUNNERS.compiler.files.reduce((sum, name) => sum + (__SIZES__[name] ?? 0), 0);
+export const labelOf = (runner: Kind) => RUNNERS[runner].label;
+const kept: Partial<Record<Kind, Promise<Record<string, Uint8Array>>>> = {};
 
 /** A runner's files, downloaded once by the page, because the sealed area can't. */
-function filesOf(runner: Runner) {
+export function filesOf(runner: Kind, onProgress: (bytes: number) => void = () => {}) {
   const loading = (kept[runner] ??= Promise.all(
-    RUNNERS[runner].files.map(async (name) => [name, await download(name)] as const),
+    RUNNERS[runner].files.map(async (name) => [name, await download(name, { onProgress })] as const),
   ).then(Object.fromEntries));
   loading.catch(() => delete kept[runner]); // so that trying again can work
   return loading;
@@ -80,7 +88,7 @@ export class Seal {
   }
 
   /** A new sealed Python or JavaScript engine, ready to use. */
-  static async start(runner: Runner = "python"): Promise<Seal> {
+  static async start(runner: Kind = "python"): Promise<Seal> {
     const { label, worker } = RUNNERS[runner];
     const files = await filesOf(runner);
     const seal = new Seal();
@@ -95,10 +103,11 @@ export class Seal {
     try {
       await seal.wait((message, done) => {
         spoke = true;
-        if (isObject(message) && message.frame === "loaded") seal.send({ code: worker, files });
+        if (isObject(message) && message.frame === "loaded") seal.send({ code: worker, files, compiler: runner === "compiler" });
         else if (isObject(message) && message.ready === true) done();
         else seal.fail(`${label} did not start: ${isObject(message) ? message.died : ""}`);
       });
+      seal.serves = runner === "compiler" ? Infinity : MAX_MESSAGES;
       return seal;
     } catch (error) {
       seal.end();
@@ -113,7 +122,7 @@ export class Seal {
    * Run the driver once (see engine/codedna/sandbox.py for the request; script/host.js takes the same).
    * Rejects if the runner dies or if anything but a correct series of reports comes back.
    */
-  run(request: string, heard: (message: SealMessage) => void): Promise<void> {
+  run(request: string, heard: (message: SealMessage) => void, program?: Uint8Array): Promise<void> {
     const tests = JSON.parse(request).tests.length as number;
     let next = 0;
     let started = false;
@@ -136,8 +145,22 @@ export class Seal {
       last = result.status;
       heard({ case: next++, ...result });
     });
-    this.send({ request });
+    this.send({ request, program });
     return answer;
+  }
+
+  /** Only for the compiler: the program as bytes, or why there is none. Rejects if the compiler dies. */
+  async compile(request: string): Promise<Uint8Array | RawCase> {
+    let made: Uint8Array | RawCase | null = null;
+    const answer = this.wait((message, done) => {
+      if (message instanceof Uint8Array) made = message;
+      else if (isObject(message) && isObject(message.problem)) made = readCase({ ...message.problem, output: "" });
+      if (made) done();
+      else this.fail("The compiler stopped working");
+    });
+    this.send({ request });
+    await answer;
+    return made!;
   }
 
   /** Stop it at once, whatever it is doing. */
@@ -172,9 +195,10 @@ export class Seal {
   }
 
   private messages = 0;
+  private serves = MAX_MESSAGES; // how many messages are normal
   private listen = ({ source, data }: MessageEvent) => {
     if (source !== this.frame.contentWindow) return;
-    if (++this.messages > MAX_MESSAGES) return this.fail("The program sent too many messages");
+    if (++this.messages > this.serves) return this.fail("The program sent too many messages");
     if (typeof data !== "string") return this.hear(data); // from runner.html itself
     if (data.length > MAX_TEXT) return this.fail("The program sent too much at once");
     let message: unknown = null;

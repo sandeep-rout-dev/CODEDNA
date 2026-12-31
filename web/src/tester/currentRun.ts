@@ -8,7 +8,7 @@ import { StorageFullError } from "../store/db";
 import { runTests, TesterError } from "./runTests";
 import type { TestResults, TestSettings } from "./types";
 
-export type RunState = { classId: string; title: string; done: number; total: number };
+export type RunState = { classId: string; title: string; done: number; total: number; /** Bytes of the C and C++ compiler that have arrived in this run. */ got: number };
 
 let state: RunState | null = null;
 let controller: AbortController | null = null;
@@ -33,7 +33,7 @@ export function startRun(
   if (controller) return;
   const stopper = (controller = new AbortController());
   failures.delete(classId);
-  state = { classId, title, done: 0, total: 0 };
+  state = { classId, title, done: 0, total: 0, got: 0 };
   addEventListener("beforeunload", ask);
   changed();
   finished = (async () => {
@@ -41,7 +41,12 @@ export function startRun(
       const results = await runTests(submissions, settings, {
         signal: stopper.signal,
         onProgress: (done, total) => {
-          state = { classId, title, done, total };
+          state = { classId, title, done, total, got: state?.got ?? 0 };
+          changed();
+        },
+        onDownload: (bytes) => {
+          if (!state) return;
+          state = { ...state, got: state.got + bytes };
           changed();
         },
       });

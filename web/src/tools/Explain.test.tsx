@@ -97,5 +97,5 @@ test("the Code Tester compares two programs too", async () => {
   expect(screen.getByRole("button", { name: "Run both" })).toBeEnabled();
   await user.selectOptions(screen.getByLabelText("Language of program A"), "Java");
   expect(screen.getByRole("button", { name: "Run both" })).toBeDisabled();
-  expect(screen.getByText("Only Python, JavaScript and TypeScript programs can run in the browser. Program A is in Java.")).toBeVisible();
+  expect(screen.getByText("Only Python, JavaScript, TypeScript, C and C++ programs can run in the browser. Program A is in Java.")).toBeVisible();
 });

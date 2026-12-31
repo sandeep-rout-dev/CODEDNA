@@ -21,6 +21,7 @@ test("every library the site ships is listed with its version and full licence",
 
 test("what Pyodide contains is covered too", () => {
   for (const words of ["Mozilla Public License Version 2.0", "PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2", "Emscripten authors",
-                       "musl as a whole", "libbzip2", "For Zstandard software", "Jean-loup Gailly", "Thai Open Source Software Center"])
+                       "musl as a whole", "libbzip2", "For Zstandard software", "Jean-loup Gailly", "Thai Open Source Software Center",
+                       "Apache License v2.0 with LLVM Exceptions", "wasi-libc as a whole"])
     expect(text).toContain(words);
 });

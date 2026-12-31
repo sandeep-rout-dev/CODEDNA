@@ -205,7 +205,7 @@ function readSettings(v: any, names: Set<string>): TestSettings {
 }
 
 const CASES: CaseStatus[] = [
-  "ok", "error", "more_input", "timeout", "output_limit", "memory", "missing_module", "missing_function", "not_tried", "unsupported",
+  "ok", "error", "more_input", "timeout", "output_limit", "memory", "missing_module", "missing_function", "not_tried", "unsupported", "not_compiled",
 ];
 const readCase = (v: any): JudgedCase => {
   ok(CASES.includes(v.status), "status");

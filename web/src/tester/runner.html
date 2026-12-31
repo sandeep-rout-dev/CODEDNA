@@ -24,11 +24,13 @@
           worker = new Worker("data:text/javascript," + encodeURIComponent(data.code), { type: "module" });
           worker.onerror = worker.onmessageerror = died;
           worker.onmessage = ({ data: text }) => {
-            if (typeof text === "string" && text.length <= 512000 && ++messages <= 300) tell(text);
+            // The compiler serves a whole class, and its answers are programs. It never runs one.
+            if (data.compiler && text instanceof Uint8Array && text.length <= 64000000) tell(text);
+            else if (typeof text === "string" && text.length <= 512000 && (data.compiler || ++messages <= 300)) tell(text);
             else died();
           };
           worker.postMessage({ files: data.files });
-        } else worker.postMessage({ request: data.request });
+        } else worker.postMessage({ request: data.request, program: data.program });
       };
       tell({ frame: "loaded" });
     </script>

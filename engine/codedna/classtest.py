@@ -18,6 +18,7 @@ from .inputs import SpecError, generate
 from .sandbox import PRINTED_INSTEAD, RETURNED_NOTHING, shown
 
 RARE = 1 / 4  # a shared wrong answer counts when at most this share of the class gave it
+USES_LONG = "uses long"  # from the runner for C and C++
 QUOTED = 40  # characters of an answer shown in a reason
 MAX_INPUT = 64_000
 NUMBER = re.compile(r"(?<![\w.])[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?")
@@ -92,11 +93,13 @@ def judge(settings, runs):
     references = [_reference(i, settings, runs, forms) for i in range(len(tests))]
     students = []
     for run in runs:
-        cases = [
-            {**case, "passed": _passed(case, reference, settings),
-             "message": _message(case, run["main"], settings)}
-            for case, reference in zip(run["cases"], references, strict=True)
-        ]  # fmt: skip
+        cases = []
+        for case, reference in zip(run["cases"], references, strict=True):
+            passed = _passed(case, reference, settings)
+            message = _message(case, run["main"], settings)
+            if passed is False and case["detail"] == USES_LONG:
+                message = "Wrong. This program uses long, which has 32 bits here, as on Windows. On Linux it has 64"
+            cases.append({**case, "passed": passed, "message": message})
         passed = sum(c["passed"] is True for c in cases)
         students.append({"name": run["name"], "cases": cases, "passed": passed})
     return {
@@ -249,6 +252,10 @@ def _reason(count, rarest, givers, programs, references):
 
 def _message(case, main, settings):
     status, detail = case["status"], case["detail"]
+    if status == "not_compiled":
+        where = "" if case["path"] in (main, None) else f" of {case['path']}"
+        at = f"line {case['line']}{where}: " if case["line"] else ""
+        return f"Did not compile: {at}{detail}"
     if status == "ok":
         if detail.startswith(PRINTED_INSTEAD):
             return "Printed the answer instead of returning it: " + detail[len(PRINTED_INSTEAD) :]

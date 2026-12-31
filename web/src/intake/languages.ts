@@ -18,12 +18,13 @@ export const isZip = (path: string) => ending(path) === "zip";
 /** "Java", "C++", ... for a source file's path. */
 export const languageOf = (path: string) => LABELS[EXTENSIONS[ending(path)]];
 /** What runs a language in the Code Tester; the others can be compared but not run. */
-export type Runner = "python" | "script";
+export type Runner = "python" | "script" | "native";
 export const runnerOf = (path: string): Runner | undefined => {
   const language = EXTENSIONS[ending(path)];
-  return language === "python" ? "python" : ["javascript", "typescript", "tsx"].includes(language) ? "script" : undefined;
+  return language === "python" ? "python" : ["javascript", "typescript", "tsx"].includes(language) ? "script"
+    : language === "c" || (language === "cpp" && !/\.h(h|pp)?$/i.test(path)) ? "native" : undefined;
 };
-export const RUNS = "Python, JavaScript and TypeScript";
+export const RUNS = "Python, JavaScript, TypeScript, C and C++";
 /** For a file picker. */
 export const ACCEPT = Object.keys(EXTENSIONS).map((e) => `.${e}`).join();
 /** For sentences: "C, C++, ... and Kotlin". */
