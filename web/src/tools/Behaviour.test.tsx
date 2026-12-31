@@ -50,7 +50,7 @@ test("inputs can be typed, separated by an empty line", async () => {
 
 test("only Python can run, and the panel says which program can't", () => {
   render(<BehaviourPanel a={{ text: "int x;", language: "cpp", chosen: true }} b={py("b")} onResult={() => {}} />);
-  expect(screen.getByText("Only Python programs can run in the browser. Program A is in C++.")).toBeVisible();
+  expect(screen.getByText("Only Python, JavaScript and TypeScript programs can run in the browser. Program A is in C++.")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Run both" })).toBeNull();
 });
 

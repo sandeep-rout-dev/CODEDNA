@@ -116,7 +116,7 @@ test("tests can be written, run and read by keyboard alone", async ({ page }) =>
   await page.keyboard.press("Enter");
   // the sample's ready results stay until the new ones arrive
   await expect(page.getByText("The tests have changed since this run")).toHaveCount(0, { timeout: 120_000 });
-  await expect(page.getByText("8 run · 9 not run")).toBeVisible();
+  await expect(page.getByText("10 run · 7 not run")).toBeVisible();
   await tabTo(page, /^priya$/);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("group", { name: "What priya's program did" })).toContainText("Test 5");

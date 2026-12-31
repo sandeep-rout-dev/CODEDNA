@@ -8,13 +8,14 @@ rewritten in C++ with helper functions, and a Python program with everything ren
 Hari and Ira wrote honest, similar answers; Gita and Ira are listed for review all the same,
 which shows why a person has to judge.
 
-The class also has tests, run by the website's own driver and judged by the engine. Omar and
+The class also has tests, run by the website's own drivers (Python, and Node for the JavaScript one) and judged by the engine. Omar and
 Priya wrote different programs with the same mistake: a mark of exactly 40 does not pass. Run it
 again after any change to the engine or the driver.
 """
 
 import csv
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -53,18 +54,24 @@ def run_tests(people):
     """What the website's Run tests gives, made the same way."""
     runs, not_run = [], {}
     for person in people:
-        python = [f["path"] for f in person["files"] if f["path"].endswith(".py")]
-        if len(python) != 1:
+        runnable = [f["path"] for f in person["files"] if f["path"].endswith((".py", ".js"))]
+        if len(runnable) != 1:
             others = sorted({LANGUAGES[Path(f["path"]).suffix] for f in person["files"]})
-            not_run[person["name"]] = f"{' and '.join(others)}, so it was not run" if others else "No Python file"
+            not_run[person["name"]] = f"{' and '.join(others)}, so it was not run" if others else "No program file"
             continue
-        reports = []
-        sandbox.run(json.dumps({
-            "files": person["files"], "main": python[0], "kind": SETTINGS["kind"],
+        reports, main = [], runnable[0]
+        request = json.dumps({
+            "files": person["files"], "main": main, "kind": SETTINGS["kind"],
             "tests": [t["input"] for t in SETTINGS["tests"]], "outputLimit": 64_000,
-        }), lambda message: reports.append(json.loads(message)))  # fmt: skip
+        })  # fmt: skip
+        if main.endswith(".py"):
+            sandbox.run(request, lambda message: reports.append(json.loads(message)))
+        else:
+            said = subprocess.run(["node", str(WEB / "scripts" / "run-script.mjs")], input=request.encode(),
+                                  capture_output=True, check=True)  # fmt: skip
+            reports = [json.loads(line) for line in said.stdout.decode().splitlines()]
         cases = [{k: r[k] for k in ("status", "output", "detail", "path", "line")} for r in reports if "case" in r]
-        runs.append({"name": person["name"], "main": python[0], "cases": cases})
+        runs.append({"name": person["name"], "main": main, "cases": cases})
     judged = json.loads(web.judge_tests(json.dumps({"settings": SETTINGS, "runs": runs})))
     results = {"ranAt": MADE, "complete": True, "settings": SETTINGS, "notRun": not_run, **judged}
     return {"settings": SETTINGS, "results": results}

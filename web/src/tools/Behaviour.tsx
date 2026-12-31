@@ -1,4 +1,4 @@
-/** Run two Python programs on the same inputs, in the sealed area, and show where they differ. */
+/** Run two programs on the same inputs, in the sealed area, and show where they differ. */
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { EXAMPLE_DESCRIPTION } from "../components/TestEditor";
 import { Output, Said } from "../components/TestResults";
@@ -9,6 +9,7 @@ import { plural } from "../components/words";
 import { languageLabel } from "../ui/detect";
 import { type Behaviour, EmptyRings, ScoreRings } from "../ui/ScoreRings";
 import { State } from "../ui/ToolPage";
+import { RUNS, runnerOf } from "../intake/languages";
 import { filesOf, type Side } from "./TwoPrograms";
 
 const split = (text: string) =>
@@ -62,7 +63,7 @@ export function useBehaviour(a: Side, b: Side) {
   const result: Behaviour = useMemo(() => (found && !broken(found) ? {
     same: found.filter((c) => c.outcome === "same" || (wordsCount && c.outcome === "words")).length, total: found.length } : null),
   [found, wordsCount]);
-  const cant = ([["A", a], ["B", b]] as const).filter(([, s]) => s.language !== "python")
+  const cant = ([["A", a], ["B", b]] as const).filter(([name, s]) => !runnerOf(filesOf(name, s)[0].path))
     .map(([name, s]) => `Program ${name} is in ${languageLabel(s.language)}`).join(". ");
   return { typedInputs, setTyped, description, setDescription, inputs, setInputs, wordsCount, setWordsCount,
            busy, problem, found, result, run, stop, cant };
@@ -76,7 +77,7 @@ export function BehaviourPanel({ a, b, onResult }: { a: Side; b: Side; onResult(
   useEffect(() => onResult(result), [result]);
   return (
     <div className="behaviour-panel">
-      {cant ? <><Title /><p className="quiet">{`Only Python programs can run in the browser. ${cant}.`}</p></> : (
+      {cant ? <><Title /><p className="quiet">{`Only ${RUNS} programs can run in the browser. ${cant}.`}</p></> : (
         <>
           <BehaviourSettings of={behaviour}><RunBoth of={behaviour} disabled={a.text.trim() === "" || b.text.trim() === ""} /></BehaviourSettings>
           <BehaviourFindings of={behaviour} />

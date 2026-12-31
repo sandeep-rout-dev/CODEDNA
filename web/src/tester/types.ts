@@ -14,7 +14,8 @@ export type TestSettings = {
 
 export type CaseStatus =
   | "ok" | "error" | "more_input" | "timeout" | "output_limit" | "memory"
-  | "missing_module" | "missing_function" | "not_tried";
+  | "missing_module" | "missing_function" | "not_tried"
+  | "unsupported"; // it needs something that this place doesn't have: neither right nor wrong
 
 /** What one test did, straight from the sealed area after checking. `line` is in the student's file. */
 export type RawCase = { status: CaseStatus; output: string; detail: string; path: string | null; line: number | null };

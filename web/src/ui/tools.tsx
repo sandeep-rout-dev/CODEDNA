@@ -26,7 +26,7 @@ export const TOOLS: Tool[] = [
     blurb: "Groups of linked submissions, with their times.",
     icon: svg(<><circle cx="5" cy="12" r="2.5" /><circle cx="19" cy="5" r="2.5" /><circle cx="19" cy="19" r="2.5" /><path d="M7.2 11l9.6-4.8M7.2 13l9.6 4.8" /></>) },
   { id: "tester", group: "Code", path: "/tools/tester", tint: "green", label: "Code Tester", short: "Code Tester",
-    blurb: "Run Python programs on your tests, in a sealed part of the browser.",
+    blurb: "Run Python, JavaScript or TypeScript on your tests, in a sealed part of the browser.",
     icon: svg(<path d="M8 5l-5 7 5 7M16 5l5 7-5 7" />) },
   { id: "explain", group: "Code", path: "/tools/explain", tint: "amber", label: "Explain Match", short: "Explain",
     blurb: "Why two programs got their score, in plain words.",

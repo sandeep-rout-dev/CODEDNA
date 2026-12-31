@@ -55,7 +55,11 @@ export function Output({ text, cut = false }: { text: string; cut?: boolean }) {
   );
 }
 
-export function TestResults({ id, results, result }: { id: string; results: Results; result: ClassResult }) {
+export function TestResults({ id, results, result, languages }: {
+  id: string; results: Results; result: ClassResult;
+  /** By student, for a class that uses more than one. */
+  languages?: Record<string, string>;
+}) {
   const { students, notRun, references, settings } = results;
   const [open, setOpen] = useState<string | null>(null);
   const base = useId();
@@ -93,6 +97,7 @@ export function TestResults({ id, results, result }: { id: string; results: Resu
                         <button type="button" className="link" aria-expanded={shown}
                                 aria-controls={shown ? `${base}-${row}` : undefined}
                                 onClick={() => setOpen(shown ? null : student.name)}>{student.name}<Down size={15} /></button>
+                        {languages?.[student.name] && <span className="its-language">{languages[student.name]}</span>}
                       </th>
                       {student.cases.map((c, i) => (
                         <td key={i} className="cell">

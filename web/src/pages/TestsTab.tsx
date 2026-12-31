@@ -5,6 +5,7 @@ import { TestEditor } from "../components/TestEditor";
 import { TestResults } from "../components/TestResults";
 import type { ClassResult, Submission } from "../engine/types";
 import { startRun, stopRun, useRun, useRunFailure } from "../tester/currentRun";
+import { languageOf, RUNS } from "../intake/languages";
 import { checkTests, chooseFile } from "../tester/runTests";
 import { Flask } from "../ui/classIcons";
 import { Play } from "../ui/icons";
@@ -57,11 +58,14 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
     const found = chooseFile(s);
     return "choose" in found ? [{ name: s.name, paths: found.choose }] : [];
   });
-  const python = chosen.some(({ chosen: c }) => !("notRun" in c));
+  const runnable = chosen.some(({ chosen: c }) => !("notRun" in c));
+  // The language of each program that can run, to show where a class has several.
+  const languages = Object.fromEntries(chosen.flatMap(({ name, chosen: c }) => ("main" in c ? [[name, languageOf(c.main)]] : [])));
+  const mixed = new Set(Object.values(languages)).size > 1;
   const running = run?.classId === id;
 
   const why = run && !running ? `Tests are running for ${run.title}. Wait for them to finish, or stop them there.`
-    : !python ? "Nobody in this class used Python, the only language that can be run here."
+    : !runnable ? `Nobody in this class used a language that can be run here: ${RUNS.replace(" and ", " or ")}.`
     : !settings.tests.length ? "Add a test first."
       : problems.size ? "Correct the tests marked above first." : null;
 
@@ -85,7 +89,7 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
         <TestEditor settings={settings} onChange={change} problems={problems} />
         {unclear.length > 0 && (
           <div className="picks">
-            <p>Some students have several Python files, and it isn't clear which one starts the program.</p>
+            <p>Some students have several files, and it isn't clear which one starts the program.</p>
             {unclear.map(({ name, paths }) => (
               <label key={name}>Which file starts {name}'s program?{" "}
                 <select value={settings.main[name] ?? ""} onChange={(e) => {
@@ -109,10 +113,13 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
           files, saved classes or the internet.
         </p>
       )}
+      {mixed && !running && settings.kind === "program" && !settings.numbersOnly && (
+        <p className="quiet">This class uses several languages, which can print the same number differently, such as 30 and 30.0. <b>Compare numbers only</b> helps if the words don't matter.</p>
+      )}
       {failed && <p className="notice bad" role="alert">{failed}</p>}
       {running ? (
         <div className="run-bar running">
-          <p role="status">{run.total ? `${run.done} of ${run.total} programs tested` : "Starting Python…"}</p>
+          <p role="status">{run.total ? `${run.done} of ${run.total} programs tested` : "Starting…"}</p>
           <progress max={run.total || 1} value={run.done} aria-hidden="true" />
           <p className="quiet">You can look at other pages meanwhile. Closing this tab stops the run.</p>
           <button type="button" onClick={() => void stopRun()}>Stop</button>
@@ -132,7 +139,7 @@ export function TestsTab({ id, title, submissions, result, tests, onChange, onRe
           {!sameSettings(results.settings, settings) && (
             <p className="notice">The tests have changed since this run. Run them again.</p>
           )}
-          <TestResults id={id} results={results} result={result} />
+          <TestResults id={id} results={results} result={result} languages={mixed ? languages : undefined} />
         </>
       ) : <Nothing icon={<Flask />}><p>Who passed what, and which pairs share a rare wrong answer, appears here after a run.</p></Nothing>}
       </div>

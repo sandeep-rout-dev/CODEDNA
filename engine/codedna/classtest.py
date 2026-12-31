@@ -156,6 +156,8 @@ def _reference(i, settings, runs, forms):
 def _passed(case, reference, settings):
     if reference is None:
         return None
+    if case["status"] == "unsupported":
+        return None  # we can't go on, which says nothing about the program
     if case["status"] != "ok":
         return False
     if case["detail"] == RETURNED_NOTHING and reference["text"] == "None":
@@ -256,6 +258,8 @@ def _message(case, main, settings):
         return f"Stopped after {seconds} second{'' if seconds == 1 else 's'}"
     if status == "missing_module":
         return f"Needs {detail}, which isn't available here"
+    if status == "unsupported":
+        return f"Can't be run here: it uses {detail}"
     if status == "missing_function":
         return f"No function named {detail}"
     if status == "error":

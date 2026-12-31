@@ -17,6 +17,13 @@ export const isSource = (path: string) => Object.hasOwn(EXTENSIONS, ending(path)
 export const isZip = (path: string) => ending(path) === "zip";
 /** "Java", "C++", ... for a source file's path. */
 export const languageOf = (path: string) => LABELS[EXTENSIONS[ending(path)]];
+/** What runs a language in the Code Tester; the others can be compared but not run. */
+export type Runner = "python" | "script";
+export const runnerOf = (path: string): Runner | undefined => {
+  const language = EXTENSIONS[ending(path)];
+  return language === "python" ? "python" : ["javascript", "typescript", "tsx"].includes(language) ? "script" : undefined;
+};
+export const RUNS = "Python, JavaScript and TypeScript";
 /** For a file picker. */
 export const ACCEPT = Object.keys(EXTENSIONS).map((e) => `.${e}`).join();
 /** For sentences: "C, C++, ... and Kotlin". */

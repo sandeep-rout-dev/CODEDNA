@@ -10,11 +10,11 @@ import { OnThisPage, place } from "./OnThisPage";
 import { Apart, Kept, Laptop, Linked, OneForm, OneMeaning, SameShape, Sealed, SharedRun, StandsOut, Unwatched } from "./pictures";
 
 const HOW: Record<ToolId, string> = {
-  similarity: "Paste or upload two programs. The outer ring is structure: how much of both syntax trees is the same, wherever it stands. The middle ring is token order: the longest runs both share, and how many fingerprints they have in common. For Python, both can also be run on the same inputs, which fills the inner ring.",
+  similarity: "Paste or upload two programs. The outer ring is structure: how much of both syntax trees is the same, wherever it stands. The middle ring is token order: the longest runs both share, and how many fingerprints they have in common. Python, JavaScript and TypeScript programs can also be run on the same inputs, which fills the inner ring.",
   "cross-language": "The same comparison for two different languages. Matching blocks are numbered, and choosing one marks it in both programs.",
   batch: "Add a zip or a folder with one folder or file per student. Pairs are ranked by how far they rise above what those two usually score in the class, so a task where everyone writes the same thing doesn't flood the list. The heatmap shows every pair at once, and marks those that were not compared in full. You can add classes from earlier years: their matches get a list of their own and change nothing else. The results can be exported to a spreadsheet. The Marks tab adds up a mark from your tests, levels and numbers, keeps comments to use again, and fills in the file that Moodle or Canvas gave you. A similarity score is never part of a mark.",
   graph: "Submissions that score at least the slider's value are linked, and chains of links make groups. If you added submission times, arrows show which one came in earlier. They don't show who wrote the code.",
-  tester: "Write inputs and, if you like, the expected answers. Every student's Python program runs on them in a sealed part of the browser. A rare wrong answer shared by two students is pointed out, because one misunderstanding can cause it too.",
+  tester: "Write inputs and, if you like, the expected answers. Every student's Python, JavaScript or TypeScript program runs on them in a sealed part of the browser. TypeScript's types are not checked. If a program needs something that isn't there, such as a package or a web page, the page says so and counts it as neither right nor wrong. A rare wrong answer shared by two students is pointed out, because one misunderstanding can cause it too.",
   explain: "Each reason comes from something the engine measured, and points to the lines where it can. Your marks and notes are kept beside it, and a report can be printed with either name hidden. Find on GitHub looks for up to three lines you choose in public code: it finds exact lines only, so nothing found doesn't mean original.",
   templates: "Code you gave everyone is left out before anything is compared. Large pieces are found even where students renamed things or translated them. Save it here once and Batch Check offers it.",
   text: "Both texts are read as lists of words, without capitals or punctuation. Passages with at least 12 words in common are marked, also when a few words inside them differ. The score is the share of the shorter text that is also in the other. Quotations are shown apart and don't count, and a list of references is left out. A whole class of essays goes into Batch Check.",
@@ -70,7 +70,7 @@ export function Docs() {
               <li><b>It can list an honest pair,</b> most of all on short tasks.</li>
               <li><b>It can't say who wrote the code,</b> or who wrote it first.</li>
               <li><b>In essays it finds the same words, not the same thoughts.</b> A text that was written again in other words, or translated, is not found.</li>
-              <li><b>In a browser it can run Python only,</b> and it refuses files over 1 MB or nested more than 410 levels deep.</li>
+              <li><b>In a browser it can run only Python, JavaScript and TypeScript,</b> and it refuses files over 1 MB or nested more than 410 levels deep.</li>
             </ul>
             <p>The <a href="#/benchmarks">benchmarks</a> say how often it misses a match or lists an honest pair.</p>
           </section>
@@ -125,7 +125,7 @@ const POINTS: { tint: string; icon: ReactNode; title: string; says: string }[] =
   { tint: "violet", icon: <Lock />, title: "Students' code stays here", says: "The engine works in your browser. Comparing sends nothing anywhere. Find on GitHub shows what it would send, and asks every time." },
   { tint: "pink", icon: Unwatched, title: "No analytics", says: "And no outside fonts or scripts. Every other address is blocked." },
   { tint: "amber", icon: Laptop, title: "Saved in this browser", says: "Classes are kept only here. Templates too, unless you put one in an account." },
-  { tint: "teal", icon: Sealed, title: "Programs run sealed", says: "Python runs only when you ask, and can't reach your files or the internet." },
+  { tint: "teal", icon: Sealed, title: "Programs run sealed", says: "Programs run only when you ask, and can't reach your files or the internet." },
 ];
 
 export function Privacy() {
@@ -191,7 +191,7 @@ export function Privacy() {
         <p>Open a class and choose Delete class, or delete a template on its page. Clearing this site's data in the browser's settings removes everything at once. The browser may also clear it by itself when space runs low, so keep a backup file of anything that matters.</p>
       </Part>
       <Part title="Running programs">
-        <p>Python programs run only when you ask, each in a sealed frame that can't reach your files, your saved classes or the internet.</p>
+        <p>Python, JavaScript and TypeScript programs run only when you ask, each in a sealed frame that can't reach your files, your saved classes or the internet.</p>
       </Part>
     </>
   );

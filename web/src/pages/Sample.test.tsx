@@ -54,7 +54,7 @@ test("the sample has tests and their results ready, and running them again saves
   window.location.hash = "#/class/sample";
   render(<App />);
   await user.click(await screen.findByRole("tab", { name: "Tests" }));
-  expect(screen.getByText("8 run · 9 not run")).toBeVisible();
+  expect(screen.getByText("10 run · 7 not run")).toBeVisible();
   const shared = screen.getByRole("region", { name: "Pairs that share a rare wrong answer" });
   expect(shared).toHaveTextContent("omar and priya");
   expect(screen.getByRole("button", { name: "Run tests" })).toBeEnabled();

@@ -49,6 +49,8 @@ export function fromTests(part: Extract<Part, { kind: "tests" }>, results: TestR
   if (!ran) return { why: "This program was not in the last run." };
   if (counted.some((i) => ran.cases[i].status === "not_tried" && !ran.cases.some((c) => c.status === "timeout" || c.status === "memory" || c.status === "output_limit")))
     return { why: "The run was stopped before all tests were tried." };
+  const cant = counted.map((i) => ran.cases[i]).find((c) => c.status === "unsupported");
+  if (cant) return { why: `${cant.message}.` };
   const weight = (i: number) => (part.each?.length === tests.length ? part.each[i] : 1);
   const all = sum(counted.map(weight));
   if (!all) return { why: "The tests that count are worth no points." };

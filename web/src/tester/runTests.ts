@@ -1,8 +1,8 @@
-/** Runs a class's Python programs on the teacher's tests, each student in a Python of their own. */
+/** Runs a class's programs on the teacher's tests, each student in a Python or JavaScript of their own. */
 import { Pool } from "../engine/pool";
 import type { Submission } from "../engine/types";
-import { isSource, languageOf } from "../intake/languages";
-import { MAX_OUTPUT, Seal } from "./seal";
+import { isSource, languageOf, type Runner, runnerOf } from "../intake/languages";
+import { labelOf, MAX_OUTPUT, Seal } from "./seal";
 import type { CaseStatus, RawCase, RawRun, TestResults, TestSettings } from "./types";
 
 /** The message is safe to show to the teacher. */
@@ -14,11 +14,17 @@ const GRACE = 10_000; // milliseconds for the sealed area's own work between two
 // ---- which file starts the program ------------------------------------------------
 
 const IMPORT = /^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]*(\([^)]*\)|[^\n]*)|import[ \t]+([^\n]*))/gm;
-const stem = (path: string) => path.split("/").at(-1)!.replace(/\.py$/i, "");
+const stem = (path: string) => path.split("/").at(-1)!.replace(/\.[^.]+$/, "");
+const SCRIPT_IMPORT = /(?:\brequire\s*\(|\bimport\s*\(|\bfrom\b|\bimport\b)\s*(["'`])([^"'`\n]+)\1/g;
+const STARTS: Record<Runner, string[]> = { python: ["main"], script: ["main", "index", "app"] };
 
 /** Every word in a file's import lines: more than the real module names, never fewer. */
-function imported(text: string): Set<string> {
+function imported(text: string, runner: Runner): Set<string> {
   const words = new Set<string>();
+  if (runner === "script") {
+    for (const [, , from] of text.matchAll(SCRIPT_IMPORT)) if (from.startsWith(".")) words.add(stem(/\.[cm]?[jt]sx?$/.test(from) ? from : `${from}.js`));
+    return words;
+  }
   for (const [, from = "", names = "", modules = ""] of text.matchAll(IMPORT))
     for (const word of `${from} ${names} ${modules}`.match(/\w+/g) ?? []) words.add(word);
   return words;
@@ -29,17 +35,21 @@ export function chooseFile(
 ): { main: string } | { notRun: string } | { choose: string[] } {
   if (submission.problem) return { notRun: submission.problem };
   const sources = submission.files.filter((f) => isSource(f.path));
-  const python = sources.filter((f) => languageOf(f.path) === "Python");
-  if (!python.length) {
+  if (picked && sources.some((f) => f.path === picked && runnerOf(picked))) return { main: picked };
+  // Python goes first where there is both, as it did when it was the only one.
+  const runner = (["python", "script"] as const).find((r) => sources.some((f) => runnerOf(f.path) === r));
+  if (!runner) {
     const languages = [...new Set(sources.map((f) => languageOf(f.path)))].join(" and ");
-    return { notRun: languages ? `${languages}, so it was not run` : "No Python file" };
+    return { notRun: languages ? `${languages}, so it was not run` : "No program file" };
   }
-  const paths = python.map((f) => f.path);
-  if (picked && paths.includes(picked)) return { main: picked };
+  const files = sources.filter((f) => runnerOf(f.path) === runner && !/\.d\.[cm]?ts$/.test(f.path));
+  const paths = files.map((f) => f.path);
   if (paths.length === 1) return { main: paths[0] };
-  const named = paths.filter((path) => stem(path) === "main");
-  if (named.length === 1) return { main: named[0] };
-  const words = new Map(python.map((f) => [f.path, imported(f.text)]));
+  for (const name of STARTS[runner]) {
+    const named = paths.filter((path) => stem(path) === name);
+    if (named.length === 1) return { main: named[0] };
+  }
+  const words = new Map(files.map((f) => [f.path, imported(f.text, runner)]));
   const starts = paths.filter((path) =>
     stem(path) !== "__init__" && !paths.some((other) => other !== path && words.get(other)!.has(stem(path))));
   return starts.length === 1 ? { main: starts[0] } : { choose: paths };
@@ -51,7 +61,7 @@ const stopped = (status: CaseStatus, detail = ""): RawCase =>
   ({ status, output: "", detail, path: null, line: null });
 
 /** Every test of one program. Time is measured here, where the program can't change it. */
-export function runProgram(seal: Seal, request: string, tests: number, seconds: number): Promise<RawCase[]> {
+export function runProgram(seal: Seal, request: string, tests: number, seconds: number, label = "Python"): Promise<RawCase[]> {
   return new Promise((resolve) => {
     const cases: RawCase[] = [];
     let timer = 0;
@@ -80,7 +90,7 @@ export function runProgram(seal: Seal, request: string, tests: number, seconds: 
       // It may catch every exception and go on, so don't wait for it to finish.
       if (result.status === "output_limit" || result.status === "memory") finish();
       // Only a test that had started, or the first, is blamed; the rest were not tried.
-    }).catch(() => finish(started || !cases.length ? stopped("error", "Python stopped working") : undefined));
+    }).catch(() => finish(started || !cases.length ? stopped("error", `${label} stopped working`) : undefined));
   });
 }
 
@@ -115,7 +125,7 @@ export async function runTests(
   const lanes = Math.min(atOnce ?? programsAtOnce(navigator.hardwareConcurrency || 2, deviceMemory), programs.length);
   const runs: (RawRun | null)[] = programs.map(() => null);
   const alive = new Set<Seal>();
-  const stopping = new AbortController(); // ours: the teacher stopped, or Python doesn't start
+  const stopping = new AbortController(); // ours: the teacher stopped, or nothing starts
   const stopAll = () => {
     stopping.abort();
     alive.forEach((seal) => seal.end());
@@ -124,9 +134,9 @@ export async function runTests(
   let done = 0;
   const cantStart = new Set<number>();
 
-  /** A new sealed Python, or nothing when the run was stopped meanwhile. */
-  const open = async () => {
-    const starting = startSeal().catch(() => (stopping.signal.aborted ? Promise.reject() : startSeal()));
+  /** A new sealed runner, or nothing when the run was stopped meanwhile. */
+  const open = async (runner: Runner) => {
+    const starting = startSeal(runner).catch(() => (stopping.signal.aborted ? Promise.reject() : startSeal(runner)));
     void starting.then((seal) => stopping.signal.aborted && seal.end(), () => {});
     const seal = await Promise.race([
       starting,
@@ -140,11 +150,12 @@ export async function runTests(
     while (next < programs.length && !stopping.signal.aborted) {
       const at = next++;
       const { submission, main } = programs[at];
+      const runner = runnerOf(main)!;
       let seal: Seal | null;
       try {
-        seal = await open();
+        seal = await open(runner);
       } catch (error) {
-        if (done === 0) throw error; // Python can't start here at all
+        if (done === 0) throw Object.assign(error as Error, { label: labelOf(runner) }); // nothing can start here at all
         cantStart.add(at); // others have run, so this is likely a passing problem: keep their results
         continue;
       }
@@ -154,7 +165,7 @@ export async function runTests(
           files: submission.files.map(({ path, text }) => ({ path, text })), main,
           kind: settings.kind, tests: settings.tests.map((t) => t.input), outputLimit: MAX_OUTPUT,
         });
-        const cases = await runProgram(seal, request, settings.tests.length, settings.seconds);
+        const cases = await runProgram(seal, request, settings.tests.length, settings.seconds, labelOf(runner));
         if (stopping.signal.aborted) return; // it was stopped by us, which says nothing about the program
         runs[at] = { name: submission.name, main, cases };
         onProgress(++done, programs.length);
@@ -174,15 +185,15 @@ export async function runTests(
     stopAll();
     if (!signal.aborted)
       throw new TesterError(
-        "Python could not be started in the sealed area. Check your connection, that your browser is " +
+        `${(error as { label?: string } | undefined)?.label ?? "The runner"} could not be started in the sealed area. Check your connection, that your browser is ` +
           "up to date, and that no extension blocks parts of this site, then try again.", { cause: error },
       );
   } finally {
     signal.removeEventListener("abort", stopAll);
   }
 
-  programs.forEach(({ submission }, i) => {
-    if (cantStart.has(i)) notRun[submission.name] = "Python could not be started for this program. Run the tests again to try it.";
+  programs.forEach(({ submission, main }, i) => {
+    if (cantStart.has(i)) notRun[submission.name] = `${labelOf(runnerOf(main)!)} could not be started for this program. Run the tests again to try it.`;
     else if (!runs[i]) notRun[submission.name] = "Stopped before it finished";
   });
   const finished = runs.filter((run) => run !== null);

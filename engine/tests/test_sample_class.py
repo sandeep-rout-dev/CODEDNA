@@ -30,9 +30,9 @@ def test_sample_tests_find_one_rare_shared_mistake():
     results = tests["results"]
     assert results["settings"] == tests["settings"] and results["complete"]
     ran = [s["name"] for s in results["students"]]
-    assert ran == ["bilal", "esha", "farid", "gita", "hari", "omar", "priya", "ravi"]
+    assert ran == ["bilal", "esha", "farid", "gita", "hari", "ira", "manoj", "omar", "priya", "ravi"]
     assert [(s["a"], s["b"]) for s in results["shared"]] == [("omar", "priya")]
-    assert "which 2 of 8 programs gave" in results["shared"][0]["text"]
+    assert "which 2 of 10 programs gave" in results["shared"][0]["text"]
     passed = {s["name"]: s["passed"] for s in results["students"]}
-    assert passed["gita"] == passed["hari"] == passed["ravi"] == len(tests["settings"]["tests"])
-    assert set(results["notRun"]) == {"asha", "chitra", "dev", "ira", "jai", "kiran", "leela", "manoj", "nina"}
+    assert passed["gita"] == passed["hari"] == passed["ira"] == passed["ravi"] == len(tests["settings"]["tests"])
+    assert set(results["notRun"]) == {"asha", "chitra", "dev", "jai", "kiran", "leela", "nina"}

@@ -1,4 +1,5 @@
 /** Copy Graph and Code Tester as pages of their own, for a class chosen from the saved ones. */
+import { RUNS } from "../intake/languages";
 import { type ReactNode, useId, useState } from "react";
 import { Nothing } from "../components/Nothing";
 import { NotSaved } from "../components/NotSaved";
@@ -94,7 +95,7 @@ function TwoTester() {
   const behaviour = useBehaviour(programs.a, programs.b);
   const why = useId();
   const blocked = !programs.ready ? "Paste or upload both programs first."
-    : behaviour.cant ? `Only Python programs can run in the browser. ${behaviour.cant}.` : null;
+    : behaviour.cant ? `Only ${RUNS} programs can run in the browser. ${behaviour.cant}.` : null;
   return (
     <div className="workspace">
       <section className="panel flush" aria-label="Input">

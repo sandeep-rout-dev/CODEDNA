@@ -18,13 +18,17 @@ test.each<[string, Submission, object]>([
   ["no Python", person("a", { "Main.java": "", "B.java": "" }), { notRun: "Java, so it was not run" }],
   ["two other languages", person("a", { "Main.java": "", "b.c": "" }), { notRun: "Java and C, so it was not run" }],
   ["nothing to read", person("a", {}, { problem: "The zip is damaged" }), { notRun: "The zip is damaged" }],
-  ["no code at all", person("a", { "notes.txt": "" }), { notRun: "No Python file" }],
+  ["no code at all", person("a", { "notes.txt": "" }), { notRun: "No program file" }],
   ["the only Python file", person("a", { "Main.java": "", "x.py": "", "notes.txt": "" }), { main: "x.py" }],
   ["main.py", person("a", { "work/main.py": "", "work/other.py": "" }), { main: "work/main.py" }],
   ["two called main.py", person("a", { "1/main.py": "", "2/main.py": "" }), { choose: ["1/main.py", "2/main.py"] }],
   ["the one that isn't imported", person("a", { "run.py": "from  shapes import (\n  area)\nimport util as u, os", "shapes.py": "import math", "util.py": "" }), { main: "run.py" }],
   ["a package", person("a", { "run.py": "from parts import one", "parts/__init__.py": "", "parts/one.py": "" }), { main: "run.py" }],
   ["a name in a comment is no import", person("a", { "a.py": "# import b", "b.py": "x = 'import a'" }), { choose: ["a.py", "b.py"] }],
+  ["the only script", person("a", { "Main.java": "", "x.js": "" }), { main: "x.js" }],
+  ["Python before a script, as always", person("a", { "x.js": "", "y.py": "" }), { main: "y.py" }],
+  ["index.js, when nothing is called main", person("a", { "index.js": "", "app.js": "", "z.js": "" }), { main: "index.js" }],
+  ["the script that nobody asks for", person("a", { "run.ts": "import { a } from './lib/shapes.js'\nimport fs from 'fs'", "lib/shapes.ts": "export const a = require(\"./more\")", "lib/more.ts": "", "types.d.ts": "" }), { main: "run.ts" }],
 ])("which file starts: %s", (_, submission, chosen) => {
   expect(chooseFile(submission)).toEqual(chosen);
 });
@@ -33,6 +37,8 @@ test("the teacher's choice wins, unless that file is gone", () => {
   const files = person("a", { "main.py": "", "b.py": "" });
   expect(chooseFile(files, "b.py")).toEqual({ main: "b.py" });
   expect(chooseFile(files, "gone.py")).toEqual({ main: "main.py" });
+  expect(chooseFile(person("a", { "main.py": "", "b.js": "", "c.java": "" }), "b.js")).toEqual({ main: "b.js" });
+  expect(chooseFile(person("a", { "main.py": "", "c.java": "" }), "c.java")).toEqual({ main: "main.py" });
 });
 
 test("how many run at once", () => {

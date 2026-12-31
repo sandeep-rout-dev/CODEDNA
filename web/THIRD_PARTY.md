@@ -5,6 +5,11 @@ The website ships these libraries unmodified, except for one font. The headings 
 | Library | Version | Licence | Source |
 |---|---|---|---|
 | pyodide | 314.0.8 | MPL-2.0 | https://github.com/pyodide/pyodide |
+| quickjs-emscripten-core | 0.32.0 | MIT | https://github.com/justjake/quickjs-emscripten |
+| @jitl/quickjs-ffi-types | 0.32.0 | MIT | https://github.com/justjake/quickjs-emscripten |
+| @jitl/quickjs-wasmfile-release-sync | 0.32.0 | MIT | https://github.com/justjake/quickjs-emscripten |
+| sucrase | 3.35.1 | MIT | https://github.com/alangpierce/sucrase |
+| node-inspect-extracted | 3.3.6 | MIT | https://github.com/hildjj/node-inspect-extracted |
 | web-tree-sitter | 0.27.3 | MIT | https://github.com/tree-sitter/tree-sitter |
 | tree-sitter-c | 0.24.1 | MIT | https://github.com/tree-sitter/tree-sitter-c |
 | tree-sitter-cpp | 0.23.4 | MIT | https://github.com/tree-sitter/tree-sitter-cpp |

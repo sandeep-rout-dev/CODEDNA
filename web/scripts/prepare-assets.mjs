@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { zipSync } from "fflate";
+import { QUICKJS, scriptRunner } from "./script-runner.mjs";
 import { thirdParty } from "./third-party.mjs";
 
 const here = new URL("..", import.meta.url);
@@ -35,6 +36,8 @@ files["sandbox.py"] = read("../engine/codedna/sandbox.py");
 const heap = "getHeapMax=()=>4294901760";
 const loader = String(files["pyodide.asm.mjs"]);
 if (loader.split(heap).length !== 2) throw new Error("Pyodide changed how it limits memory; see prepare-assets.mjs");
+files["script-runner.mjs"] = Buffer.from(await scriptRunner());
+files["quickjs.wasm"] = readFileSync(QUICKJS);
 files["pyodide.sealed.mjs"] = Buffer.from(loader.replace(heap, `getHeapMax=()=>${512 * 1024 * 1024}`));
 
 // Browsers keep these files for good, so the folder is named after what is in them.
