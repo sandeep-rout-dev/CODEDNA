@@ -519,7 +519,7 @@ Omar and Priya both treat a mark of exactly 40 as a fail. On the input `40 80 0`
 - **Letting tests change the score or the review list:** a shared mistake is a reason to look, not a finding.
 
 ### Known limits
-- Python only; other languages are listed as "not run".
+- At first Python only; JavaScript and TypeScript came later (see "More languages"). Others are listed as "not run".
 - A program can notice it is being tested and guess the answers; results show only what it did on these inputs.
 - An extension that blocks parts of pages can stop the sealed area; the page then says so.
 - Safari was not tested.
@@ -721,7 +721,7 @@ After looking at a class, a teacher still had to work out marks and type them in
 ### Known limits
 - No file has been imported into a real Moodle or Canvas yet.
 - Canvas takes no comments from a file, and Moodle passes over a mark of 0.
-- Test points work for Python only.
+- Test points work only for languages that can be run.
 
 ### Quiz
 **1. Why is a typed number not replaced after a new test run?** The teacher had a reason for it. The page shows the new result beside it, with a button to use it.
@@ -778,6 +778,36 @@ The Writing Check finds mistakes but can't make a clumsy sentence clear. An AI c
 
 ### Quiz
 **1. Why does a failed answer sometimes still use up one of the day's 20?** If the AI answered with nonsense, it still cost money. Only a request that was refused is given back.
+
+## More languages, part 1: JavaScript and TypeScript
+
+### What we built and why
+CodeDNA compared ten languages and ran one. Now a class can mix Python, JavaScript and TypeScript on the same tests. A rare wrong answer that is the same in two languages is good evidence, because nobody types the same mistake into a translation by chance. The design is in [MORE_LANGUAGES.md](MORE_LANGUAGES.md).
+
+| Part | Job |
+|---|---|
+| `web/src/tester/script/host.js` | Starts QuickJS, sets its limits, and reports as the Python driver does |
+| `web/src/tester/script/world.js` | What a program finds around it: printing, input, timers, a few of Node's modules |
+| `web/scripts/script-runner.mjs` | Puts both into one file |
+| `bench/scripts.mjs` | Compares public programs with Node |
+
+### Key ideas, simply
+- **An engine inside an engine.** The student's JavaScript doesn't run in the browser's engine but in a small one of its own. There is no `fetch` to block, because there never was one.
+- **Nobody waits.** `setTimeout(f, 2000)` doesn't take two seconds. The clock jumps to the next timer, and the order stays right.
+- **Print exactly like Node.** `[1, 2]` prints as `[ 1, 2 ]`. One space too few would make right answers wrong.
+- **"We can't" is not "you're wrong".** A program that needs a package gets no mark, not a 0.
+
+### Found by testing
+- 493 public programs were run here and in Node. Of the 413 that Node could finish and that don't depend on chance, 412 print the same text. The last differs in the 16th digit of a number.
+- `process.nextTick` came after promises instead of before. Only a comparison with real Node showed it.
+
+### Known limits
+- Types in TypeScript are taken away, not checked.
+- No packages, no web pages, no files.
+- An error in an async function that nobody waits for is noticed only if the call starts its line, such as `main();`.
+
+### Quiz
+**1. Why is an endless loop timed from outside?** A program could change its own clock. The page's clock is out of its reach.
 
 ## Final phase: CV and interview sheet
 

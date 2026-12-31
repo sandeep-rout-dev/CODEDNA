@@ -21,11 +21,11 @@ The Code Tester runs code that strangers upload. This page explains how that is 
 
 | Runner | Used for | Isolation |
 |---|---|---|
-| In the visitor's browser (Pyodide) | The website's Code Tester, Python only | A new Python for each student, in a sealed frame with no connections (below); the code never reaches our server |
+| In the visitor's browser | The website's Code Tester: Python in Pyodide, JavaScript and TypeScript in QuickJS | A new Python or JavaScript engine for each student, in a sealed frame with no connections (below); the code never reaches our server |
 | `DockerRunner` | C, C++, Java and JavaScript (and Python) on a machine the teacher controls | Throw-away locked-down container |
 | `SubprocessRunner` | Our own test programs only | **None beyond limits.** It refuses to run unless the caller passes `trusted=True` |
 
-The public server never runs uploaded code (decision 5). The website runs Python programs only in the teacher's own browser, and only when the teacher presses **Run tests**.
+The public server never runs uploaded code (decision 5). The website runs programs only in the teacher's own browser, and only when the teacher presses **Run tests**.
 
 ## The website
 
@@ -66,7 +66,7 @@ The policy needs `'wasm-unsafe-eval'` for Python and the parsers. Ordinary `eval
 
 ## The Code Tester's sealed area
 
-Students' Python programs run only after the teacher presses **Run tests**, each in a new Python of its own (decision 47).
+Students' programs run only after the teacher presses **Run tests**, each in a new Python or JavaScript engine of its own (decision 47). JavaScript doesn't run in the browser's own engine but in QuickJS, which is compiled to WebAssembly and sits inside the same seal: a program there sees neither the worker nor the frame.
 
 | Layer | What it does |
 |---|---|
