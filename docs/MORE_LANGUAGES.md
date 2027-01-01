@@ -1,7 +1,7 @@
 # Running more languages in the Code Tester (design)
 
 **Status:** approved on 2026-12-31. JavaScript and TypeScript are live since that
-day; C and C++ are built. What turned out differently is at the end. Written 2026-12-31. How Python is run today is in
+day, and C and C++ since 2027-01-01. Java was tried again on that day and is built. What turned out differently is at the end. Written 2026-12-31. How Python is run today is in
 [CODE_TESTER.md](CODE_TESTER.md); its seal and its rules stay.
 
 ## Why
@@ -125,18 +125,32 @@ description, is enough for roughly 4,000 such first runs. The browser keeps the 
 - 60 C++ programs with 5 tests in under 3 minutes on this laptop *(estimate: 1 to 2)*.
 - Chrome, Edge and WebKit. A phone may have too little memory for the C++ compiler; then the page must say so.
 
-## Later: Java
+## Java, after a second trial
 
-Java matters for schools, so it stays on the list. The compiler itself works and is small. What is missing is a fuller
-library, which would have to be built from its source and then tested against many programs. The best-known other
-way, CheerpJ, is a product with its own licence that is normally loaded from its maker's servers, which our security
-policy forbids. I suggest a separate trial after this release.
+The first trial failed because of old ready-made files. Built from its newest source, TeaVM has nearly the whole library
+that courses use. We added `Scanner` and keyboard input, and corrected what differed from real Java. How it is built and
+what is changed is in [web/java/README.md](../web/java/README.md).
+
+| Compared with real Java 25 (`bench/java.mjs`) | Result |
+|---|---|
+| 304 public programs that real Java compiles and runs | All the same |
+| 49 demanding programs of our own, 23,296 lines | 24 lines differ, nearly all in the last digit of `sin`, `exp`, `pow` and others |
+| Chrome and WebKit | The same as each other |
+
+- The download is about **5 MB**, and compiling takes 0.3 to 0.6 seconds. 60 programs with 5 tests took 29 seconds.
+- **What is missing is never called a mistake.** A list made from real Java says which packages, classes and methods the
+  library lacks, such as thread pools, locks and Swing. A program that needs one "can't be run here".
+- **Java's own text for some errors** differs between versions or is long, for example for `null`. A program that prints
+  such a text isn't judged.
+- Sleeping takes no time: the clock jumps. Threads that wait for each other for ever are said to.
+- Still different: storing the wrong type in an array isn't noticed, capitals of `ß`, and numbers written as `0x1p3`.
+- A file may have another name than its public class, because an upload often changes names.
 
 ## Order of work
 
 1. JavaScript and TypeScript, then approval to publish
 2. C and C++, then approval to publish
-3. A trial for Java, with its own answer: yes or no
+3. A trial for Java, with its own answer: yes, and then built
 
 ## What turned out differently
 

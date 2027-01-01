@@ -86,10 +86,10 @@ test("inputs are made from a description, or the problem with it is shown", asyn
 
 test("a class without Python can't be tested, and says why", async () => {
   const saved = exampleClass();
-  saved.submissions = saved.submissions.map((s) => ({ ...s, files: s.files.map((f) => ({ ...f, path: "Main.java" })) }));
+  saved.submissions = saved.submissions.map((s) => ({ ...s, files: s.files.map((f) => ({ ...f, path: "Main.kt" })) }));
   await open({ settings, results: null }, saved);
   expect(runButton()).toBeDisabled();
-  expect(runButton()).toHaveAccessibleDescription("Nobody in this class used a language that can be run here: Python, JavaScript, TypeScript, C or C++.");
+  expect(runButton()).toHaveAccessibleDescription("Nobody in this class used a language that can be run here: Python, JavaScript, TypeScript, Java, C or C++.");
 });
 
 test("the teacher is told what running means, sees progress and the results", async () => {

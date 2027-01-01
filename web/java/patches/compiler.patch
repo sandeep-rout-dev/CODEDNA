@@ -1,0 +1,245 @@
+diff --git a/teavm-core/org/teavm/backend/wasm/WasmRuntime.java b/teavm-core/org/teavm/backend/wasm/WasmRuntime.java
+index 587ab49..5e00959 100644
+--- a/teavm-core/org/teavm/backend/wasm/WasmRuntime.java
++++ b/teavm-core/org/teavm/backend/wasm/WasmRuntime.java
+@@ -75,12 +75,31 @@ public final class WasmRuntime {
+ 
+     @Intrinsified
+     public static float remainder(float a, float b) {
+-        return a - (float) (int) (a / b) * b;
++        return (float) remainder((double) a, (double) b);
+     }
+ 
+     @Intrinsified
+     public static double remainder(double a, double b) {
+-        return a - (double) (long) (a / b) * b;
++        double x = a < 0 ? -a : a;
++        double y = b < 0 ? -b : b;
++        if (!(x < Double.POSITIVE_INFINITY) || !(y > 0)) { // also for NaN
++            return Double.NaN;
++        }
++        if (x < y || !(y < Double.POSITIVE_INFINITY)) {
++            return y == y ? a : Double.NaN;
++        }
++        while (x >= y) { // each step is exact, as Java asks for
++            long bits = ((Double.doubleToRawLongBits(x) >>> 52) - (Double.doubleToRawLongBits(y) >>> 52));
++            double part = y;
++            if (bits > 0) {
++                part = y * Double.longBitsToDouble((bits > 1000 ? 1000 : bits) + 1023 << 52);
++                if (part > x) {
++                    part *= 0.5;
++                }
++            }
++            x -= part;
++        }
++        return a < 0 || 1 / a < 0 ? -x : x;
+     }
+ 
+     @Intrinsified
+diff --git a/teavm-core/org/teavm/backend/wasm/dependencies/WasmGCDependencies.java b/teavm-core/org/teavm/backend/wasm/dependencies/WasmGCDependencies.java
+index 792f2ae..62fad44 100644
+--- a/teavm-core/org/teavm/backend/wasm/dependencies/WasmGCDependencies.java
++++ b/teavm-core/org/teavm/backend/wasm/dependencies/WasmGCDependencies.java
+@@ -117,7 +117,11 @@ public class WasmGCDependencies {
+     private void contributeExceptionUtils() {
+         analyzer.linkMethod(new MethodReference(WasmGCSupport.class, "npe", NullPointerException.class))
+                 .use();
+-        analyzer.linkMethod(new MethodReference(WasmGCSupport.class, "aiiobe", ArrayIndexOutOfBoundsException.class))
++        analyzer.linkMethod(new MethodReference(WasmGCSupport.class, "aiiobe", int.class, int.class,
++                ArrayIndexOutOfBoundsException.class))
++                .use();
++        analyzer.linkMethod(new MethodReference(WasmGCSupport.class, "nase", int.class,
++                NegativeArraySizeException.class))
+                 .use();
+         analyzer.linkMethod(new MethodReference(WasmGCSupport.class, "cce", ClassCastException.class)).use();
+         analyzer.linkMethod(new MethodReference(WasmGCSupport.class, "throwCloneNotSupportedException",
+diff --git a/teavm-core/org/teavm/backend/wasm/generate/methods/WasmCodeGenerator.java b/teavm-core/org/teavm/backend/wasm/generate/methods/WasmCodeGenerator.java
+index adbedd3..76ab75a 100644
+--- a/teavm-core/org/teavm/backend/wasm/generate/methods/WasmCodeGenerator.java
++++ b/teavm-core/org/teavm/backend/wasm/generate/methods/WasmCodeGenerator.java
+@@ -1237,6 +1237,18 @@ public class WasmCodeGenerator implements InstructionVisitor, FlowTreeNodeVisito
+ 
+     @Override
+     public void visit(ConstructArrayInstruction insn) {
++        if (insn.getSize() != null) {
++            var block = builder.block();
++            emitLocal(block, insn.getSize())
++                    .i32Const(0)
++                    .intBinary(WasmIntType.INT32, WasmIntBinaryOperation.GE_SIGNED)
++                    .branch(block.list);
++            emitLocal(block, insn.getSize());
++            block.call(context.functions().forStaticMethod(new MethodReference(
++                    org.teavm.backend.wasm.runtime.WasmGCSupport.class, "nase",
++                    int.class, NegativeArraySizeException.class)));
++            block.throw_(context.getExceptionTag());
++        }
+         WasmGCGenerationUtil.emitClassInfoLiteral(context.classInfoProvider(), builder, insn.getItemType());
+         emitLocal(builder, insn.getSize());
+         builder.call(context.classInfoProvider().getArrayConstructor(insn.getItemType()));
+@@ -1709,6 +1721,12 @@ public class WasmCodeGenerator implements InstructionVisitor, FlowTreeNodeVisito
+                     .branch(block.list);
+         }
+ 
++        emitLocal(block, insn.getIndex());
++        if (insn.getArray() != null) {
++            emitLocal(block, insn.getArray()).arrayLength();
++        } else {
++            block.i32Const(-1);
++        }
+         generateThrowAioobe(block);
+ 
+         var indexConstant = constants[insn.getIndex().getIndex()];
+diff --git a/teavm-core/org/teavm/backend/wasm/generate/methods/WasmGCGenerationContext.java b/teavm-core/org/teavm/backend/wasm/generate/methods/WasmGCGenerationContext.java
+index b9c8b5d..4f62b72 100644
+--- a/teavm-core/org/teavm/backend/wasm/generate/methods/WasmGCGenerationContext.java
++++ b/teavm-core/org/teavm/backend/wasm/generate/methods/WasmGCGenerationContext.java
+@@ -194,7 +194,7 @@ public class WasmGCGenerationContext implements BaseWasmGenerationContext {
+     public WasmFunction aaiobeMethod() {
+         if (aaiobeMethod == null) {
+             aaiobeMethod = functions().forStaticMethod(new MethodReference(WasmGCSupport.class, "aiiobe",
+-                    ArrayIndexOutOfBoundsException.class));
++                    int.class, int.class, ArrayIndexOutOfBoundsException.class));
+         }
+         return aaiobeMethod;
+     }
+diff --git a/teavm-core/org/teavm/backend/wasm/intrinsics/SystemArrayCopyIntrinsic.java b/teavm-core/org/teavm/backend/wasm/intrinsics/SystemArrayCopyIntrinsic.java
+index 6ceb71d..42fd794 100644
+--- a/teavm-core/org/teavm/backend/wasm/intrinsics/SystemArrayCopyIntrinsic.java
++++ b/teavm-core/org/teavm/backend/wasm/intrinsics/SystemArrayCopyIntrinsic.java
+@@ -218,7 +218,8 @@ public class SystemArrayCopyIntrinsic implements WasmGCInlineIntrinsic {
+         blockBody.return_();
+ 
+         var aioobeFunction = functions.forStaticMethod(new MethodReference(WasmGCSupport.class, "aiiobe",
+-                ArrayIndexOutOfBoundsException.class));
++                int.class, int.class, ArrayIndexOutOfBoundsException.class));
++        body.i32Const(0).i32Const(-1);
+         body.call(aioobeFunction).throw_(exceptionTag);
+         return function;
+     }
+diff --git a/teavm-core/org/teavm/backend/wasm/runtime/WasmGCSupport.java b/teavm-core/org/teavm/backend/wasm/runtime/WasmGCSupport.java
+index 67578d3..0f46ba1 100644
+--- a/teavm-core/org/teavm/backend/wasm/runtime/WasmGCSupport.java
++++ b/teavm-core/org/teavm/backend/wasm/runtime/WasmGCSupport.java
+@@ -25,19 +25,24 @@ public class WasmGCSupport {
+     }
+ 
+     public static NullPointerException npe() {
+-        return new NullPointerException();
++        return new NullPointerException("\u0002");
+     }
+ 
+-    public static ArrayIndexOutOfBoundsException aiiobe() {
+-        return new ArrayIndexOutOfBoundsException();
++    public static ArrayIndexOutOfBoundsException aiiobe(int index, int length) {
++        return new ArrayIndexOutOfBoundsException(length < 0 ? "\u0002"
++                : "Index " + index + " out of bounds for length " + length);
++    }
++
++    public static NegativeArraySizeException nase(int size) {
++        return new NegativeArraySizeException(String.valueOf(size));
+     }
+ 
+     public static ArithmeticException ae() {
+-        return new ArithmeticException();
++        return new ArithmeticException("/ by zero");
+     }
+ 
+     public static ClassCastException cce() {
+-        return new ClassCastException();
++        return new ClassCastException("\u0002");
+     }
+ 
+     public static void throwCloneNotSupportedException() throws CloneNotSupportedException {
+diff --git a/teavm-core/org/teavm/model/optimization/RedundantNullCheckElimination.java b/teavm-core/org/teavm/model/optimization/RedundantNullCheckElimination.java
+index d2bf862..b4e7884 100644
+--- a/teavm-core/org/teavm/model/optimization/RedundantNullCheckElimination.java
++++ b/teavm-core/org/teavm/model/optimization/RedundantNullCheckElimination.java
+@@ -44,17 +44,7 @@ public class RedundantNullCheckElimination implements NullnessAwareOptimization
+                     assign.setLocation(nullCheck.getLocation());
+                     nullCheck.replace(assign);
+                     hasChanges = true;
+-                } else if (nullness.isNull(nullCheck.getValue())) {
+-                    block.detachSuccessors();
+-                    while (nullCheck.getNext() != null) {
+-                        nullCheck.getNext().delete();
+-                    }
+-
+-                    nullCheck.insertPreviousAll(ProgramUtils.createThrowNPEInstructions(
+-                            program, nullCheck.getLocation()));
+-                    nullCheck.delete();
+-                    hasChanges = true;
+-                }
++                } // one that is always null stays as it is: the check itself throws
+             }
+         }
+ 
+diff --git a/teavm-core/org/teavm/model/optimization/VariableEscapeAnalyzer.java b/teavm-core/org/teavm/model/optimization/VariableEscapeAnalyzer.java
+index de1419a..d4e14a4 100644
+--- a/teavm-core/org/teavm/model/optimization/VariableEscapeAnalyzer.java
++++ b/teavm-core/org/teavm/model/optimization/VariableEscapeAnalyzer.java
+@@ -146,6 +146,24 @@ public final class VariableEscapeAnalyzer {
+             escaping[insn.getObjectRef().getIndex()] = true;
+         }
+ 
++        // These may throw as well, so a mistake must not disappear because its result is unused.
++        @Override
++        public void visit(GetElementInstruction insn) {
++            escaping[insn.getReceiver().getIndex()] = true;
++        }
++
++        @Override
++        public void visit(CastInstruction insn) {
++            if (!insn.isWeak()) {
++                escaping[insn.getReceiver().getIndex()] = true;
++            }
++        }
++
++        @Override
++        public void visit(ConstructArrayInstruction insn) {
++            escaping[insn.getReceiver().getIndex()] = true;
++        }
++
+         @Override
+         public void visit(BoundCheckInstruction insn) {
+             if (insn.getArray() != null) {
+diff --git a/teavm-core/org/teavm/model/transformation/BoundCheckInsertion.java b/teavm-core/org/teavm/model/transformation/BoundCheckInsertion.java
+index 294142e..282a3cc 100644
+--- a/teavm-core/org/teavm/model/transformation/BoundCheckInsertion.java
++++ b/teavm-core/org/teavm/model/transformation/BoundCheckInsertion.java
+@@ -396,31 +396,11 @@ public class BoundCheckInsertion {
+             }
+             markAsNonNegative(index);
+ 
+-            if (error) {
+-                var constructInsn = new ConstructInstruction();
+-                constructInsn.setType(ArrayIndexOutOfBoundsException.class.getName());
+-                constructInsn.setReceiver(instruction.getProgram().createVariable());
+-                constructInsn.setLocation(instruction.getLocation());
+-                instruction.insertPrevious(constructInsn);
+-
+-                var initInsn = new InvokeInstruction();
+-                initInsn.setType(InvocationType.SPECIAL);
+-                initInsn.setMethod(AIOOBE_CONSTRUCTOR);
+-                initInsn.setInstance(constructInsn.getReceiver());
+-                initInsn.setLocation(instruction.getLocation());
+-                instruction.insertPrevious(initInsn);
+-
+-                var throwInsn = new RaiseInstruction();
+-                throwInsn.setException(constructInsn.getReceiver());
+-                throwInsn.setLocation(instruction.getLocation());
+-                instruction.insertPrevious(throwInsn);
+-
+-                while (instruction.getNext() != null) {
+-                    instruction.getNext().delete();
+-                }
+-                instruction.delete();
+-                cfgChanged = true;
+-            } else if (lower || upper) {
++            if (error) { // the check itself throws, and can say which index it was
++                lower = true;
++                upper = true;
++            }
++            if (lower || upper) {
+                 BoundCheckInstruction boundCheck = new BoundCheckInstruction();
+                 if (lower) {
+                     boundCheck.setLower(true);

@@ -1,4 +1,4 @@
-// Runs inside the sealed area: one worker with the C and C++ compiler, for many programs. First message: {files},
+// Runs inside the sealed area: one worker with a compiler, for C and C++ or for Java, for many programs. First message: {files},
 // answered by {"ready": true}. Then {request}, answered by the compiled program as bytes, or by JSON that says why
 // there is none. It only reads students' programs and never runs one.
 
@@ -21,7 +21,8 @@ async function unpack(pieces) {
 }
 
 async function start(files) {
-  const names = Object.keys(files).filter((n) => /^clang-\d+\.gz$/.test(n)).sort((a, b) => parseInt(a.slice(6), 10) - parseInt(b.slice(6), 10));
+  const number = (name) => Number(/-(\d+)\.gz$/.exec(name)?.[1] ?? -1);
+  const names = Object.keys(files).filter((n) => number(n) >= 0).sort((a, b) => number(a) - number(b));
   const inside = await unpack(names.map((n) => files[n]));
   // The compiler asks for its files by address, and has to find this fetch when it is loaded.
   globalThis.fetch = async (address) => {
@@ -30,8 +31,8 @@ async function start(files) {
     const bytes = inside[name];
     return new Response(bytes, { headers: { "Content-Type": name.endsWith(".wasm") ? "application/wasm" : "application/octet-stream", "Content-Length": String(bytes.length) } });
   };
-  const compiler = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(new TextDecoder().decode(files["compiler.mjs"])));
-  return compiler.start();
+  const compiler = await import("data:text/javascript;charset=utf-8," + encodeURIComponent(new TextDecoder().decode(files[Object.keys(files).find((n) => n.endsWith(".mjs"))])));
+  return compiler.start(inside);
 }
 
 let compile;

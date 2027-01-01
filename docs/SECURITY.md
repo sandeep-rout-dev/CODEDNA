@@ -66,7 +66,7 @@ The policy needs `'wasm-unsafe-eval'` for Python and the parsers. Ordinary `eval
 
 ## The Code Tester's sealed area
 
-Students' programs run only after the teacher presses **Run tests**, each in a new Python or JavaScript engine of its own (decision 47). JavaScript doesn't run in the browser's own engine but in QuickJS, which is compiled to WebAssembly and sits inside the same seal: a program there sees neither the worker nor the frame. C and C++ are compiled by Clang in a sealed area of its own, which only reads programs and never runs one, so one compiler serves a class. The page hands the compiled bytes on and never runs them. A compiled program reaches only its own memory and a few functions of ours that read the input and take the output.
+Students' programs run only after the teacher presses **Run tests**, each in a new Python or JavaScript engine of its own (decision 47). JavaScript doesn't run in the browser's own engine but in QuickJS, which is compiled to WebAssembly and sits inside the same seal: a program there sees neither the worker nor the frame. C and C++ are compiled by Clang, and Java by its own compiler and TeaVM, each in a sealed area of its own, which only reads programs and never runs one, so one compiler serves a class. The page hands the compiled bytes on and never runs them. A compiled program reaches only its own memory and a few functions of ours that read the input and take the output.
 
 | Layer | What it does |
 |---|---|

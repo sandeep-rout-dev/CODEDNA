@@ -1,6 +1,10 @@
 # Third-party software
 
-The website ships these libraries unmodified, except for one font and for the C and C++ compiler, whose headers and libraries for other processors are left out. The headings are set in CodeDNA Display, a modified version of Hubot Sans: a plain zero, and only the widths and weights that the site uses. Copyright 2021 The Hubot Sans Project Authors; SIL Open Font License 1.1, the same text as under @fontsource-variable/hubot-sans below.
+The website ships these libraries unmodified, except for one font, for the C and C++ compiler, whose headers and libraries for other processors are left out, and for the Java compiler and library, which are described next.
+
+Programs in Java are compiled with parts of OpenJDK 25 (https://github.com/openjdk/jdk25u) under the GNU General Public License, version 2, with the Classpath Exception, and with TeaVM 0.17.0 (https://github.com/konsoletyper/teavm) and teavm-javac (https://github.com/konsoletyper/teavm-javac) under the Apache License 2.0. TeaVM and its library are modified. **The source of the OpenJDK parts is at https://codedna-ochre.vercel.app/java-source.zip**, and our changes and the script that builds everything are at https://github.com/sandeep-rout-dev/CODEDNA/tree/main/web/java.
+
+ The headings are set in CodeDNA Display, a modified version of Hubot Sans: a plain zero, and only the widths and weights that the site uses. Copyright 2021 The Hubot Sans Project Authors; SIL Open Font License 1.1, the same text as under @fontsource-variable/hubot-sans below.
 
 | Library | Version | Licence | Source |
 |---|---|---|---|

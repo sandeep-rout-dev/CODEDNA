@@ -1,6 +1,6 @@
-/** Compiles a class's C and C++ programs, a few at a time, each compiler in a sealed area of its own. */
+/** Compiles a class's C and C++ programs, or its Java programs, a few at a time, each compiler in a sealed area of its own. */
 import type { SourceFile } from "../engine/types";
-import { Seal } from "./seal";
+import { type CompilerKind, Seal } from "./seal";
 import type { RawCase } from "./types";
 
 const AT_ONCE = 2; // each takes several hundred MB of memory
@@ -12,7 +12,7 @@ export class Compilers {
   private waiting: (() => void)[] = [];
   private open = 0;
   private over = false;
-  constructor(private startSeal: typeof Seal.start, private most = AT_ONCE) {}
+  constructor(private startSeal: typeof Seal.start, private most = AT_ONCE, private kind: CompilerKind = "compiler") {}
 
   /** The program as bytes, or why there is none. Rejects only if the compiler can't be started or was stopped. */
   async compile(files: SourceFile[], main: string): Promise<Uint8Array | RawCase> {
@@ -40,7 +40,7 @@ export class Compilers {
   private async another(): Promise<Seal> {
     this.open++;
     try {
-      const seal = await this.startSeal("compiler").catch(() => (this.over ? Promise.reject(new Error("stopped")) : this.startSeal("compiler")));
+      const seal = await this.startSeal(this.kind).catch(() => (this.over ? Promise.reject(new Error("stopped")) : this.startSeal(this.kind)));
       this.all.add(seal);
       if (this.over) seal.end();
       return seal;

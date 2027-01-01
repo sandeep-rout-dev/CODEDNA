@@ -102,7 +102,7 @@ Nine tools run inside the browser, so **comparing never sends student work anywh
 | Cross-Language Check | The same across two languages, with matching blocks linked |
 | Batch Check | A whole class from a zip: a ranked review list, a heatmap, filters. 200 Java submissions take about 4 to 20 seconds |
 | Copy Graph | Groups of linked submissions, and which came in earlier |
-| Code Tester | Runs Python, JavaScript, TypeScript, C and C++ programs on your tests, each in a sealed part of the browser, and lists pairs that share a rare wrong answer |
+| Code Tester | Runs Python, JavaScript, TypeScript, Java, C and C++ programs on your tests, each in a sealed part of the browser, and lists pairs that share a rare wrong answer |
 | Explain Match | Why a pair got its score, your marks and notes, and a printable report |
 | Templates | Starter code to leave out of every comparison |
 | Text Similarity | Two essays or reports, from Word, PDF or text files, and the passages they share. Batch Check takes a whole class of them |

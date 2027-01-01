@@ -15,8 +15,8 @@ const ok = (output: string): RawCase => ({ status: "ok", output, detail: "", pat
 // ---- which file starts the program --------------------------------------------------
 
 test.each<[string, Submission, object]>([
-  ["no Python", person("a", { "Main.java": "", "B.java": "" }), { notRun: "Java, so it was not run" }],
-  ["two other languages", person("a", { "Main.java": "", "b.go": "", "x.h": "" }), { notRun: "Java and Go and C++, so it was not run" }],
+  ["nothing that runs here", person("a", { "Main.kt": "", "B.kt": "" }), { notRun: "Kotlin, so it was not run" }],
+  ["two other languages", person("a", { "Main.kt": "", "b.go": "", "x.h": "" }), { notRun: "Kotlin and Go and C++, so it was not run" }],
   ["nothing to read", person("a", {}, { problem: "The zip is damaged" }), { notRun: "The zip is damaged" }],
   ["no code at all", person("a", { "notes.txt": "" }), { notRun: "No program file" }],
   ["the only Python file", person("a", { "Main.java": "", "x.py": "", "notes.txt": "" }), { main: "x.py" }],
@@ -28,6 +28,9 @@ test.each<[string, Submission, object]>([
   ["C with a header", person("a", { "Main.java": "", "x.c": "", "x.h": "" }), { main: "x.c" }],
   ["the C++ file with main", person("a", { "a.cpp": "// int main() here?\nint f() { return 1; }", "z.cpp": "#include \"a.h\"\nint main() { }", "a.h": "int main_menu();" }), { main: "z.cpp" }],
   ["two programs in C", person("a", { "one.c": "int main(void) {}", "two.c": "void main() {}", "lib.c": "" }), { choose: ["one.c", "two.c"] }],
+  ["the Java file with a main method", person("a", { "Shape.java": "class Shape {}", "Run.java": "class Run { public static void main(String[] a) {} }" }), { main: "Run.java" }],
+  ["Main.java of two", person("a", { "Old.java": "void main(", "Main.java": "void main(" }), { main: "Main.java" }],
+  ["two Java programs", person("a", { "A.java": "static void main(", "B.java": "static void main(" }), { choose: ["A.java", "B.java"] }],
   ["the only script", person("a", { "Main.java": "", "x.js": "" }), { main: "x.js" }],
   ["Python before a script, as always", person("a", { "x.js": "", "y.py": "" }), { main: "y.py" }],
   ["index.js, when nothing is called main", person("a", { "index.js": "", "app.js": "", "z.js": "" }), { main: "index.js" }],
@@ -41,7 +44,7 @@ test("the teacher's choice wins, unless that file is gone", () => {
   expect(chooseFile(files, "b.py")).toEqual({ main: "b.py" });
   expect(chooseFile(files, "gone.py")).toEqual({ main: "main.py" });
   expect(chooseFile(person("a", { "main.py": "", "b.js": "", "c.java": "" }), "b.js")).toEqual({ main: "b.js" });
-  expect(chooseFile(person("a", { "main.py": "", "c.java": "" }), "c.java")).toEqual({ main: "main.py" });
+  expect(chooseFile(person("a", { "main.py": "", "c.go": "" }), "c.go")).toEqual({ main: "main.py" });
 });
 
 test("how many run at once", () => {
@@ -179,12 +182,12 @@ test("stopping keeps the students that were finished", async () => {
 
 test("students who can't be run are listed with the reason", async () => {
   const running = runTests(
-    [person("a", { "A.java": "" }), person("b", { "a.py": "good" }), person("c", { "x.py": "", "y.py": "" })],
+    [person("a", { "A.kt": "" }), person("b", { "a.py": "good" }), person("c", { "x.py": "", "y.py": "" })],
     settings(), { onProgress() {}, signal: new AbortController().signal, startSeal: sealWith(PROGRAMS), startPool },
   );
   await vi.advanceTimersByTimeAsync(1000);
   expect((await running).notRun).toEqual({
-    a: "Java, so it was not run", c: "Choose the file that starts the program",
+    a: "Kotlin, so it was not run", c: "Choose the file that starts the program",
   });
 });
 

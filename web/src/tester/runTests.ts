@@ -3,7 +3,7 @@ import { Pool } from "../engine/pool";
 import type { Submission } from "../engine/types";
 import { isSource, languageOf, type Runner, runnerOf } from "../intake/languages";
 import { Compilers } from "./compile";
-import { filesOf, labelOf, MAX_OUTPUT, Seal } from "./seal";
+import { COMPILER, type CompilerKind, filesOf, labelOf, MAX_OUTPUT, Seal } from "./seal";
 import type { CaseStatus, RawCase, RawRun, TestResults, TestSettings } from "./types";
 
 /** The message is safe to show to the teacher. */
@@ -17,9 +17,9 @@ const GRACE = 10_000; // milliseconds for the sealed area's own work between two
 const IMPORT = /^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]*(\([^)]*\)|[^\n]*)|import[ \t]+([^\n]*))/gm;
 const stem = (path: string) => path.split("/").at(-1)!.replace(/\.[^.]+$/, "");
 const SCRIPT_IMPORT = /(?:\brequire\s*\(|\bimport\s*\(|\bfrom\b|\bimport\b)\s*(["'`])([^"'`\n]+)\1/g;
-const STARTS: Record<Runner, string[]> = { python: ["main"], script: ["main", "index", "app"], native: ["main"] };
-/** A main function of C or C++, outside comments that take a whole line. */
-const HAS_MAIN = /^(?!\s*(?:\/\/|\*)).*\bmain\s*\(/m;
+const STARTS: Record<Runner, string[]> = { python: ["main"], script: ["main", "index", "app"], native: ["main"], java: ["Main", "main", "App", "Program"] };
+/** A main function of C or C++, or a main method of Java, outside comments that take a whole line. */
+const HAS_MAIN = { native: /^(?!\s*(?:\/\/|\*)).*\bmain\s*\(/m, java: /^(?!\s*(?:\/\/|\*)).*\bvoid\s+main\s*\(/m };
 
 /** Every word in a file's import lines: more than the real module names, never fewer. */
 function imported(text: string, runner: Runner): Set<string> {
@@ -40,21 +40,22 @@ export function chooseFile(
   const sources = submission.files.filter((f) => isSource(f.path));
   if (picked && sources.some((f) => f.path === picked && runnerOf(picked))) return { main: picked };
   // Python goes first where there is both, as it did when it was the only one.
-  const runner = (["python", "script", "native"] as const).find((r) => sources.some((f) => runnerOf(f.path) === r));
+  const runner = (["python", "script", "native", "java"] as const).find((r) => sources.some((f) => runnerOf(f.path) === r));
   if (!runner) {
     const languages = [...new Set(sources.map((f) => languageOf(f.path)))].join(" and ");
     return { notRun: languages ? `${languages}, so it was not run` : "No program file" };
   }
   const files = sources.filter((f) => runnerOf(f.path) === runner && !/\.d\.[cm]?ts$/.test(f.path));
-  // Of C and C++, only a file with a main function can start; the others are compiled along with it.
-  const starters = runner === "native" && files.some((f) => HAS_MAIN.test(f.text)) ? files.filter((f) => HAS_MAIN.test(f.text)) : files;
+  // Of these, only a file with a main function can start; the others are compiled along with it.
+  const hasMain = runner === "native" || runner === "java" ? HAS_MAIN[runner] : null;
+  const starters = hasMain && files.some((f) => hasMain.test(f.text)) ? files.filter((f) => hasMain.test(f.text)) : files;
   const paths = starters.map((f) => f.path);
   if (paths.length === 1) return { main: paths[0] };
   for (const name of STARTS[runner]) {
     const named = paths.filter((path) => stem(path) === name);
     if (named.length === 1) return { main: named[0] };
   }
-  if (runner === "native") return { choose: paths };
+  if (hasMain) return { choose: paths };
   const words = new Map(files.map((f) => [f.path, imported(f.text, runner)]));
   const starts = paths.filter((path) =>
     stem(path) !== "__init__" && !paths.some((other) => other !== path && words.get(other)!.has(stem(path))));
@@ -108,7 +109,7 @@ export function programsAtOnce(cores: number, memoryGb = 8) {
 
 type Options = {
   onProgress(done: number, total: number): void;
-  /** Bytes of the C and C++ compiler that have just arrived. */
+  /** Bytes of the compilers that have just arrived. */
   onDownload?(bytes: number): void;
   signal: AbortSignal;
   atOnce?: number;
@@ -125,7 +126,7 @@ export async function runTests(
   const programs: { submission: Submission; main: string }[] = [];
   for (const submission of submissions) {
     const chosen = chooseFile(submission, settings.main[submission.name]);
-    if ("main" in chosen && settings.kind === "function" && runnerOf(chosen.main) === "native")
+    if ("main" in chosen && settings.kind === "function" && COMPILER[runnerOf(chosen.main)!])
       notRun[submission.name] = `${languageOf(chosen.main)}: only whole programs can be tested, not a function`;
     else if ("main" in chosen) programs.push({ submission, main: chosen.main });
     else notRun[submission.name] = "notRun" in chosen ? chosen.notRun : "Choose the file that starts the program";
@@ -135,12 +136,12 @@ export async function runTests(
   const lanes = Math.min(atOnce ?? programsAtOnce(navigator.hardwareConcurrency || 2, deviceMemory), programs.length);
   const runs: (RawRun | null)[] = programs.map(() => null);
   const alive = new Set<Seal>();
-  const compilers = new Compilers(startSeal);
+  const compilers = { compiler: new Compilers(startSeal), javac: new Compilers(startSeal, 2, "javac") };
   const stopping = new AbortController(); // ours: the teacher stopped, or nothing starts
   const stopAll = () => {
     stopping.abort();
     alive.forEach((seal) => seal.end());
-    compilers.end();
+    Object.values(compilers).forEach((c) => c.end());
   };
   let next = 0;
   let done = 0;
@@ -166,8 +167,9 @@ export async function runTests(
       let seal: Seal | null;
       let program: Uint8Array | undefined;
       try {
-        if (runner === "native") {
-          const made = await compilers.compile(submission.files, main);
+        const compiler = COMPILER[runner];
+        if (compiler) {
+          const made = await compilers[compiler].compile(submission.files, main);
           if (stopping.signal.aborted) return;
           if (!(made instanceof Uint8Array)) {
             runs[at] = { name: submission.name, main, cases: settings.tests.map(() => made) };
@@ -202,7 +204,8 @@ export async function runTests(
 
   onProgress(0, programs.length);
   // Asked for here as well, to say how far it is. A failure is noticed when a compiler starts.
-  if (onDownload && programs.some((p) => runnerOf(p.main) === "native")) filesOf("compiler", onDownload).catch(() => {});
+  const wanted = new Set(programs.map((p) => COMPILER[runnerOf(p.main)!]).filter((kind): kind is CompilerKind => !!kind));
+  if (onDownload) for (const kind of wanted) filesOf(kind, onDownload).catch(() => {});
   signal.addEventListener("abort", stopAll, { once: true });
   if (signal.aborted) stopAll();
   try {
@@ -216,7 +219,7 @@ export async function runTests(
       );
   } finally {
     signal.removeEventListener("abort", stopAll);
-    compilers.end();
+    Object.values(compilers).forEach((c) => c.end());
   }
 
   programs.forEach(({ submission, main }, i) => {

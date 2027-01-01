@@ -12,6 +12,8 @@ const INSIDE_PYODIDE = {
 
 const INSIDE_CLANG = { "LLVM, with Clang, LLD, libc++ and compiler-rt": "llvm", "wasi-libc, which contains musl": "wasi-libc" };
 
+const INSIDE_JAVA = { "OpenJDK 25: the compiler, and the code for numbers and maths": "openjdk", "TeaVM, teavm-javac and HPPC": "teavm", ASM: "asm", ThreeTenBP: "threetenbp" };
+
 /** A package's licence file: LICENSE, or LICENSE.md where that is what it ships. */
 export function licenseFile(name) {
   if (name === "pyodide") return "licenses/pyodide.txt";
@@ -39,5 +41,7 @@ export function thirdParty() {
     parts.push(part(`Inside pyodide: ${name}`, read(`licenses/${file}.txt`)));
   for (const [name, file] of Object.entries(INSIDE_CLANG))
     parts.push(part(`Inside @yowasp/clang: ${name}`, read(`licenses/${file}.txt`)));
+  for (const [name, file] of Object.entries(INSIDE_JAVA))
+    parts.push(part(`Inside the Java compiler and library: ${name}`, read(`licenses/${file}.txt`)));
   return parts.join("\n");
 }

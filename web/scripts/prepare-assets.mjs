@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { zipSync } from "fflate";
 import { clangPieces, compilerCode, nativeRunner } from "./native-runner.mjs";
+import { javaCompiler, javaPieces, javaRunner } from "./java-runner.mjs";
 import { QUICKJS, scriptRunner } from "./script-runner.mjs";
 import { thirdParty } from "./third-party.mjs";
 
@@ -43,6 +44,10 @@ files["quickjs.wasm"] = readFileSync(QUICKJS);
 Object.assign(files, clangPieces());
 files["compiler.mjs"] = Buffer.from(await compilerCode());
 files["native-runner.mjs"] = Buffer.from(await nativeRunner());
+// Java: about 5 MB, in the same way. It was built by java/build.sh, because that needs a JDK.
+Object.assign(files, javaPieces());
+files["java-compiler.mjs"] = Buffer.from(await javaCompiler());
+files["java-runner.mjs"] = Buffer.from(await javaRunner());
 files["pyodide.sealed.mjs"] = Buffer.from(loader.replace(heap, `getHeapMax=()=>${512 * 1024 * 1024}`));
 
 // Browsers keep these files for good, so the folder is named after what is in them.

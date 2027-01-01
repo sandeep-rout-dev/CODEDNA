@@ -842,6 +842,36 @@ C and C++ are what many first courses teach. They have to be compiled before the
 ### Quiz
 **1. Why doesn't the page run the compiled program itself?** The page can reach saved classes. The program must not be anywhere near it.
 
+## More languages, part 3: Java
+
+### What we built and why
+Java is taught in many schools. A first trial said no, because the library was too small. A second one, built from the newest source, said yes. So we built it, and compared it with real Java until they agreed.
+
+| Part | Job |
+|---|---|
+| `web/java/` | Builds the compiler and the library from source, with our changes as patches |
+| `web/src/tester/java/compiler.js` | Compiles, and tells a mistake from something that is only missing here |
+| `web/src/tester/java/runner.js` | Runs a program: input, output, threads, the clock, and how it ended |
+| `bench/java.mjs` | Compares with the real Java on this computer |
+
+### Key ideas, simply
+- **Two steps.** Java's own compiler makes class files. TeaVM turns them into WebAssembly.
+- **Compare, don't trust.** Public programs agreed at once. Programs made to be difficult showed the real gaps: the order of a `HashSet`, `%e`, `Math.pow` in Safari's engine.
+- **The order of a map is part of an answer.** Java promises no order, but everybody's Java gives the same one, and a teacher copies the expected answer from it.
+- **Twice the digits, then round.** Every browser computes `sin` a little differently. We compute it more exactly and round once, so all agree.
+
+### Found by testing
+- Our changes were not in the first build: the original classes came first. The file had exactly the same size as before, which gave it away.
+- `print(1.1f)` would have shown `1.100000023841858`, because one method was missing and Java silently took another.
+- In the sealed area the code is its own address. The loader searched that address at every exception, and starting took minutes instead of 0.4 seconds.
+
+### Known limits
+- No thread pools, locks, Swing or files of the computer.
+- Some of Java's own error texts aren't copied. A program that prints one isn't judged.
+
+### Quiz
+**1. Why is a missing library class not "did not compile"?** The program is right; the place is wrong. Blaming the student would be unfair.
+
 ## Final phase: CV and interview sheet
 
 Earlier sections record what was true at that phase. **Where a number differs, use the one here**: it matches `docs/BENCHMARKS.md`.

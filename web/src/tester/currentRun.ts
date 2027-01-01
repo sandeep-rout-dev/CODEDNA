@@ -8,7 +8,7 @@ import { StorageFullError } from "../store/db";
 import { runTests, TesterError } from "./runTests";
 import type { TestResults, TestSettings } from "./types";
 
-export type RunState = { classId: string; title: string; done: number; total: number; /** Bytes of the C and C++ compiler that have arrived in this run. */ got: number };
+export type RunState = { classId: string; title: string; done: number; total: number; /** Bytes of the compilers that have arrived in this run. */ got: number };
 
 let state: RunState | null = null;
 let controller: AbortController | null = null;

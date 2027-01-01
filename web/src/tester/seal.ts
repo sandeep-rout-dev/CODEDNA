@@ -1,6 +1,6 @@
 /**
- * The sealed area: a new Python, a new JavaScript engine or a new worker for one student's program. The compiler for
- * C and C++ has a sealed area as well; it only reads programs, so one serves a whole class.
+ * The sealed area: a new Python, a new JavaScript engine or a new worker for one student's program. The compilers
+ * have a sealed area as well; they only read programs, so one serves a whole class.
  *
  * The program runs in a worker inside a hidden frame that the browser treats as another
  * website, with every connection turned off (see runner.html and vercel.json). Whatever
@@ -28,17 +28,24 @@ const FROM_DRIVER = new Set<unknown>([
 ] satisfies CaseStatus[]);
 const STOPPED = new Set<CaseStatus>(["output_limit", "memory"]); // the driver doesn't go on after these
 
-type Kind = Runner | "compiler";
+/** What turns a program into one that can run, for the languages that need it. */
+export type CompilerKind = "compiler" | "javac";
+export const COMPILER: Partial<Record<Runner, CompilerKind>> = { native: "compiler", java: "javac" };
+type Kind = Runner | CompilerKind;
+const isCompiler = (kind: Kind) => kind === "compiler" || kind === "javac";
+const pieces = (of: RegExp) => Object.keys(__SIZES__).filter((n) => of.test(n));
 const RUNNERS: Record<Kind, { label: string; worker: string; files: string[] }> = {
   python: { label: "Python", worker: python, files: [
     "pyodide.mjs", "pyodide.sealed.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json", "sandbox.py",
   ] },
   script: { label: "JavaScript", worker: script, files: ["script-runner.mjs", "quickjs.wasm"] },
   native: { label: "C and C++", worker: native, files: ["native-runner.mjs"] },
-  compiler: { label: "The compiler for C and C++", worker: compiler, files: ["compiler.mjs", ...Object.keys(__SIZES__).filter((n) => /^clang-\d+\.gz$/.test(n))] },
+  compiler: { label: "The compiler for C and C++", worker: compiler, files: ["compiler.mjs", ...pieces(/^clang-\d+\.gz$/)] },
+  java: { label: "Java", worker: native, files: ["java-runner.mjs"] },
+  javac: { label: "The compiler for Java", worker: compiler, files: ["java-compiler.mjs", ...pieces(/^java-\d+\.gz$/)] },
 };
-/** How much the compiler's download is, in bytes. */
-export const COMPILER_BYTES = RUNNERS.compiler.files.reduce((sum, name) => sum + (__SIZES__[name] ?? 0), 0);
+/** How much a compiler's download is, in bytes. */
+export const bytesOf = (kind: CompilerKind) => RUNNERS[kind].files.reduce((sum, name) => sum + (__SIZES__[name] ?? 0), 0);
 export const labelOf = (runner: Kind) => RUNNERS[runner].label;
 const kept: Partial<Record<Kind, Promise<Record<string, Uint8Array>>>> = {};
 
@@ -103,11 +110,11 @@ export class Seal {
     try {
       await seal.wait((message, done) => {
         spoke = true;
-        if (isObject(message) && message.frame === "loaded") seal.send({ code: worker, files, compiler: runner === "compiler" });
+        if (isObject(message) && message.frame === "loaded") seal.send({ code: worker, files, compiler: isCompiler(runner) });
         else if (isObject(message) && message.ready === true) done();
         else seal.fail(`${label} did not start: ${isObject(message) ? message.died : ""}`);
       });
-      seal.serves = runner === "compiler" ? Infinity : MAX_MESSAGES;
+      seal.serves = isCompiler(runner) ? Infinity : MAX_MESSAGES;
       return seal;
     } catch (error) {
       seal.end();
@@ -149,7 +156,7 @@ export class Seal {
     return answer;
   }
 
-  /** Only for the compiler: the program as bytes, or why there is none. Rejects if the compiler dies. */
+  /** Only for a compiler: the program as bytes, or why there is none. Rejects if the compiler dies. */
   async compile(request: string): Promise<Uint8Array | RawCase> {
     let made: Uint8Array | RawCase | null = null;
     const answer = this.wait((message, done) => {

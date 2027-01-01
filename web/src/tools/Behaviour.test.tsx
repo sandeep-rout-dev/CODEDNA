@@ -48,9 +48,9 @@ test("inputs can be typed, separated by an empty line", async () => {
   expect(make).not.toHaveBeenCalled();
 });
 
-test("Java can't run, and the panel says which program can't", () => {
-  render(<BehaviourPanel a={{ text: "int x;", language: "java", chosen: true }} b={py("b")} onResult={() => {}} />);
-  expect(screen.getByText("Only Python, JavaScript, TypeScript, C and C++ programs can run in the browser. Program A is in Java.")).toBeVisible();
+test("Go can't run, and the panel says which program can't", () => {
+  render(<BehaviourPanel a={{ text: "var x int", language: "go", chosen: true }} b={py("b")} onResult={() => {}} />);
+  expect(screen.getByText("Only Python, JavaScript, TypeScript, Java, C and C++ programs can run in the browser. Program A is in Go.")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Run both" })).toBeNull();
 });
 

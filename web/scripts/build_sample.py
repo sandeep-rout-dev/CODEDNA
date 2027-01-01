@@ -54,7 +54,7 @@ def run_tests(people):
     """What the website's Run tests gives, made the same way."""
     runs, not_run = [], {}
     for person in people:
-        runnable = [f["path"] for f in person["files"] if f["path"].endswith((".py", ".js", ".c", ".cpp"))]
+        runnable = [f["path"] for f in person["files"] if f["path"].endswith((".py", ".js", ".c", ".cpp", ".java"))]
         if len(runnable) != 1:
             others = sorted({LANGUAGES[Path(f["path"]).suffix] for f in person["files"]})
             not_run[person["name"]] = f"{' and '.join(others)}, so it was not run" if others else "No program file"
@@ -67,7 +67,7 @@ def run_tests(people):
         if main.endswith(".py"):
             sandbox.run(request, lambda message: reports.append(json.loads(message)))
         else:
-            said = subprocess.run(["node", str(WEB / "scripts" / "run-script.mjs")], input=request.encode(),
+            said = subprocess.run(["node", *(["--liftoff-only"] if main.endswith(".java") else []), str(WEB / "scripts" / "run-script.mjs")], input=request.encode(),
                                   capture_output=True, check=True)  # fmt: skip
             lines = said.stdout.decode().splitlines()  # the compiler's package says how far it is loaded
             reports = [json.loads(line) for line in lines if line.startswith("{")]

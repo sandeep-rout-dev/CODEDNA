@@ -56,7 +56,7 @@ test("a class of several languages: one set of tests, a shared rare answer, and 
   files["asha/sum.js"] = `const n = Number(require("fs").readFileSync(0, "utf8"));\nlet total = 0;\nfor (let i = 0; i < n; i++) total += i;\nconsole.log(total);\n`;
   files["bilal/main.py"] = `n = int(input())\nt = 0\nfor i in range(n):\n    t = t + i\nprint(float(t))\n`;
   files["chitra/app.ts"] = `import express from "express";\nconst app = express();\n`;
-  files["dev/Main.java"] = `public class Main { public static void main(String[] a) { System.out.println(1); } }\n`;
+  files["dev/Main.kt"] = `fun main() { println(1) }\n`;
   await page.goto("/#/tools/batch");
   await page.getByLabel("Choose files").setInputFiles({ name: "Mixed.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(Object.fromEntries(Object.entries(files).map(([p, t]) => [p, strToU8(t)])))) });
   await page.getByRole("button", { name: "Compare 11 submissions" }).click();
@@ -70,7 +70,7 @@ test("a class of several languages: one set of tests, a shared rare answer, and 
   await expect(page.getByRole("row", { name: /^asha/ })).toContainText("JavaScript");
   await expect(page.getByRole("row", { name: /^asha/ })).toContainText("wrong");
   await expect(page.getByRole("row", { name: /^chitra/ })).toContainText("Can't be run here: it uses express");
-  await expect(page.getByText("Java, so it was not run")).toBeVisible();
+  await expect(page.getByText("Kotlin, so it was not run")).toBeVisible();
   await expect(page.locator(".shared")).toContainText(/asha and bilal|bilal and asha/);
   expect(await problems(page)).toEqual([]);
   await page.getByRole("tab", { name: "Marks" }).click();
